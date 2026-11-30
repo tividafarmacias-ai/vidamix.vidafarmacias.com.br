@@ -1,0 +1,436 @@
+import { authFetch } from '../../auth-session.js';
+import { createArtworkDraftStore } from '../artwork-draft.js';
+import { rememberCreatedArtwork } from '../created-artworks.js';
+import { bindPriceInput } from '../stories/price-input.js';
+import { getBackgroundBadgeTheme } from '../stories/background-theme.js';
+import { A4_WIDTH, A4_HEIGHT, PRODUCT_LIMIT as A4_PRODUCT_LIMIT, LAYOUTS, PAGE, CONTENT, getLayoutSlots, addProduct as addA4Product, moveProduct } from './model.js';
+import { drawA4Page } from './renderer.js';
+import { PRODUCT_LIMIT as PRICE_TAG_LIMIT, addProduct as addPriceTag, getPriceTagPage, getPriceTagOfferError } from '../precificador/model.js';
+import { createOfferControls } from '../precificador/offer-controls.js';
+import { drawPriceTagPage } from '../precificador/renderer.js';
+import { createA4Pdf } from './pdf.js';
+import { withPrintDensity } from './png.js';
+import { initA4Sidebar } from './sidebar.js';
+import { initPrintPreviewZoom } from './preview-zoom.js';
+
+const isPriceTag = document.body.dataset.printFormat === 'precificador';
+const backgroundSources = isPriceTag ? ['feed', 'stories'] : ['feed'];
+const format = isPriceTag ? 'precificador' : 'a4';
+const PRODUCT_LIMIT = isPriceTag ? PRICE_TAG_LIMIT : A4_PRODUCT_LIMIT;
+const addProduct = isPriceTag ? addPriceTag : addA4Product;
+const drawPage = isPriceTag ? drawPriceTagPage : drawA4Page;
+const nameLabel = isPriceTag ? 'Nome na etiqueta' : 'Nome na página';
+const byId = id => document.getElementById(`a4-${id}`);
+const ui = Object.fromEntries(['main', 'layouts', 'title', 'footer', 'backgrounds', 'background-status', 'background-mode',
+  'no-background', 'source-feed', 'source-stories', 'reload-backgrounds', 'search', 'results', 'results-summary',
+  'load-more', 'selected', 'selection-count', 'canvas', 'preview-loading', 'retry-preview', 'text-warning',
+  'status', 'pdf', 'png', 'print', 'print-image', 'download-link', 'include-images', 'image-warning', 'orientation'].map(id => [id, byId(id)]));
+const draft = createArtworkDraftStore(format, { search: location.search });
+const restored = draft.load();
+const state = { selection: [], layout: 'vitrine', title: isPriceTag ? 'OFERTA' : 'Ofertas da semana', footer: '',
+  includeImages: false, orientation: isPriceTag ? 'landscape' : 'portrait', background: null, backgroundMode: 'bands', ...restored,
+  products: [], page: 0, total: 0, hasMore: false, productRequest: null, productError: false,
+  backgrounds: { feed: [], stories: [] }, backgroundLoading: new Set(), backgroundErrors: {},
+  source: isPriceTag ? restored?.background?.source || 'feed' : 'feed', backgroundError: '', initialProductError: '', snapshot: null, version: 0,
+  busy: false, downloadUrl: null, printVersion: -1 };
+const images = new Map();
+const context = ui.canvas.getContext('2d');
+const sidebar = initA4Sidebar();
+const previewZoom = initPrintPreviewZoom();
+let previewTimer, searchTimer;
+let draftReady = Boolean(restored) || !new URLSearchParams(location.search).has('productId');
+
+function syncPageOrientation() {
+  if (!isPriceTag) return;
+  const landscape = state.orientation === 'landscape';
+  const page = getPriceTagPage(state.orientation);
+  ui.canvas.width = page.width; ui.canvas.height = page.height;
+  ui.canvas.style.aspectRatio = `${page.width} / ${page.height}`;
+  document.body.dataset.orientation = state.orientation;
+  byId('label-size').textContent = `Cada etiqueta mede aproximadamente ${landscape ? '14,0 × 6,3' : '9,6 × 9,2'} cm. Imprima em escala de 100% e recorte nas linhas pontilhadas.`;
+  byId('page-size').textContent = `A4 · ${landscape ? '297 × 210' : '210 × 297'} mm · 300 dpi`;
+  previewZoom.resize?.();
+}
+
+function element(tag, className = '', text) {
+  const node = document.createElement(tag);
+  node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function button(text, action, className = '') {
+  const node = element('button', className, text);
+  node.type = 'button'; node.addEventListener('click', action); return node;
+}
+function thumbnail(url) {
+  const image = element('img'); image.alt = ''; image.loading = 'lazy'; image.decoding = 'async'; image.src = url; return image;
+}
+function status(message, error = false) { ui.status.textContent = message; ui.status.hidden = !message; ui.status.classList.toggle('is-error', error); }
+function saveDraft() { if (draftReady) draft.save(state); }
+function clearDownload() {
+  if (state.downloadUrl) URL.revokeObjectURL(state.downloadUrl);
+  state.downloadUrl = null; ui['download-link'].hidden = true; ui['download-link'].removeAttribute('href');
+}
+
+function syncControls() {
+  const count = state.selection.length;
+  ui['selection-count'].textContent = `${count} / ${PRODUCT_LIMIT}`;
+  ui.pdf.disabled = ui.png.disabled = ui.print.disabled = state.busy || !state.snapshot || !count;
+  ui.pdf.textContent = state.busy ? 'Preparando…' : 'Baixar PDF';
+  ui.main.setAttribute('aria-busy', String(state.busy));
+  for (const node of ui.main.querySelectorAll('input, textarea, select, button')) node.disabled = state.busy;
+  ui['background-mode'].disabled = state.busy || !state.background;
+  ui['load-more'].disabled = state.busy || Boolean(state.productRequest);
+  ui['reload-backgrounds'].disabled = state.busy || state.backgroundLoading.has(state.source);
+  for (const node of ui.results.querySelectorAll('button')) {
+    const selected = node.getAttribute('aria-pressed') === 'true';
+    const product = state.products.find(item => String(item.id) === node.dataset.productId);
+    node.disabled = state.busy || (!isPriceTag && !product?.imagem_local_url) || (!selected && count >= PRODUCT_LIMIT);
+  }
+  for (const [index, row] of [...ui.selected.children].entries()) {
+    for (const node of row.querySelectorAll('[data-move]')) {
+      node.disabled = state.busy || (node.dataset.move === '-1' ? index === 0 : index === count - 1);
+    }
+  }
+  previewZoom.syncControls(state.busy);
+}
+
+function invalidatePreview() {
+  clearTimeout(previewTimer);
+  state.version += 1; state.snapshot = null; state.printVersion = -1;
+  ui['print-image'].removeAttribute('src');
+  saveDraft(); clearDownload();
+  ui['retry-preview'].hidden = true;
+  ui['text-warning'].hidden = true;
+  if (ui['image-warning']) ui['image-warning'].hidden = true;
+  ui['preview-loading'].hidden = false;
+  ui['preview-loading'].textContent = 'Atualizando a prévia…';
+  status('');
+  syncControls();
+  previewTimer = setTimeout(() => void preparePreview(), 120);
+}
+
+function loadImage(url) {
+  if (images.has(url)) return images.get(url);
+  const promise = new Promise((resolve, reject) => {
+    const image = new Image(); image.decoding = 'async';
+    const timeout = setTimeout(() => finish(new Error('Uma imagem demorou demais para carregar. Tente novamente.')), 20000);
+    function finish(error) {
+      clearTimeout(timeout); image.onload = image.onerror = null;
+      if (error) reject(error); else resolve(image);
+    }
+    image.onload = () => finish(image.naturalWidth && image.naturalHeight ? null : new Error('Uma imagem está vazia.'));
+    image.onerror = () => finish(new Error('Não foi possível carregar uma imagem. Tente novamente ou remova o produto/fundo indisponível.'));
+    image.src = url;
+  });
+  images.set(url, promise);
+  promise.catch(() => { if (images.get(url) === promise) images.delete(url); });
+  return promise;
+}
+
+const fontsReady = Promise.all([400, 500, 600, 700, 800].map(weight => document.fonts.load(`${weight} 20px Poppins`)));
+async function preparePreview() {
+  const version = state.version;
+  try {
+    if (!context) throw new Error('Não foi possível abrir a prévia neste navegador.');
+    const invalidOffer = isPriceTag && state.selection.find(entry => getPriceTagOfferError(entry));
+    if (invalidOffer) {
+      state.snapshot = null;
+      ui['preview-loading'].textContent = 'Revise as quantidades para atualizar a prévia.';
+      ui['retry-preview'].hidden = true;
+      status(`${invalidOffer.product.nome}: ${getPriceTagOfferError(invalidOffer)}`, true);
+      return;
+    }
+    if (state.backgroundError) throw new Error(state.backgroundError);
+    if (state.background && state.backgroundLoading.has(state.background.source)) return;
+    const selection = state.selection.map(entry => ({ ...entry, product: { ...entry.product } }));
+    const includeImages = !isPriceTag || state.includeImages;
+    const imageUrls = includeImages ? selection.map(entry => entry.product.imagem_local_url) : [];
+    const needed = new Set([state.background?.url, ...imageUrls]);
+    for (const url of images.keys()) if (!needed.has(url)) images.delete(url);
+    const [backgroundImage, productImages] = await Promise.all([
+      state.background ? loadImage(state.background.url) : null,
+      Promise.all(imageUrls.map(url => url ? loadImage(url) : null)), fontsReady,
+    ]);
+    if (version !== state.version) return;
+    const snapshot = { selection, productImages, backgroundImage, theme: backgroundImage ? getBackgroundBadgeTheme(backgroundImage) : undefined,
+      layout: state.layout, title: state.title, footer: state.footer, backgroundMode: state.backgroundMode, includeImages, orientation: state.orientation };
+    const { warnings } = drawPage(context, { ...snapshot, placeholders: !selection.length });
+    state.snapshot = selection.length ? snapshot : null;
+    ui['preview-loading'].hidden = true;
+    ui['text-warning'].hidden = !warnings.length;
+    ui['text-warning'].textContent = warnings.length ? isPriceTag
+      ? `Há texto abreviado em ${warnings.length} etiqueta(s). Ajuste o “Nome na etiqueta” ou o rodapé antes de imprimir.`
+      : `${warnings.length} descrição(ões) ficaram abreviadas. Use “Nome na página” no produto para ajustar o texto ou escolha outro layout.` : '';
+    if (ui['image-warning']) {
+      const missing = includeImages && selection.filter(entry => !entry.product.imagem_local_url).length;
+      ui['image-warning'].hidden = !missing;
+      ui['image-warning'].textContent = missing ? `${missing} produto(s) sem imagem no catálogo. Essas etiquetas serão impressas somente com texto.` : '';
+    }
+    status(state.initialProductError, Boolean(state.initialProductError));
+  } catch (error) {
+    if (version !== state.version) return;
+    state.snapshot = null; ui['preview-loading'].textContent = 'A prévia não está atualizada.';
+    status(error.message, true); ui['retry-preview'].hidden = false;
+  } finally { if (version === state.version) syncControls(); }
+}
+
+function renderLayouts() {
+  if (isPriceTag) return;
+  for (const layout of LAYOUTS) {
+    const choice = button('', () => {
+      if (state.busy) return;
+      state.layout = layout.id;
+      for (const node of ui.layouts.children) node.setAttribute('aria-pressed', String(node.dataset.layout === state.layout));
+      invalidatePreview();
+    }, 'a4-layout');
+    choice.dataset.layout = layout.id; choice.title = layout.description;
+    choice.setAttribute('aria-label', `${layout.name}. ${layout.description}`);
+    choice.setAttribute('aria-pressed', String(state.layout === layout.id));
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', `0 0 ${PAGE.width} ${PAGE.height}`); svg.setAttribute('aria-hidden', 'true');
+    for (const slot of [{ x: 0, y: 0, width: PAGE.width, height: PAGE.height, paper: true },
+      { x: CONTENT.x, y: 70, width: CONTENT.width, height: 200, featured: true }, ...getLayoutSlots(layout.id, 8)]) {
+      const rect = document.createElementNS(svg.namespaceURI, 'rect');
+      for (const key of ['x', 'y', 'width', 'height']) rect.setAttribute(key, slot[key]);
+      rect.setAttribute('rx', slot.paper ? '45' : '18');
+      rect.setAttribute('fill', slot.paper ? '#fff' : 'currentColor');
+      if (!slot.paper) rect.setAttribute('opacity', slot.featured ? '.9' : '.35');
+      svg.append(rect);
+    }
+    choice.append(svg, element('span', '', layout.name)); ui.layouts.append(choice);
+  }
+}
+
+function updateSelection(next, focusId, direction) {
+  if (state.busy || next === state.selection) return;
+  state.selection = next;
+  state.initialProductError = '';
+  renderSelected(); renderResults(); invalidatePreview();
+  if (focusId) {
+    const row = ui.selected.querySelector(`[data-product-id="${focusId}"]`);
+    const action = row?.querySelector(`[data-move="${direction}"]:not(:disabled)`) || row?.querySelector('button:not(:disabled)');
+    (action || byId('selected-heading')).focus({ preventScroll: true });
+  }
+}
+
+function renderSelected() {
+  ui.selected.replaceChildren();
+  if (!state.selection.length) ui.selected.append(element('li', 'a4-empty', ui.main.hasAttribute('data-a4-retractable-sidebar')
+    ? 'Abra a seleção de produtos para adicionar itens à página.' : 'Sua seleção aparece aqui. Encontre um produto no catálogo acima.'));
+  state.selection.forEach((entry, index) => {
+    const { product } = entry;
+    const row = element('li'); row.dataset.productId = product.id;
+    const heading = element('div', 'a4-selected-product');
+    if (product.imagem_local_url) heading.append(thumbnail(product.imagem_local_url));
+    heading.append(element('strong', '', `${index + 1}. ${product.nome}`));
+    const actions = element('div', 'a4-item-actions');
+    for (const [direction, label] of [[-1, '↑'], [1, '↓']]) {
+      const control = button(label, () => updateSelection(moveProduct(state.selection, product.id, direction), product.id, direction));
+      control.dataset.move = direction; control.setAttribute('aria-label', `${direction < 0 ? 'Subir' : 'Descer'} ${product.nome}`); actions.append(control);
+    }
+    const remove = button('Remover', () => updateSelection(state.selection.filter(item => item.product.id !== product.id),
+      state.selection[index + 1]?.product.id || state.selection[index - 1]?.product.id || product.id));
+    remove.setAttribute('aria-label', `Remover ${product.nome}`); actions.append(remove);
+    const prices = element('div', 'a4-prices');
+    let offerControls;
+    for (const [field, label] of [['originalPrice', 'De (R$)'], ['price', 'Por (R$)']]) {
+      const host = element('label', 'a4-price', label), input = element('input');
+      input.type = 'text'; input.inputMode = 'numeric'; input.maxLength = 16; input.placeholder = '0,00';
+      input.value = entry[field]; input.dataset.priceField = field; input.setAttribute('aria-label', `${label} de ${product.nome}`);
+      bindPriceInput(input, value => { if (!state.busy && value !== entry[field]) { entry[field] = value; offerControls?.refresh(); invalidatePreview(); } });
+      host.append(input); prices.append(host);
+    }
+    const name = element('label', 'a4-field', nameLabel);
+    const input = element('input'); input.type = 'text'; input.maxLength = 120;
+    input.value = entry.label || ''; input.placeholder = product.nome; input.setAttribute('aria-label', `${nameLabel} de ${product.nome}`);
+    input.addEventListener('input', () => { entry.label = input.value; invalidatePreview(); }); name.append(input);
+    row.append(heading, actions);
+    if (isPriceTag) {
+      offerControls = createOfferControls(entry, prices, invalidatePreview);
+      row.append(offerControls.node);
+    }
+    row.append(prices, name); ui.selected.append(row);
+  });
+  syncControls();
+}
+
+function renderResults() {
+  ui.results.replaceChildren();
+  for (const product of state.products) {
+    const selected = state.selection.some(item => item.product.id === product.id);
+    const choice = button('', () => {
+      updateSelection(selected ? state.selection.filter(item => item.product.id !== product.id) : addProduct(state.selection, product));
+      ui.results.querySelector(`[data-product-id="${product.id}"]`)?.focus({ preventScroll: true });
+    }, 'a4-product');
+    choice.dataset.productId = product.id; choice.setAttribute('aria-pressed', String(selected));
+    choice.setAttribute('aria-label', `${selected ? 'Remover' : 'Adicionar'} ${product.nome}`);
+    choice.append(product.imagem_local_url ? thumbnail(product.imagem_local_url) : element('span', '', '—'),
+      element('strong', '', product.nome), element('span', '', selected ? '✓' : '+'));
+    ui.results.append(choice);
+  }
+  if (!state.products.length) ui.results.append(element('p', 'a4-empty', state.productRequest ? 'Buscando produtos…'
+    : state.productError ? 'Não foi possível carregar o catálogo.' : isPriceTag ? 'Nenhum produto encontrado.' : 'Nenhum produto com imagem encontrado.'));
+  ui['results-summary'].textContent = `${state.products.length} de ${state.total} produtos${isPriceTag ? '' : ' com imagem'}`;
+  ui['load-more'].hidden = !state.hasMore && !state.productError;
+  ui['load-more'].textContent = state.productError ? 'Tentar carregar produtos novamente' : 'Carregar mais produtos';
+  ui.results.setAttribute('aria-busy', String(Boolean(state.productRequest))); syncControls();
+}
+
+async function fetchJson(url, signal = AbortSignal.timeout(20000)) {
+  const response = await authFetch(url, { signal });
+  if (!response.ok) throw new Error(response.status === 401 ? 'Sua sessão expirou. Entre novamente.' : 'Não foi possível carregar os dados. Tente novamente.');
+  return response.json();
+}
+async function loadProducts(append = false) {
+  state.productRequest?.abort();
+  const controller = new AbortController(); state.productRequest = controller; state.productError = false;
+  if (!append) { state.products = []; state.page = 0; state.total = 0; state.hasMore = false; }
+  renderResults();
+  const timeout = setTimeout(() => controller.abort(), 20000);
+  try {
+    const params = new URLSearchParams({ q: ui.search.value.trim(), status: 'ativo', pageSize: '24', page: String(state.page + 1) });
+    if (!isPriceTag) params.set('imagem', 'com');
+    const data = await fetchJson(`/api/products?${params}`, controller.signal);
+    if (state.productRequest !== controller) return;
+    state.products = append ? [...state.products, ...data.items] : data.items;
+    state.page = data.pagination.page; state.total = data.pagination.total; state.hasMore = state.page < data.pagination.totalPages;
+  } catch (error) {
+    if (state.productRequest !== controller) return;
+    state.productError = true; status(error.name === 'AbortError' ? 'A busca demorou demais. Tente novamente.' : error.message, true);
+  } finally {
+    clearTimeout(timeout);
+    if (state.productRequest === controller) { state.productRequest = null; renderResults(); }
+  }
+}
+
+function renderBackgrounds() {
+  ui.backgrounds.replaceChildren();
+  for (const source of backgroundSources) ui[`source-${source}`]?.setAttribute('aria-pressed', String(state.source === source));
+  ui['no-background'].setAttribute('aria-pressed', String(!state.background));
+  for (const background of state.backgrounds[state.source]) {
+    const choice = button('', () => {
+      state.background = background; state.backgroundError = ''; renderBackgrounds(); invalidatePreview();
+      sidebar.close('background');
+    }, 'a4-background');
+    choice.setAttribute('aria-pressed', String(state.background?.url === background.url));
+    choice.setAttribute('aria-label', `Usar fundo ${background.nome} de ${background.source === 'feed' ? 'Feed' : 'Stories'}`);
+    choice.append(thumbnail(background.thumbnail_url || background.url), element('span', '', background.nome)); ui.backgrounds.append(choice);
+  }
+  const loading = state.backgroundLoading.has(state.source), error = state.backgroundErrors[state.source];
+  ui.backgrounds.setAttribute('aria-busy', String(loading));
+  ui['background-status'].textContent = loading ? 'Carregando fundos…' : error || (!state.backgrounds[state.source].length ? 'Nenhum fundo disponível neste formato.'
+    : state.background ? `Em uso: ${state.background.nome} · ${state.background.source === 'feed' ? 'Feed' : 'Stories'}` : 'Escolha um fundo ou use o visual econômico.');
+  ui['background-status'].classList.toggle('is-error', Boolean(error));
+  ui['reload-backgrounds'].hidden = !error; syncControls();
+}
+async function loadBackgrounds(source) {
+  if (!backgroundSources.includes(source)) return;
+  if (state.backgroundLoading.has(source)) return;
+  state.backgroundLoading.add(source); state.backgroundErrors[source] = ''; renderBackgrounds();
+  try {
+    const data = await fetchJson(source === 'feed' ? '/api/feed-backgrounds' : '/api/story-backgrounds');
+    state.backgrounds[source] = data.items.map(item => ({ ...item, source }));
+    if (state.background?.source === source) {
+      const current = state.backgrounds[source].find(item => item.arquivo === state.background.arquivo);
+      state.backgroundError = current ? '' : 'O fundo salvo não está mais disponível. Escolha outro fundo ou o visual econômico.';
+      if (current) state.background = current;
+    }
+  } catch {
+    state.backgroundErrors[source] = 'Não foi possível carregar os fundos deste formato.';
+    if (state.background?.source === source) state.backgroundError = 'Não foi possível recuperar o fundo salvo. Atualize os fundos para continuar.';
+  } finally {
+    state.backgroundLoading.delete(source); renderBackgrounds();
+    if (state.background?.source === source) invalidatePreview();
+  }
+}
+
+function exportCanvas(snapshot) {
+  const canvas = document.createElement('canvas');
+  const landscape = isPriceTag && snapshot.orientation === 'landscape';
+  canvas.width = landscape ? A4_HEIGHT : A4_WIDTH; canvas.height = landscape ? A4_WIDTH : A4_HEIGHT;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Não há memória suficiente para exportar. Feche outras abas e tente novamente.');
+  drawPage(ctx, snapshot); return canvas;
+}
+const canvasBlob = (canvas, type) => new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob)
+  : reject(new Error('Não foi possível gerar o arquivo. Tente novamente.')), type, .98));
+
+async function exportPage(type) {
+  if (state.busy || !state.snapshot) return;
+  const snapshot = state.snapshot, version = state.version;
+  const title = snapshot.title.trim() || (isPriceTag ? 'Precificadores' : 'Ofertas A4');
+  const filename = `${format}-${title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 70) || 'ofertas'}.${type === 'pdf' ? 'pdf' : 'png'}`;
+  state.busy = true; syncControls(); status(type === 'print' ? 'Preparando a impressão…' : 'Gerando arquivo em alta resolução…');
+  let canvas;
+  try {
+    // Let the busy state paint before allocating the full 300 dpi page.
+    await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+    canvas = exportCanvas(snapshot);
+    if (type === 'print') {
+      ui['print-image'].src = canvas.toDataURL('image/png');
+      await ui['print-image'].decode(); state.printVersion = version;
+      window.print(); status('Impressão preparada. Use papel A4 e escala de 100%.');
+      return;
+    }
+    const blob = type === 'pdf' ? createA4Pdf(new Uint8Array(await (await canvasBlob(canvas, 'image/jpeg')).arrayBuffer()), canvas.width, canvas.height, snapshot.orientation)
+      : await withPrintDensity(await canvasBlob(canvas, 'image/png'));
+    clearDownload(); state.downloadUrl = URL.createObjectURL(blob);
+    ui['download-link'].href = state.downloadUrl; ui['download-link'].download = filename; ui['download-link'].hidden = false;
+    ui['download-link'].textContent = `Baixar ${type.toUpperCase()} novamente`;
+    ui['download-link'].click(); status('Arquivo pronto. Salvando em Artes criadas…');
+    const message = await rememberCreatedArtwork({ blob, filename, title, format });
+    status(`Arquivo ${type.toUpperCase()} pronto. ${message}`);
+  } catch (error) { status(error.message || 'Não foi possível exportar a página. Tente novamente.', true); }
+  finally { if (canvas) { canvas.width = 0; canvas.height = 0; } state.busy = false; syncControls(); }
+}
+
+ui.title.value = state.title; ui.footer.value = state.footer; ui['background-mode'].value = state.backgroundMode;
+if (ui.orientation) {
+  ui.orientation.value = state.orientation;
+  ui.orientation.addEventListener('change', () => {
+    state.orientation = ui.orientation.value === 'portrait' ? 'portrait' : 'landscape';
+    syncPageOrientation(); invalidatePreview();
+  });
+  syncPageOrientation();
+}
+if (ui['include-images']) {
+  ui['include-images'].checked = state.includeImages;
+  ui['include-images'].addEventListener('change', () => { state.includeImages = ui['include-images'].checked; invalidatePreview(); });
+}
+for (const [node, field] of [[ui.title, 'title'], [ui.footer, 'footer'], [ui['background-mode'], 'backgroundMode']]) {
+  node.addEventListener('input', () => { state[field] = node.value; invalidatePreview(); });
+}
+ui.search.addEventListener('input', () => {
+  clearTimeout(searchTimer); state.productRequest?.abort(); searchTimer = setTimeout(() => void loadProducts(), 250);
+});
+ui['load-more'].addEventListener('click', () => void loadProducts(state.page > 0));
+for (const source of backgroundSources) ui[`source-${source}`]?.addEventListener('click', () => { state.source = source; renderBackgrounds(); });
+ui['no-background'].addEventListener('click', () => { state.background = null; state.backgroundError = ''; renderBackgrounds(); invalidatePreview(); sidebar.close('background'); });
+ui['reload-backgrounds'].addEventListener('click', () => void loadBackgrounds(state.source));
+ui['retry-preview'].addEventListener('click', () => { images.clear(); invalidatePreview(); });
+ui.pdf.addEventListener('click', () => void exportPage('pdf'));
+ui.png.addEventListener('click', () => void exportPage('png'));
+ui.print.addEventListener('click', () => void exportPage('print'));
+window.addEventListener('beforeprint', () => {
+  if (!state.snapshot || state.printVersion === state.version) return;
+  const canvas = exportCanvas(state.snapshot);
+  ui['print-image'].src = canvas.toDataURL('image/png'); state.printVersion = state.version;
+  canvas.width = 0; canvas.height = 0;
+});
+window.addEventListener('pagehide', saveDraft);
+
+renderLayouts(); renderSelected(); renderResults(); invalidatePreview();
+void loadProducts(); for (const source of backgroundSources) void loadBackgrounds(source);
+async function loadInitialProduct() {
+  if (restored) return;
+  const id = new URLSearchParams(location.search).get('productId');
+  if (!id) return;
+  try {
+    const product = await fetchJson(`/api/products/${encodeURIComponent(id)}`);
+    if (!isPriceTag && !product.imagem_local_url) throw new Error('Este produto ainda não tem imagem. Selecione outro produto no catálogo.');
+    state.selection = addProduct(state.selection, product); renderSelected(); renderResults();
+  } catch (error) { state.initialProductError = error.message; }
+  finally { draftReady = true; invalidatePreview(); }
+}
+void loadInitialProduct();

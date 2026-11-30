@@ -141,3 +141,39 @@ h2 { margin: 0; color: var(--brand-blue-dark); font-size: .94rem; letter-spacing
   .indoor-live-label { font-size: .58rem; }
 }
 @media (prefers-reduced-motion: reduce) { .indoor-chevron { transition: none; } }
+.indoor-library-header, .indoor-workspace-tools { display: none; }
+.indoor-workspace-tool { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; color: var(--color-ink); border: 1px solid var(--glass-line); border-radius: 14px; background: var(--glass-surface-strong); box-shadow: var(--glass-shadow); }
+.indoor-workspace-tool:hover { background: var(--color-blue-soft); }
+.indoor-workspace-tool[aria-expanded="true"] { color: #fff; border-color: #084f98; background: #084f98; }
+#indoor-library-done { width: 100%; margin-top: 12px; }
+@media (min-width: 901px) {
+  .indoor-main:has([data-indoor-retractable-sidebar]) { max-width: none; padding: 0; }
+  .indoor-editor[data-indoor-retractable-sidebar] {
+    margin: 0; gap: 0; min-height: calc(100dvh - var(--app-header-height));
+    grid-template-columns: minmax(0, 1fr) clamp(260px, 23vw, 310px);
+    grid-template-areas: 'preview selection';
+  }
+  .indoor-editor.is-indoor-library-open {
+    grid-template-columns: clamp(260px, 24vw, 340px) minmax(0, 1fr) clamp(260px, 23vw, 310px);
+    grid-template-areas: 'library preview selection';
+  }
+  [data-indoor-retractable-sidebar] > .indoor-library {
+    display: block; position: sticky; top: var(--app-header-height); padding: 18px 16px;
+    min-height: calc(100dvh - var(--app-header-height)); max-height: calc(100dvh - var(--app-header-height));
+    overflow: auto; border-right: 1px solid var(--glass-line); background: var(--glass-surface);
+  }
+  .indoor-library-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; margin-bottom: 10px; }
+  .indoor-library-header h2 { font-size: 13px; }
+  .indoor-library-header .indoor-workspace-tool { width: 40px; height: 40px; border-color: transparent; background: transparent; box-shadow: none; }
+  [data-indoor-retractable-sidebar] .indoor-collapsible > h2 { display: none; }
+  [data-indoor-retractable-sidebar] .indoor-panel-content { padding-top: 16px; }
+  [data-indoor-retractable-sidebar] .indoor-backgrounds { max-height: min(60dvh, 560px); }
+  [data-indoor-retractable-sidebar] .indoor-results { max-height: max(160px, calc(100dvh - var(--app-header-height) - 350px)); overflow: auto; padding: 3px; scrollbar-width: thin; }
+  [data-indoor-retractable-sidebar] > .indoor-workspace { position: sticky; top: var(--app-header-height); min-height: calc(100dvh - var(--app-header-height)); padding: 0 24px 24px 72px; }
+  .indoor-workspace-tools { display: flex; flex-direction: column; gap: 8px; position: absolute; z-index: 1; top: 18px; left: 16px; }
+  [data-indoor-retractable-sidebar] > .indoor-selection {
+    position: sticky; top: var(--app-header-height); min-height: calc(100dvh - var(--app-header-height)); max-height: calc(100dvh - var(--app-header-height)); overflow: auto;
+    border-width: 0 0 0 1px; border-radius: 0; background: var(--glass-surface); box-shadow: none;
+  }
+  [data-indoor-retractable-sidebar] .indoor-selected { grid-template-columns: minmax(0, 1fr); }
+}

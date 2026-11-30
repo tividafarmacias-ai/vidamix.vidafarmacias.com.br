@@ -21,6 +21,7 @@ import { createAutoLayout } from './auto-layout.js';
 import { bindPriceInput } from './price-input.js';
 import { drawStoryVideoFrame, getStoryVideoDuration, getStoryVideoMotionRanges } from './video-animation.js';
 import { initStoriesMobileEditor } from './mobile-editor.js';
+import { initStoriesSidebar } from './sidebar.js';
 
 const format = getArtworkFormat(document.body.dataset.artworkFormat);
 const {
@@ -37,6 +38,7 @@ let searchTimer;
 let detailsMeasureContext;
 let videoDownloadUrl;
 let mobileEditor;
+let sidebar;
 let artworkReady = false;
 let previewTask = null;
 
@@ -62,7 +64,6 @@ function restoreEditorDraft() {
     elements.freeText.value = state.freeText;
     if (state.freeText) resetFreeTextTransform();
     syncProductPanel();
-    setPanelCollapsed(compositionPanel, state.compositionChosen);
     setPanelCollapsed(backgroundPanel, state.backgroundChosen);
   }
   const params = new URLSearchParams(window.location.search);
@@ -105,6 +106,7 @@ function setPanelCollapsed({ section, content, toggle, selection, name, isComple
     selection.textContent = `${complete ? 'Concluído · ' : ''}${summary()}`;
   }
   if (restoreFocus) toggle.focus({ preventScroll: true });
+  sidebar?.syncPanel(section, collapsed);
 }
 
 function togglePanel(panel) {
@@ -120,15 +122,16 @@ function compositionLabel(value) {
   }[normalizeCompositionMode(value)] || 'Selecionado';
 }
 
-const compositionPanel = Object.freeze({
-  name: 'composição',
-  isComplete: () => state.compositionChosen,
-  summary: () => state.compositionChosen ? compositionLabel(state.compositionMode) : 'Escolha uma composição',
-  section: elements.compositionSection,
-  content: elements.compositionContent,
-  toggle: elements.compositionToggle,
-  selection: elements.compositionSelection,
-});
+function setCompositionPickerOpen(open) {
+  const content = elements.compositionContent;
+  const toggle = elements.compositionToggle;
+  if (!content || !toggle) return;
+  const restoreFocus = !open && content.contains(document.activeElement);
+  content.hidden = !open;
+  toggle.setAttribute('aria-expanded', String(open));
+  if (open) elements.compositionModes.find((input) => input.checked)?.focus({ preventScroll: true });
+  else if (restoreFocus) toggle.focus({ preventScroll: true });
+}
 
 const backgroundPanel = Object.freeze({
   name: 'fundo da arte',
@@ -1807,6 +1810,9 @@ function queueProductSearch() {
 }
 
 function syncCompositionModeControls() {
+  const label = `Definir composição: ${compositionLabel(state.compositionMode)}`;
+  elements.compositionToggle?.setAttribute('aria-label', label);
+  elements.compositionToggle?.setAttribute('title', label);
   elements.compositionModes.forEach((input) => {
     input.checked = normalizeCompositionMode(input.value) === state.compositionMode;
   });
@@ -1818,7 +1824,7 @@ function setCompositionMode(value) {
   if (state.compositionMode === nextMode) {
     saveEditorDraft();
     syncCompositionModeControls();
-    setPanelCollapsed(compositionPanel, true);
+    setCompositionPickerOpen(false);
     return;
   }
 
@@ -1839,7 +1845,7 @@ function setCompositionMode(value) {
   renderProducts();
   syncProductEditor();
   renderPreview();
-  setPanelCollapsed(compositionPanel, true);
+  setCompositionPickerOpen(false);
 }
 
 function resetProductCompositionState() {
@@ -2853,7 +2859,25 @@ function bindEvents() {
   const activeMode = elements.compositionModes.find((input) => input.checked);
   state.compositionMode = normalizeCompositionMode(activeMode?.value);
   syncCompositionModeControls();
-  compositionPanel.toggle?.addEventListener('click', () => togglePanel(compositionPanel));
+  elements.compositionToggle?.addEventListener('click', () => {
+    setCompositionPickerOpen(elements.compositionContent.hidden);
+  });
+  document.addEventListener('pointerdown', (event) => {
+    if (!elements.compositionContent?.contains(event.target) && !elements.compositionToggle?.contains(event.target)) {
+      setCompositionPickerOpen(false);
+    }
+  });
+  document.addEventListener('focusin', (event) => {
+    if (!elements.compositionContent?.contains(event.target) && !elements.compositionToggle?.contains(event.target)) {
+      setCompositionPickerOpen(false);
+    }
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !elements.compositionContent?.hidden) {
+      event.preventDefault();
+      setCompositionPickerOpen(false);
+    }
+  });
   backgroundPanel.toggle?.addEventListener('click', () => togglePanel(backgroundPanel));
   productPanel.toggle?.addEventListener('click', () => togglePanel(productPanel));
   elements.removeProduct.addEventListener('click', () => removeProductFromComposition('primary'));
@@ -3031,10 +3055,14 @@ export async function initStoriesEditor() {
   const restoredDraft = restoreEditorDraft();
   mobileEditor = initStoriesMobileEditor({
     getProgress: getMobileProgress,
+    onLayoutChange: (_mobile, focused) => sidebar?.syncViewport(focused),
     onStepChange: () => {
       finishGesture();
       syncProductEditor();
     },
+  });
+  sidebar = initStoriesSidebar({
+    onOpen: (id) => setPanelCollapsed(id === 'background' ? backgroundPanel : productPanel, false),
   });
   setPreviewZoom(state.previewZoom);
   setThirdsGridVisible(state.thirdsGridVisible);

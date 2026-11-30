@@ -6,6 +6,7 @@ import { canonicalRequestPath, isPublicResource, canAccessPage, canAccessApi } f
 import { defaultSecurityHeaders, readJsonBody, sendError, sendJson, sendNoContent } from './http/response.mjs';
 import { serveFile } from './http/static-files.mjs';
 import { createProductService } from './modules/products/product-service.mjs';
+import { createProductRequestService } from './modules/product-requests/product-request-service.mjs';
 import { createRevistaService } from './modules/revista/revista-service.mjs';
 import { productImageUrl, productImagesDirectory, resolveProductImage } from './modules/products/product-images.mjs';
 import {
@@ -60,6 +61,7 @@ export function createApplication({ config, database, authService = null, logger
     'indoor-h': createBackgroundManager({ directory: config.indoorBackgroundsDirectory, format: 'indoor-h' }),
   };
   const apiRouter = createApiRouter({
+    productRequestService: createProductRequestService({ database, productService, imagesDirectory: config.imagesDirectory }),
     artworkService: createArtworkService({ database }),
     revistaService: createRevistaService({ database, imagesDirectory: config.imagesDirectory }),
     productService, storyBackgroundService, feedBackgroundService, indoorBackgroundService, backgroundManagers,

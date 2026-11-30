@@ -11,7 +11,7 @@ function fixture(t) {
   db.exec(`
     INSERT INTO products (id,nome,created_at,updated_at) VALUES
       (1,'Anterior','2026-01-01','2026-01-01'), (2,'Fora do catálogo','2026-01-01','2026-01-01');
-    INSERT INTO revista_campaigns VALUES (1,'Campanha','2026-10','hash','2026-01-01');
+    INSERT INTO revista_campaigns (id, name, month, import_hash, created_at) VALUES (1,'Campanha','2026-10','hash','2026-01-01');
     INSERT INTO revista_items VALUES (1,1,1,'123','Oferta',100);
     CREATE TABLE auth_fixture (id INTEGER PRIMARY KEY, value TEXT);
     INSERT INTO auth_fixture VALUES (1,'preservar');

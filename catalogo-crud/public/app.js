@@ -144,7 +144,15 @@ function renderProductCard(product) {
   feedLink.href = `/artes/feed?productId=${encodeURIComponent(String(product.id))}`;
   feedLink.setAttribute('aria-label', `Criar Feed para ${product.nome}`);
   feedLink.append(createElement('span', 'product-story-action-icon', '→'));
-  actions.append(openButton, storyLink, feedLink);
+  const a4Link = createElement('a', 'product-story-action', 'A4');
+  a4Link.href = `/artes/a4?productId=${encodeURIComponent(String(product.id))}`;
+  a4Link.setAttribute('aria-label', `Criar página A4 com ${product.nome}`);
+  a4Link.append(createElement('span', 'product-story-action-icon', '→'));
+  const priceTagLink = createElement('a', 'product-story-action product-price-tag-action', 'Precificador');
+  priceTagLink.href = `/artes/precificador?productId=${encodeURIComponent(String(product.id))}`;
+  priceTagLink.setAttribute('aria-label', `Criar precificador de ${product.nome}`);
+  priceTagLink.append(createElement('span', 'product-story-action-icon', '→'));
+  actions.append(openButton, storyLink, feedLink, a4Link, priceTagLink);
 
   content.append(meta, title, subtitle, footer, actions);
   card.append(image, content);
@@ -300,7 +308,9 @@ function renderDialogImage(product) {
   }
 
   elements.imagePreview.append(createElement('span', null, '⌁'), createElement('p', null, 'Sem imagem'));
-  elements.imageCaption.textContent = 'Envie uma imagem ou selecione um grupo com caixinha padrão configurada.';
+  elements.imageCaption.textContent = state.canManage
+    ? 'Envie uma imagem ou selecione um grupo com caixinha padrão configurada.'
+    : 'Este produto ainda não possui imagem disponível.';
 }
 
 function previewTypedImage() {
@@ -687,21 +697,25 @@ function bindReferenceEvents() {
 }
 
 function applyPermissions() {
-  elements.saveButton.disabled = !state.canManage;
+  for (const id of ['new-product-button', 'save-product-button', 'manage-manufacturers', 'manage-group-images']) {
+    const button = document.querySelector(`#${id}`);
+    button.disabled = !state.canManage;
+    button.hidden = !state.canManage;
+  }
   elements.deleteButton.disabled = !state.canManage;
-  document.querySelector('#new-product-button').disabled = !state.canManage;
+  elements.deleteButton.hidden = !state.canManage || state.editingId === null;
   elements.imageFile.disabled = !state.canManage;
   for (const field of elements.form.querySelectorAll('input, select, textarea')) {
     if (field.matches('select, input[type="checkbox"], input[type="file"]')) field.disabled = !state.canManage;
     else field.readOnly = !state.canManage;
   }
-  if (!state.canManage) {
-    document.querySelector('#catalogue-kicker').textContent = 'Produtos para sua campanha';
-    document.querySelector('#cancel-dialog-button').textContent = 'Fechar';
-  }
+  document.querySelector('#catalogue-kicker').textContent = state.canManage ? 'Catálogo de produtos' : 'Produtos para sua campanha';
+  document.querySelector('#cancel-dialog-button').textContent = state.canManage ? 'Cancelar' : 'Fechar';
 }
 
 async function initialize() {
+  // Lock the form before session verification and independently of API loading.
+  applyPermissions();
   renderSkeletons();
   try {
     const session = await sessionReady;
@@ -712,9 +726,9 @@ async function initialize() {
       return;
     }
     state.canManage = session.user.role === 'admin';
+    applyPermissions();
     bindEvents();
     await Promise.all([loadCategories(), loadProducts(), loadReferences()]);
-    applyPermissions();
   } catch (error) {
     showToast(error.message, true);
   }

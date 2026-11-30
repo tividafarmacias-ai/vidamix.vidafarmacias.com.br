@@ -3,30 +3,14 @@ export const TOUR_VERSION = 2;
 export const tours = {
   home: {
     title: 'Boas-vindas ao VidaMix Studio',
-    description: 'Conheça os atalhos para transformar seus produtos em artes. São só 3 passos para começar.',
+    description: 'Conheça os formatos disponíveis e escolha como divulgar seus produtos.',
     steps: [
-      {
-        id: 'create',
-        target: '[data-tour="home-create"]',
-        eyebrow: 'Seu ponto de partida',
-        title: 'Uma oferta começa aqui',
-        description: 'Crie Stories e Feed em PNG ou MP4. Para a televisão da loja, escolha Criar vídeo para TV: selecione 5 produtos e monte um carrossel animado de 15 segundos.',
-        placement: 'bottom',
-      },
-      {
-        id: 'barcode',
-        target: '[data-tour="home-barcode"]',
-        eyebrow: 'Do produto à arte',
-        title: 'Use o código de barras',
-        description: 'Escolha Stories ou Feed e escaneie o código com um leitor conectado. Quando o produto for encontrado no catálogo, o editor do formato escolhido abrirá com ele selecionado.',
-        placement: 'bottom',
-      },
       {
         id: 'formats',
         target: '[data-tour="home-formats"]',
         eyebrow: 'Explore as possibilidades',
         title: 'Escolha o formato da campanha',
-        description: 'Stories, Feed e TV Indoor aparecem em Disponível agora, com seus recursos e botões de criação. TV Indoor exporta um vídeo horizontal em 1920 × 1080.',
+        description: 'Escolha Stories e Feed para redes sociais, TV Indoor para vídeos ou Impressão A4 para encartes. Precificador monta até 6 etiquetas com guias de recorte para o PDV.',
         placement: 'bottom',
       },
     ],
@@ -78,7 +62,7 @@ export const tours = {
         target: '[data-tour="stories-background"]',
         eyebrow: 'Dê o tom da campanha',
         title: 'Escolha um fundo',
-        description: 'Explore os fundos disponíveis e selecione o visual da sua oferta. O painel pode ficar recolhido após a escolha; toque no título para abrir novamente.',
+        description: 'Use o botão de imagem acima de Ajuste automático para abrir ou fechar a seleção de fundos. Escolha o visual da oferta; ao concluir, o menu se retrai e libera espaço para a criação.',
         placement: 'right',
       },
       {
@@ -86,7 +70,7 @@ export const tours = {
         target: '[data-tour="stories-composition"]',
         eyebrow: 'Defina a estrutura',
         title: 'Uma arte, diferentes combinações',
-        description: 'Escolha 1 produto, 2 produtos com descrições separadas ou um combo com descrição única. Toque no título do painel para expandir as opções quando precisar.',
+        description: 'Use o botão Composição ao lado de Ajuste automático e Vincular produto e oferta. Escolha 1 produto, 2 produtos com descrições separadas ou Combo com descrição única.',
         placement: 'right',
       },
       {
@@ -94,7 +78,7 @@ export const tours = {
         target: '[data-tour="stories-product"]',
         eyebrow: 'Traga o catálogo para a arte',
         title: 'Encontre o produto da oferta',
-        description: 'Abra o painel para buscar por nome, marca, princípio ativo ou código. Selecione um resultado; nas composições com dois produtos, escolha também o segundo item. O painel sinaliza quando a seleção está completa.',
+        description: 'Use o botão de caixa acima de Ajuste automático para abrir ou fechar a seleção de produtos. Busque por nome, marca, princípio ativo ou código; nas composições com dois produtos, escolha também o segundo item. Ao completar a seleção, o menu se retrai.',
         placement: 'right',
       },
       {

@@ -15,12 +15,17 @@ const headerDestinations = [
   { screen: 'backgrounds', href: '/backgrounds', label: 'Fundos', icon: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="2"/><path d="m3 17 5-5 4 4 4-6 5 7"/>' },
   ...destinations.filter(({ screen }) => screen === 'stories' || screen === 'feed'),
   indoorDestination,
+  { screen: 'a4', href: '/artes/a4', label: 'Impressão A4', icon: '<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7m-7 4h7"/>' },
+  { screen: 'precificador', href: '/artes/precificador', label: 'Precificador', icon: '<rect x="3" y="3" width="18" height="18" rx="1"/><path d="M12 3v18M3 9h18M3 15h18"/>' },
   { screen: 'artworks', href: '/artes-criadas', label: 'Artes criadas', icon: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m3 16 5-5 4 4 4-6 5 7M7 7h2"/>' },
+  { screen: 'requests', href: '/solicitacoes-produtos', label: 'Solicitações', icon: '<path d="M9 4H5v17h14V4h-4M9 3h6v4H9zM8 12h8m-8 4h5"/>' },
 ];
+
+const creationScreens = ['stories', 'feed', 'indoor', 'a4', 'precificador'];
 
 export function getHeaderDestinations(role) {
   if (role === 'admin') return headerDestinations;
-  if (role === 'cliente') return headerDestinations.filter(({ screen }) => ['home', 'catalogue', 'revista', 'stories', 'feed', 'indoor', 'artworks'].includes(screen));
+  if (role === 'cliente') return headerDestinations.filter(({ screen }) => ['home', 'catalogue', 'revista', 'stories', 'feed', 'indoor', 'a4', 'precificador', 'artworks', 'requests'].includes(screen));
   return [];
 }
 
@@ -30,12 +35,15 @@ export function getAppScreen(pathname) {
     '/': 'home', '/index.html': 'home',
     '/artes-criadas': 'artworks', '/artes-criadas.html': 'artworks',
     '/catalogo': 'catalogue', '/catalogo.html': 'catalogue',
+    '/solicitacoes-produtos': 'requests', '/solicitacoes-produtos.html': 'requests',
     '/revista/ofertas': 'revista', '/revista-ofertas.html': 'revista',
     '/revista': 'revista', '/revista.html': 'revista',
     '/backgrounds': 'backgrounds', '/backgrounds.html': 'backgrounds',
     '/artes/stories': 'stories', '/stories.html': 'stories',
     '/artes/feed': 'feed', '/feed.html': 'feed',
     '/artes/indoor-h': 'indoor', '/indoor-h.html': 'indoor',
+    '/artes/a4': 'a4', '/a4.html': 'a4',
+    '/artes/precificador': 'precificador', '/precificador.html': 'precificador',
   })[path] || null;
 }
 
@@ -54,28 +62,27 @@ export function initAppHeader(win, doc, screen, session = null) {
   const nav = doc.createElement('nav');
   nav.id = 'site-navigation';
   nav.className = 'site-nav';
-  nav.setAttribute('aria-label', 'Navegação principal');
+  nav.setAttribute('aria-label', 'Formatos de criação');
+  const links = doc.createElement('div');
+  links.className = 'site-nav-links';
+  const accountMenu = doc.createElement('div');
+  accountMenu.className = 'site-account-menu';
+  const accountToggle = doc.createElement('button');
+  accountToggle.type = 'button';
+  accountToggle.className = 'site-account-toggle';
+  accountToggle.setAttribute('aria-label', session ? 'Menu da minha conta' : 'Opções da conta');
+  accountToggle.setAttribute('aria-controls', 'site-account-dropdown');
+  const dropdown = doc.createElement('div');
+  dropdown.id = 'site-account-dropdown';
+  dropdown.className = 'site-account-dropdown';
+  const actions = doc.createElement('div');
+  actions.className = 'site-nav-actions';
   const brand = header.querySelector('.site-brand');
   if (brand) {
     brand.href = session ? '/' : '/login';
     brand.setAttribute('aria-label', 'VidaMix Studio');
   }
-  const groups = new Map();
-  for (const destination of getHeaderDestinations(session?.user.role)) {
-    const groupName = ['catalogue', 'revista', 'backgrounds'].includes(destination.screen) ? 'Biblioteca'
-      : ['stories', 'feed', 'indoor'].includes(destination.screen) ? 'Criar artes' : '';
-    let host = nav;
-    if (groupName) {
-      if (!groups.has(groupName)) {
-        const group = doc.createElement('div');
-        group.className = 'site-nav-group';
-        group.setAttribute('role', 'group');
-        group.setAttribute('aria-label', groupName);
-        groups.set(groupName, group);
-        nav.append(group);
-      }
-      host = groups.get(groupName);
-    }
+  const createLink = (destination) => {
     const link = doc.createElement('a');
     link.href = destination.href;
     const icon = doc.createElement('span');
@@ -86,75 +93,143 @@ export function initAppHeader(win, doc, screen, session = null) {
     label.textContent = destination.label;
     link.append(icon, label);
     if (destination.screen === screen) link.setAttribute('aria-current', 'page');
-    host.append(link);
-  }
+    return link;
+  };
+  const available = getHeaderDestinations(session?.user.role);
+  for (const destination of available.filter(({ screen }) => creationScreens.includes(screen))) links.append(createLink(destination));
   if (session) {
-    const account = doc.createElement('span');
+    const account = doc.createElement('div');
     account.className = 'site-account';
-    account.textContent = `${session.user.name || 'Minha conta'} · ${session.user.role === 'admin' ? 'Administrador' : 'Cliente'}`;
-    account.title = account.textContent;
+    const avatar = doc.createElement('span');
+    avatar.className = 'site-account-avatar';
+    avatar.setAttribute('aria-hidden', 'true');
+    avatar.textContent = (session.user.name || 'Minha conta').trim().charAt(0).toLocaleUpperCase('pt-BR');
+    const toggleLabel = doc.createElement('span');
+    toggleLabel.className = 'site-account-toggle-label';
+    toggleLabel.textContent = 'Minha conta';
+    const chevron = doc.createElement('span');
+    chevron.className = 'site-account-chevron';
+    chevron.setAttribute('aria-hidden', 'true');
+    chevron.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+    accountToggle.append(avatar, toggleLabel, chevron);
+    const details = doc.createElement('span');
+    details.className = 'site-account-details';
+    const accountName = doc.createElement('span');
+    accountName.className = 'site-account-name';
+    accountName.textContent = session.user.name || 'Minha conta';
+    const accountRole = doc.createElement('span');
+    accountRole.className = 'site-account-role';
+    accountRole.textContent = session.user.role === 'admin' ? 'Administrador' : 'Cliente';
+    account.title = `${accountName.textContent} · ${accountRole.textContent}`;
+    details.append(accountName, accountRole);
+    account.append(details);
+    const shortcuts = doc.createElement('nav');
+    shortcuts.className = 'site-account-links';
+    shortcuts.setAttribute('aria-label', 'Biblioteca e minha área');
+    for (const destination of available.filter(({ screen }) => !creationScreens.includes(screen))) shortcuts.append(createLink(destination));
     const exit = doc.createElement('button');
     exit.type = 'button';
     exit.className = 'site-logout';
-    exit.textContent = 'Sair';
+    const exitIcon = doc.createElement('span');
+    exitIcon.className = 'site-nav-icon';
+    exitIcon.setAttribute('aria-hidden', 'true');
+    exitIcon.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H4v16h5M9 12h12m-4-4 4 4-4 4"/></svg>';
+    const exitLabel = doc.createElement('span');
+    exitLabel.textContent = 'Sair';
+    exit.append(exitIcon, exitLabel);
     exit.addEventListener('click', async () => {
       exit.disabled = true;
-      exit.textContent = 'Saindo…';
+      exitLabel.textContent = 'Saindo…';
       try { await logout(); }
       catch (error) {
         exit.disabled = false;
-        exit.textContent = 'Tentar sair novamente';
-        account.textContent = error.message;
+        exitLabel.textContent = 'Tentar novamente';
+        accountName.textContent = error.message;
+        accountRole.textContent = '';
         account.setAttribute('role', 'alert');
       }
     });
-    nav.append(account);
-    (editor ? nav : inner).append(exit);
+    dropdown.append(account, shortcuts);
+    actions.append(exit);
   } else {
+    accountToggle.textContent = 'Opções';
     const login = doc.createElement('a');
     login.href = '/login';
     login.textContent = 'Entrar';
-    nav.append(login);
+    actions.append(login);
   }
+  dropdown.append(actions);
+  accountMenu.append(accountToggle, dropdown);
+  nav.append(links);
 
   const toggle = doc.createElement('button');
   toggle.type = 'button';
   toggle.className = 'site-menu-toggle';
   toggle.setAttribute('aria-controls', nav.id);
-  toggle.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
-  if (editor) inner.prepend(toggle);
-  else inner.append(toggle);
-  inner.append(nav);
+  toggle.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path class="site-menu-open-icon" d="M4 6h16M4 12h16M4 18h16"/><path class="site-menu-close-icon" d="m6 6 12 12M6 18 18 6"/></svg>';
+  inner.append(toggle, nav, accountMenu);
 
   // The theme can mount before the session resolves or after this header.
-  const theme = editor && header.querySelector('.app-theme-toggle');
-  if (theme) nav.append(theme);
+  const theme = header.querySelector('.app-theme-toggle');
+  if (theme) actions.prepend(theme);
 
-  const compact = win.matchMedia('(max-width: 1100px)');
+  const compact = win.matchMedia('(max-width: 1060px)');
+  const updateMenuPosition = () => {
+    const bottom = header.getBoundingClientRect?.().bottom;
+    if (Number.isFinite(bottom)) {
+      nav.style.setProperty('--site-menu-top', `${Math.ceil(bottom)}px`);
+      dropdown.style.setProperty('--site-menu-top', `${Math.ceil(bottom)}px`);
+    }
+  };
+  const setAccountOpen = (open) => {
+    accountToggle.setAttribute('aria-expanded', String(open));
+    dropdown.hidden = !open;
+    if (open) updateMenuPosition();
+  };
   const setOpen = (open) => {
     const collapsed = editor || compact.matches;
     const expanded = collapsed && open;
     header.classList.toggle('site-header-compact', collapsed);
     toggle.setAttribute('aria-expanded', String(expanded));
-    toggle.setAttribute('aria-label', expanded ? 'Fechar menu de navegação' : 'Abrir menu de navegação');
+    toggle.setAttribute('aria-label', expanded ? 'Fechar formatos de criação' : 'Abrir formatos de criação');
     nav.hidden = collapsed && !expanded;
+    if (expanded) updateMenuPosition();
   };
-  toggle.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'));
-  doc.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || toggle.getAttribute('aria-expanded') !== 'true') return;
+  toggle.addEventListener('click', () => {
+    setAccountOpen(false);
+    setOpen(toggle.getAttribute('aria-expanded') !== 'true');
+  });
+  accountToggle.addEventListener('click', () => {
     setOpen(false);
-    toggle.focus();
+    setAccountOpen(accountToggle.getAttribute('aria-expanded') !== 'true');
+  });
+  doc.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    if (accountToggle.getAttribute('aria-expanded') === 'true') {
+      setAccountOpen(false);
+      accountToggle.focus();
+    } else if (toggle.getAttribute('aria-expanded') === 'true') {
+      setOpen(false);
+      toggle.focus();
+    }
   });
   doc.addEventListener('click', (event) => {
     if ((!nav.contains(event.target) && !toggle.contains(event.target))
       || (event.target.closest?.('a[href]') && nav.contains(event.target))) setOpen(false);
+    if (!accountMenu.contains(event.target)
+      || (event.target.closest?.('a[href]') && dropdown.contains(event.target))) setAccountOpen(false);
   });
   doc.addEventListener('focusin', (event) => {
     if (!nav.contains(event.target) && !toggle.contains(event.target)) setOpen(false);
+    if (!accountMenu.contains(event.target)) setAccountOpen(false);
   });
-  compact.addEventListener('change', () => setOpen(false));
-  win.addEventListener('pageshow', () => setOpen(false));
-  setOpen(false);
+  const closeMenus = () => { setOpen(false); setAccountOpen(false); };
+  compact.addEventListener('change', closeMenus);
+  win.addEventListener('resize', updateMenuPosition);
+  win.visualViewport?.addEventListener('resize', updateMenuPosition);
+  win.addEventListener('pageshow', closeMenus);
+  toggle.hidden = !session;
+  closeMenus();
 }
 
 export function hasSoftwareKeyboard({ editable, layoutHeight, visibleHeight, scale = 1 }) {
@@ -231,8 +306,9 @@ export function initAppShell(win = window, doc = document, options = {}) {
     if (session && ['home', 'catalogue', 'revista'].includes(screen)) {
       const nav = doc.createElement('nav');
       nav.className = 'app-tabbar';
-      nav.setAttribute('aria-label', 'Navegação do aplicativo');
-      const tabs = destinations;
+      nav.setAttribute('aria-label', 'Formatos de criação');
+      const tabs = getHeaderDestinations(session.user.role).filter(({ screen }) => creationScreens.includes(screen)
+        && (screen !== 'indoor' || session.user.role === 'cliente'));
       nav.style.setProperty('--app-tab-count', tabs.length);
       for (const destination of tabs) {
         const link = doc.createElement('a');

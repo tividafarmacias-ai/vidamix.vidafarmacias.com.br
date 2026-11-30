@@ -315,10 +315,14 @@
 
   .catalogue-page .product-card-actions {
     display: grid;
-    grid-template-columns: 1.12fr 1fr 1fr;
+    grid-template-columns: 1.12fr 1fr 1fr 1fr;
     gap: 5px;
     padding-top: 8px;
     margin-top: auto;
+  }
+
+  .catalogue-page .product-price-tag-action {
+    grid-column: 1 / -1;
   }
 
   .catalogue-page .product-open-button,

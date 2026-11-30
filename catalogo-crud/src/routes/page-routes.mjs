@@ -6,12 +6,15 @@ const pages = new Map([
   ['/', 'index.html'],
   ['/artes-criadas', 'artes-criadas.html'],
   ['/catalogo', 'catalogo.html'],
+  ['/solicitacoes-produtos', 'solicitacoes-produtos.html'],
   ['/revista', 'revista.html'],
   ['/revista/ofertas', 'revista-ofertas.html'],
   ['/backgrounds', 'backgrounds.html'],
   ['/artes/stories', 'stories.html'],
   ['/artes/feed', 'feed.html'],
   ['/artes/indoor-h', 'indoor-h.html'],
+  ['/artes/a4', 'a4.html'],
+  ['/artes/precificador', 'precificador.html'],
 ]);
 const aliases = new Map([...pages].map(([route, filename]) => [`/${filename}`, route]));
 

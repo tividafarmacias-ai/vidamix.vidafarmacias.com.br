@@ -53,13 +53,13 @@ test('a click saves the choice and updates accessible labels and browser chrome'
   assert.equal(f.root.dataset.theme, 'dark');
   assert.equal(f.storage.get(key), 'dark');
   assert.equal(f.logo.src, '/branding/vida-horizontal-dark.png');
-  assert.equal(f.attributes.get('aria-label'), 'Ativar modo claro');
+  assert.equal(f.attributes.get('aria-label'), 'Alternar tema: ativar modo claro');
   assert.equal(f.meta.content, '#09090b');
   assert.equal(fixture({ saved: f.storage.get(key) }).root.dataset.theme, 'dark');
   f.button.emit('click');
   assert.equal(f.storage.get(key), 'light');
   assert.equal(f.logo.src, '/branding/vida-horizontal.png');
-  assert.equal(f.attributes.get('aria-label'), 'Ativar modo escuro');
+  assert.equal(f.attributes.get('aria-label'), 'Alternar tema: ativar modo escuro');
 });
 
 test('system changes are followed only until an explicit choice is made', () => {

@@ -56,6 +56,7 @@ async function openEditor(storage, formatName = 'stories', search = '', availabl
     bindPriceInput, loadArtworkSelection, findDraftBackground,
     createArtworkDraftStore: (format, options) => createArtworkDraftStore(format, { ...options, storage }),
     initStoriesMobileEditor: () => ({ sync() {}, selectionComplete() {} }),
+    initStoriesSidebar: () => ({ syncPanel() {} }),
     initCampaignBatchEditor: async () => false,
     requestAnimationFrame: () => 1, cancelAnimationFrame() {},
     authFetch: async url => {

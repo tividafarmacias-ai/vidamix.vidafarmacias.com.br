@@ -71,6 +71,8 @@ function openHome({ touch = true, mobile = false, lookup = async () => response(
     node.disabled = /\bdisabled(?:\s|[=>])/.test(tag);
     return [id, node];
   }));
+  // Exercise the retained scanner controller independently of the removed home shortcut.
+  elements.set('ean-overlay-open', new Element(document));
   document.querySelector = (selector) => elements.get(selector.slice(1)) ?? null;
   const requests = [];
   const destinations = [];
@@ -335,7 +337,7 @@ test('lookup errors preserve the code, restore submit and allow retrying the sam
 });
 
 test('camera starts only on request and a detected code opens the chosen artwork once', async () => {
-  for (const format of ['stories', 'feed']) {
+  for (const format of ['stories', 'feed', 'a4', 'precificador']) {
     const f = openHome();
     f.show();
     assert.equal(f.camera.starts, 0);

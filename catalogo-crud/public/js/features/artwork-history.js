@@ -1,6 +1,6 @@
 import { authFetch } from '../auth-session.js';
 
-const formats = { stories: 'Stories', feed: 'Feed', 'indoor-h': 'TV Indoor' };
+const formats = { stories: 'Stories', feed: 'Feed', 'indoor-h': 'TV Indoor', a4: 'Impressão A4', precificador: 'Precificador' };
 const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 const grid = document.getElementById('artworks-grid');
 const status = document.getElementById('artworks-status');
@@ -11,10 +11,21 @@ function card(item) {
   const article = document.createElement('article');
   article.className = 'artwork-card';
   const video = item.contentType === 'video/mp4';
-  const preview = document.createElement(video ? 'video' : 'img');
+  const pdf = item.contentType === 'application/pdf';
+  const fileUrl = `/api/artworks/${item.id}/file`;
+  const preview = document.createElement(pdf ? 'a' : video ? 'video' : 'img');
   preview.className = 'artwork-preview';
-  preview.src = `/api/artworks/${item.id}/file`;
-  if (video) {
+  if (!pdf) preview.src = fileUrl;
+  if (pdf) {
+    preview.className += ' artwork-preview-pdf';
+    preview.href = fileUrl;
+    preview.target = '_blank'; preview.rel = 'noopener';
+    preview.setAttribute('aria-label', `Abrir PDF de ${item.title}`);
+    const sheet = document.createElement('span');
+    sheet.className = 'artwork-pdf-sheet'; sheet.textContent = 'A4';
+    const label = document.createElement('span'); label.textContent = 'PDF para impressão · Abrir';
+    preview.append(sheet, label);
+  } else if (video) {
     preview.controls = true;
     preview.preload = 'metadata';
     preview.playsInline = true;
@@ -28,7 +39,7 @@ function card(item) {
   const title = document.createElement('h2');
   title.textContent = item.title;
   const details = document.createElement('p');
-  details.textContent = `${formats[item.format]} · ${video ? 'MP4' : 'PNG'} · ${(item.size / 1000000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} MB`;
+  details.textContent = `${formats[item.format]} · ${pdf ? 'PDF' : video ? 'MP4' : 'PNG'} · ${(item.size / 1000000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} MB`;
   const date = document.createElement('p');
   const time = document.createElement('time');
   time.dateTime = item.createdAt;
@@ -36,7 +47,7 @@ function card(item) {
   date.append(time);
   const download = document.createElement('a');
   download.className = 'studio-catalog-link';
-  download.href = `${preview.src}?download=1`;
+  download.href = `${fileUrl}?download=1`;
   download.download = item.filename;
   download.textContent = 'Baixar novamente';
   info.append(title, details, date, download);

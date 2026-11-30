@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="theme-color" content="#f5f8fc" />
+    <script src="/js/theme.js"></script>
+    <title>Solicitações de produtos | VidaMix Studio</title>
+    <link rel="manifest" href="/manifest.json?v=2" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/pwa-icons/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2" />
+    <link rel="stylesheet" href="/brand.css" />
+    <link rel="stylesheet" href="/home.css" />
+    <link rel="stylesheet" href="/app-shell.css" />
+    <link rel="stylesheet" href="/pwa.css" />
+    <link rel="stylesheet" href="/solicitacoes-produtos.css" />
+    <link rel="stylesheet" href="/theme.css" />
+    <script src="/js/pwa.js" defer></script>
+    <script type="module" src="/js/app-shell.js"></script>
+  </head>
+  <body class="home-page requests-page">
+    <script src="/js/pwa-launch.js"></script>
+    <a class="skip-link" href="#requests-main">Ir para as solicitações</a>
+    <header class="site-header" data-app-header><div class="site-header-inner"><a class="site-brand" href="/" aria-label="VidaMix Studio"><img class="site-brand-logo" src="/branding/vida-horizontal.png" width="923" height="302" alt="Vida Farmácias" /></a></div></header>
+    <main class="studio-main" id="requests-main">
+      <div class="requests-heading">
+        <div><p class="studio-kicker">Catálogo colaborativo</p><h1 id="requests-title">Solicitações de produtos</h1><p id="requests-description">Não encontrou um produto? Envie o que souber e acompanhe a análise por aqui.</p></div>
+        <button class="request-button primary" type="button" id="new-request" aria-expanded="false" aria-controls="new-request-panel" disabled>Solicitar produto</button>
+      </div>
+      <p id="requests-feedback" class="request-feedback" role="status" aria-live="polite" hidden></p>
+      <section id="new-request-panel" class="request-panel" aria-labelledby="new-request-title" hidden>
+        <h2 id="new-request-title">Qual produto está faltando?</h2>
+        <p id="request-form-help">Todos os campos são opcionais. Preencha ao menos um deles ou envie uma foto. O administrador completa as informações antes do cadastro.</p>
+        <form id="request-form" aria-describedby="request-form-help">
+          <fieldset id="request-fields">
+            <legend class="sr-only">Informações que você possui sobre o produto</legend>
+            <div id="request-inputs" class="request-fields"></div>
+            <label class="request-field request-upload" for="request-image"><span>Foto do produto ou da embalagem (opcional)</span><input id="request-image" name="image" type="file" accept="image/jpeg,image/png,image/webp,image/avif" aria-describedby="request-image-help" /><small id="request-image-help">JPG, PNG, WebP ou AVIF. Até 10 MB.</small></label>
+            <div id="request-image-preview" class="request-upload-preview" hidden><img alt="Foto selecionada para a solicitação" /><button class="request-button" type="button" id="remove-request-image">Remover foto</button></div>
+            <p id="request-form-error" class="request-error" role="alert" hidden></p>
+            <div class="request-actions"><button class="request-button primary" id="send-request" type="submit">Enviar solicitação</button><button class="request-button" id="hide-request-form" type="button">Fechar formulário</button></div>
+          </fieldset>
+        </form>
+      </section>
+      <section aria-labelledby="requests-list-title">
+        <div class="request-counts" id="request-counts" aria-label="Resumo das solicitações" hidden></div>
+        <div class="requests-toolbar">
+          <h2 id="requests-list-title">Minhas solicitações</h2>
+          <label class="request-field" for="requests-filter"><span>Status</span><select id="requests-filter" disabled><option value="">Todos</option><option value="pendente">Pendentes</option><option value="aprovado">Aprovados</option><option value="cancelado">Cancelados</option></select></label>
+          <button class="request-button" id="requests-refresh" type="button" disabled>Atualizar lista</button>
+        </div>
+        <p id="requests-status" role="status" aria-live="polite">Carregando solicitações…</p>
+        <div id="requests-list" class="requests-list" aria-busy="true"></div>
+        <nav class="request-pagination" id="requests-pagination" aria-label="Páginas de solicitações" hidden><button class="request-button" type="button" id="requests-previous">Anterior</button><span id="requests-page"></span><button class="request-button" type="button" id="requests-next">Próxima</button></nav>
+      </section>
+    </main>
+    <dialog id="request-dialog" class="request-dialog" aria-labelledby="request-dialog-title">
+      <div class="request-dialog-heading"><h2 id="request-dialog-title">Solicitação</h2><button class="request-button" type="button" id="close-request-dialog" aria-label="Fechar solicitação" autofocus>Fechar</button></div>
+      <div class="request-dialog-content">
+        <p id="request-detail-status" role="status"></p>
+        <div id="request-detail"></div>
+        <form id="request-review" hidden>
+          <fieldset id="review-fields">
+            <legend>Revisar cadastro</legend>
+            <p>Confira e complete os dados. Ao aprovar, o produto será cadastrado com a foto enviada. Apenas o nome é obrigatório. Um fabricante novo será cadastrado também.</p>
+            <div id="review-inputs" class="request-fields"></div>
+            <label class="request-field" for="review-note"><span>Mensagem ao cliente (opcional)</span><textarea id="review-note" name="reviewNote" maxlength="2000" rows="3" placeholder="Explique a decisão ou deixe uma orientação para o cliente."></textarea></label>
+            <details id="cancel-confirmation" class="request-cancel-confirmation"><summary>Cancelar esta solicitação</summary><p>O pedido será encerrado sem cadastrar um produto. A mensagem acima será exibida ao cliente.</p><button class="request-button danger" type="button" id="cancel-request">Confirmar cancelamento</button></details>
+          </fieldset>
+          <p id="review-error" class="request-error" role="alert" hidden></p>
+          <div class="request-review-actions"><button class="request-button primary" id="approve-request" type="submit">Aprovar e cadastrar produto</button></div>
+        </form>
+      </div>
+    </dialog>
+    <script type="module" src="/js/features/product-requests.js"></script>
+  </body>
+</html>

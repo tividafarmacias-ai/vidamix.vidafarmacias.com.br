@@ -36,6 +36,10 @@ function element() {
   });
 }
 
+function descendants(node) {
+  return node.children.flatMap(child => [child, ...descendants(child)]);
+}
+
 function fixture({ pathname = '/catalogo', iosStandalone = false, visualViewport = true, withHeader = false, desktop = false, session = { user: { id: 1, name: 'Usuário', role: 'admin' } } } = {}) {
   const win = new EventHost();
   const doc = new EventHost();
@@ -43,7 +47,7 @@ function fixture({ pathname = '/catalogo', iosStandalone = false, visualViewport
   const standalone = Object.assign(new EventHost(), { matches: false });
   const mobile = Object.assign(new EventHost(), { matches: !desktop });
   const header = element();
-  if (['stories', 'feed', 'indoor'].includes(getAppScreen(pathname))) header.classList.add('site-header-editor');
+  if (['stories', 'feed', 'indoor', 'a4', 'precificador'].includes(getAppScreen(pathname))) header.classList.add('site-header-editor');
   const inner = element();
   const brand = element();
   header.append(inner);
@@ -147,11 +151,8 @@ test('browsing navigation resolves route aliases, while editors keep their own n
   const catalogue = fixture();
   await catalogue.ready;
   const nav = catalogue.doc.body.children[0];
-  assert.equal(nav.children.length, 5);
-  assert.equal(nav.children.find(link => link.href === '/revista/ofertas').href, '/revista/ofertas');
-  assert.equal(nav.children.some((link) => link.href.includes('indoor')), false);
-  assert.equal(nav.children.filter((link) => link.getAttribute('aria-current') === 'page').length, 1);
-  assert.equal(nav.children[1].href, '/catalogo');
+  assert.deepEqual(nav.children.map(link => link.href), ['/artes/stories', '/artes/feed', '/artes/a4', '/artes/precificador']);
+  assert.equal(nav.children.filter((link) => link.getAttribute('aria-current') === 'page').length, 0);
   for (const pathname of ['/artes/stories', '/artes/feed', '/artes/indoor-h']) {
     const editor = fixture({ pathname });
     await editor.ready;
@@ -169,10 +170,13 @@ test('customer navigation waits for the session, includes TV Indoor and omits ad
   resolveSession({ user: { id: 9, name: '<Conta cliente>', role: 'cliente' } });
   await f.ready;
   const nav = f.inner.children.find(({ className }) => className === 'site-nav');
-  const links = nav.children.flatMap(child => child.className === 'site-nav-group' ? child.children : [child]).filter(({ href }) => href);
-  assert.deepEqual(links.map(({ href }) => href), ['/', '/catalogo', '/revista/ofertas', '/artes/stories', '/artes/feed', '/artes/indoor-h', '/artes-criadas']);
-  assert.equal(nav.children.find(({ className }) => className === 'site-account').textContent, '<Conta cliente> · Cliente');
-  assert.equal(f.inner.children.find(({ className }) => className === 'site-logout').textContent, 'Sair');
+  const links = descendants(nav).filter(({ href }) => href);
+  assert.deepEqual(links.map(({ href }) => href), ['/artes/stories', '/artes/feed', '/artes/indoor-h', '/artes/a4', '/artes/precificador']);
+  const account = f.inner.children.find(({ className }) => className === 'site-account-menu');
+  assert.deepEqual(descendants(account).filter(({ href }) => href).map(({ href }) => href), ['/', '/catalogo', '/revista/ofertas', '/artes-criadas', '/solicitacoes-produtos']);
+  assert.equal(descendants(account).find(({ className }) => className === 'site-account-name').textContent, '<Conta cliente>');
+  assert.equal(descendants(account).find(({ className }) => className === 'site-account-role').textContent, 'Cliente');
+  assert.equal(descendants(account).find(({ className }) => className === 'site-logout').children.at(-1).textContent, 'Sair');
   assert.equal(f.brand.href, '/');
   assert.equal(nav.hidden, true, 'mobile menu starts collapsed');
   const toggle = f.inner.children.find(({ className }) => className === 'site-menu-toggle');
@@ -182,16 +186,15 @@ test('customer navigation waits for the session, includes TV Indoor and omits ad
   assert.equal(nav.hidden, true);
   const tabs = f.doc.body.children.find(({ className }) => className === 'app-tabbar');
   assert.equal(tabs.children.length, 5);
-  assert.equal(tabs.children.at(-1).href, '/revista/ofertas');
-  assert.equal(tabs.children[0].href, '/');
+  assert.deepEqual(tabs.children.map(({ href }) => href), links.map(({ href }) => href));
 });
 
 test('failed sessions and offline screens show only the login destination', async () => {
   for (const pathname of ['/catalogo', '/offline.html']) {
     const f = fixture({ pathname, withHeader: true, session: null });
     await f.ready;
-    const nav = f.inner.children.find(({ className }) => className === 'site-nav');
-    assert.deepEqual(nav.children.filter(({ href }) => href).map(({ href }) => href), ['/login']);
+    const account = f.inner.children.find(({ className }) => className === 'site-account-menu');
+    assert.deepEqual(descendants(account).filter(({ href }) => href).map(({ href }) => href), ['/login']);
     assert.equal(f.doc.body.classList.contains('has-app-tabbar'), false);
     assert.equal(f.brand.href, '/login');
     const error = f.doc.body.children.find(({ className }) => className === 'app-session-error');
@@ -199,24 +202,38 @@ test('failed sessions and offline screens show only the login destination', asyn
   }
 });
 
-test('all artwork editors keep navigation and account actions in a working menu at desktop widths', async () => {
-  for (const pathname of ['/artes/stories', '/artes/feed', '/artes/indoor-h', '/stories.html', '/feed.html', '/indoor-h.html']) {
+test('editors keep format navigation and account actions in separate working disclosures', async () => {
+  for (const pathname of ['/artes/stories', '/artes/feed', '/artes/indoor-h', '/artes/a4', '/artes/precificador', '/stories.html', '/feed.html', '/indoor-h.html', '/a4.html', '/precificador.html']) {
     const f = fixture({ pathname, withHeader: true, desktop: true });
     await f.ready;
     const nav = f.inner.children.find(({ className }) => className === 'site-nav');
     const toggle = f.inner.children.find(({ className }) => className === 'site-menu-toggle');
     assert.equal(nav.hidden, true, pathname);
     assert.equal(f.header.classList.contains('site-header-compact'), true);
-    assert.equal(f.inner.children[0], toggle);
-    assert.ok(nav.children.some(({ className }) => className === 'site-logout'));
+    const account = f.inner.children.find(({ className }) => className === 'site-account-menu');
+    const accountToggle = account.children.find(({ className }) => className === 'site-account-toggle');
+    const dropdown = account.children.find(({ className }) => className === 'site-account-dropdown');
+    const exit = descendants(account).find(({ className }) => className === 'site-logout');
+    assert.ok(exit);
+    assert.equal(dropdown.hidden, true);
     assert.equal(f.inner.children.some(({ className }) => className === 'app-screen-name'), false);
     toggle.emit('click');
     assert.equal(nav.hidden, false);
     assert.equal(toggle.getAttribute('aria-expanded'), 'true');
-    f.doc.emit('click', { target: nav.children.find(({ className }) => className === 'site-logout') });
-    assert.equal(nav.hidden, false, 'menu buttons remain available without hiding their feedback');
+    accountToggle.emit('click');
+    assert.equal(nav.hidden, true, 'account menu closes the compact format navigation');
+    assert.equal(dropdown.hidden, false);
+    f.doc.emit('click', { target: exit });
+    assert.equal(dropdown.hidden, false, 'menu buttons remain available without hiding their feedback');
     f.doc.emit('keydown', { key: 'Escape' });
+    assert.equal(dropdown.hidden, true);
     assert.equal(nav.hidden, true);
+    accountToggle.emit('click');
+    f.doc.emit('focusin', { target: f.brand });
+    assert.equal(dropdown.hidden, true, 'tabbing outside closes the account dropdown');
+    accountToggle.emit('click');
+    f.doc.emit('click', { target: f.brand });
+    assert.equal(dropdown.hidden, true, 'clicking outside closes the account dropdown');
     toggle.emit('click');
     f.doc.emit('click', { target: f.brand });
     assert.equal(nav.hidden, true, 'other header controls close the menu');

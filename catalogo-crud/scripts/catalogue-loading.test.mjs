@@ -35,11 +35,12 @@ class Element {
   reportValidity() { return !this.validationMessage; }
 }
 
-async function openCatalogue({ productsError = () => null, empty = false, role = 'admin' } = {}) {
+async function openCatalogue({ productsError = () => null, categoriesError = null, onRequest = () => {}, empty = false, role = 'admin' } = {}) {
   // Resolve selectors against the real page: removed elements must return null.
   const elements = new Map([...markup.matchAll(/<[^>]+\bid="([^"]+)"[^>]*>/g)].map(([tag, id]) => {
     const element = new Element();
     element.hidden = /\bhidden(?:\s|[=>])/.test(tag);
+    element.disabled = /\bdisabled(?:\s|[=>])/.test(tag);
     return [id, element];
   }));
   const fields = new Map([...markup.matchAll(/<(input|select|textarea)\b[^>]*\bname="([^"]+)"[^>]*>/g)].map(([tag, type, name]) => {
@@ -76,6 +77,7 @@ async function openCatalogue({ productsError = () => null, empty = false, role =
     sessionReady: Promise.resolve(role ? { user: { id: 1, name: 'Usuário', role } } : null),
     authFetch: async (url, options = {}) => {
       requests.push(url);
+      onRequest(url, { elements, fields });
       let data;
       let status = 200;
       if (options.method === 'POST' || options.method === 'PUT') {
@@ -84,9 +86,13 @@ async function openCatalogue({ productsError = () => null, empty = false, role =
         data = { ...body, id: 10 };
       }
       else if (url === '/api/summary') data = { total: 2, ativos: 2, com_imagem: 2 };
-      else if (url === '/api/categories') data = { items: [{ nome: 'Higiene', total: 2 }] };
+      else if (url === '/api/categories') {
+        status = categoriesError ? 503 : 200;
+        data = categoriesError ? { error: categoriesError } : { items: [{ nome: 'Higiene', total: 2 }] };
+      }
       else if (url === '/api/manufacturers') data = { items: [{ id: 1, nome: 'Vini Lady' }] };
       else if (url === '/api/product-groups') data = { items: [{ nome: 'TARJADO', imagem_local_url: '/assets/imagens/tarjado.png' }, { nome: 'GENÉRICO', imagem_local_url: '/assets/imagens/generico.png' }] };
+      else if (url === '/api/products/1') data = { id: 1, nome: 'Produto de exemplo', fabricante: 'Vini Lady', grupo: 'TARJADO', status: 'ativo' };
       else if (url.startsWith('/api/products?')) {
         const error = productsError();
         status = error ? 503 : 200;
@@ -144,24 +150,73 @@ test('customer catalogue keeps fields read-only and rejects every mutation handl
   assert.equal(elements.get('save-product-button').disabled, true);
   assert.equal(elements.get('delete-product-button').disabled, true);
   assert.equal(elements.get('image-upload').disabled, true);
+  assert.equal(elements.get('new-product-button').hidden, true);
+  assert.equal(elements.get('save-product-button').hidden, true);
   assert.equal(fields.get('nome').readOnly, true);
   assert.equal(fields.get('status').disabled, true);
   assert.equal(fields.get('produto_destaque').disabled, true);
   assert.equal(elements.get('cancel-dialog-button').textContent, 'Fechar');
   assert.equal(elements.get('product-grid').children.length, 1);
+  assert.equal(requests.includes('/api/manufacturers'), false);
+  assert.equal(requests.includes('/api/product-groups'), false);
+  await context.openProduct(1);
+  assert.equal(elements.get('dialog-title').textContent, 'Detalhes do produto');
+  assert.equal(fields.get('nome').value, 'Produto de exemplo');
+  assert.equal(fields.get('fabricante').value, 'Vini Lady');
+  assert.equal(elements.get('delete-product-button').hidden, true);
+  assert.equal(elements.get('image-caption').textContent, 'Este produto ainda não possui imagem disponível.');
   const count = requests.length;
   await context.saveProduct({ preventDefault() {} });
   await context.deleteCurrentProduct();
   await assert.rejects(context.uploadProductImage(1, {}), /apenas consulta/);
   context.openDialog();
+  for (const id of ['manage-manufacturers', 'manage-group-images']) {
+    assert.equal(elements.get(id).disabled, true);
+    await elements.get(id).listeners.get('click')();
+  }
+  for (const id of ['manufacturer-form', 'group-images-form']) {
+    await elements.get(id).listeners.get('submit')({ preventDefault() {} });
+  }
   assert.equal(requests.length, count);
 });
 
+test('customer permissions apply before requests and survive a category loading failure', async () => {
+  const snapshots = [];
+  const { elements, fields, context } = await openCatalogue({
+    role: 'cliente', categoriesError: 'Categorias indisponíveis.',
+    onRequest: (url, { fields }) => snapshots.push({ url, readOnly: fields.get('nome').readOnly, disabled: fields.get('status').disabled }),
+  });
+  assert.ok(snapshots.length > 0);
+  assert.ok(snapshots.every(({ readOnly, disabled }) => readOnly && disabled));
+  assert.equal(elements.get('toast').textContent, 'Categorias indisponíveis.');
+  assert.equal(fields.get('nome').readOnly, true);
+  await context.openProduct(1);
+  assert.equal(elements.get('product-dialog').open, true);
+  assert.equal(fields.get('nome').readOnly, true);
+  assert.equal(elements.get('save-product-button').hidden, true);
+});
+
+test('customers retain filters, pagination and links to create artwork', async () => {
+  const { elements, requests, context } = await openCatalogue({ role: 'cliente' });
+  const card = elements.get('product-grid').children[0];
+  const actions = card.children[1].children.at(-1);
+  assert.deepEqual(actions.children.slice(1).map(link => link.href), ['/artes/stories?productId=1', '/artes/feed?productId=1', '/artes/a4?productId=1', '/artes/precificador?productId=1']);
+  elements.get('category-filter').value = 'Higiene';
+  elements.get('category-filter').listeners.get('change')();
+  assert.match(requests.at(-1), /categoria=Higiene/);
+  elements.get('next-page-button').listeners.get('click')();
+  assert.match(requests.at(-1), /page=2/);
+  context.clearFilters();
+  assert.doesNotMatch(requests.at(-1), /categoria=/);
+});
+
 test('catalogue does not load data or enable mutations without a verified session', async () => {
-  const { elements, requests } = await openCatalogue({ role: null });
+  const { elements, fields, requests } = await openCatalogue({ role: null });
   assert.equal(requests.length, 0);
   assert.equal(elements.get('product-grid').children.length, 0);
   assert.equal(elements.get('results-kicker').textContent, 'Acesso não confirmado');
+  assert.equal(fields.get('nome').readOnly, true);
+  assert.equal(elements.get('image-upload').disabled, true);
   for (const id of ['new-product-button', 'save-product-button', 'delete-product-button']) {
     assert.match(markup, new RegExp(`id="${id}"[^>]*\\bdisabled`));
     assert.match(markup, new RegExp(`class="[^"]*admin-only[^"]*" id="${id}"`));
@@ -170,6 +225,11 @@ test('catalogue does not load data or enable mutations without a verified sessio
 
 test('new registration focuses EAN and saves the chosen manufacturer and group', async () => {
   const { context, fields, elements, mutations } = await openCatalogue();
+  assert.equal(elements.get('new-product-button').hidden, false);
+  assert.equal(elements.get('new-product-button').disabled, false);
+  assert.equal(elements.get('save-product-button').hidden, false);
+  assert.equal(fields.get('nome').readOnly, false);
+  assert.equal(elements.get('cancel-dialog-button').textContent, 'Cancelar');
   context.openDialog();
   assert.equal(fields.get('ean').focused, true);
   assert.equal(elements.get('product-dialog').open, true);

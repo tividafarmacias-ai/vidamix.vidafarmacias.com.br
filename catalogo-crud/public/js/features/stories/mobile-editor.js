@@ -1,5 +1,5 @@
 const PANELS = Object.freeze({
-  background: 'Escolha o fundo', products: 'Composição e produtos',
+  background: 'Escolha o fundo', products: 'Produtos',
   offer: 'Preço e texto da oferta', export: 'Salve sua arte',
 });
 
@@ -11,7 +11,7 @@ function isTextEntry(element) {
 }
 
 /** Reuses desktop controls in a dismissible mobile dialog; the canvas stays expanded. */
-export function initStoriesMobileEditor({ root = document, getProgress = () => ({}), onStepChange = () => {} } = {}) {
+export function initStoriesMobileEditor({ root = document, getProgress = () => ({}), onStepChange = () => {}, onLayoutChange = () => {} } = {}) {
   const doc = root.ownerDocument || root;
   const view = doc.defaultView;
   const body = doc.body;
@@ -169,6 +169,8 @@ export function initStoriesMobileEditor({ root = document, getProgress = () => (
     const focusedMobile = dialog.contains(focused) || focused?.closest?.('.story-mobile-only');
     mobile = value;
     body.classList.toggle('is-mobile-editor', mobile);
+    // Reveal the destination before moving a focused control out of its dialog/sidebar.
+    onLayoutChange(mobile, focused);
     if (mobile) {
       baselineHeight = Math.max(view.innerHeight || 0, doc.documentElement?.clientHeight || 0);
       baselineWidth = view.innerWidth || 0;

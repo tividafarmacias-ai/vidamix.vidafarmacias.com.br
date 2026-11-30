@@ -5,6 +5,8 @@ const clientDestinations = new Map([
   ['/artes-criadas.html', '/artes-criadas'],
   ['/catalogo', '/catalogo'],
   ['/catalogo.html', '/catalogo'],
+  ['/solicitacoes-produtos', '/solicitacoes-produtos'],
+  ['/solicitacoes-produtos.html', '/solicitacoes-produtos'],
   ['/revista', '/revista'],
   ['/revista.html', '/revista'],
   ['/artes/stories', '/artes/stories'],
@@ -13,6 +15,10 @@ const clientDestinations = new Map([
   ['/feed.html', '/artes/feed'],
   ['/artes/indoor-h', '/artes/indoor-h'],
   ['/indoor-h.html', '/artes/indoor-h'],
+  ['/artes/a4', '/artes/a4'],
+  ['/a4.html', '/artes/a4'],
+  ['/artes/precificador', '/artes/precificador'],
+  ['/precificador.html', '/artes/precificador'],
 ]);
 const adminDestinations = new Map([
   ...clientDestinations,

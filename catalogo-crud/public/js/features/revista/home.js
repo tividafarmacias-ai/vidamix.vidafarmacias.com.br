@@ -13,7 +13,7 @@ function thumbnail(url) {
   const image = node('img');
   image.src = `${url}${url.includes('?') ? '&' : '?'}variant=thumb`;
   image.alt = '';
-  image.loading = 'lazy';
+  image.loading = 'eager';
   image.decoding = 'async';
   image.addEventListener('error', () => { image.hidden = true; });
   return image;
@@ -22,14 +22,17 @@ function showCampaign() {
   const [month, year] = campaign.month.split('/');
   const monthName = new Intl.DateTimeFormat('pt-BR', { month: 'long', timeZone: 'UTC' }).format(new Date(`${year}-${month}-01T12:00:00Z`));
   byId('hero').classList.add('has-campaign');
-  byId('hero-chip').textContent = `CAMPANHA VIGENTE · ${campaign.month}`;
-  document.getElementById('hero-title').textContent = campaign.name;
-  byId('hero-description').textContent = `As ofertas de ${monthName} já estão aqui. Escolha os produtos da revista e crie suas artes com os preços da campanha.`;
+  byId('hero-chip').textContent = `REVISTA DO MÊS · ${campaign.month}`;
+  document.getElementById('hero-title').replaceChildren(
+    node('span', 'hero-title-line', 'A revista do mês.'),
+    node('span', 'hero-title-line hero-title-accent', 'Sua próxima criação.'),
+  );
+  byId('hero-description').textContent = `As ofertas de ${monthName} já estão aqui. Dê o seu toque aos produtos da revista e transforme a campanha em novas artes para a sua loja.`;
   byId('campaign-action').hidden = false;
   byId('campaign-cover').hidden = false;
   byId('campaign-month').textContent = monthName;
   byId('campaign-year').textContent = year;
-  byId('campaign-count').textContent = `${campaign.items.length} ${campaign.items.length === 1 ? 'oferta selecionada' : 'ofertas selecionadas'}`;
+  byId('campaign-count').textContent = `${campaign.items.length} ${campaign.items.length === 1 ? 'oferta' : 'ofertas'}`;
   byId('campaign-products').replaceChildren(...campaign.items.filter(item => item.imageUrl).slice(0, 3).map(item => thumbnail(item.imageUrl)));
   byId('revista-status').textContent = '';
   byId('revista-status').hidden = true;

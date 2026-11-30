@@ -58,6 +58,23 @@ export function initializeSchema(database) {
     CREATE INDEX IF NOT EXISTS idx_products_categoria ON products(categoria_produtos);
     CREATE INDEX IF NOT EXISTS idx_products_ean ON products(ean);
 
+    CREATE TABLE IF NOT EXISTS product_requests (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id TEXT NOT NULL,
+      user_name TEXT NOT NULL,
+      data_json TEXT NOT NULL,
+      image BLOB,
+      status TEXT NOT NULL DEFAULT 'pendente' CHECK(status IN ('pendente', 'aprovado', 'cancelado')),
+      product_id INTEGER REFERENCES products(id) ON DELETE SET NULL,
+      review_note TEXT,
+      reviewed_by TEXT,
+      reviewed_by_name TEXT,
+      created_at TEXT NOT NULL,
+      reviewed_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_product_requests_user ON product_requests(user_id, id DESC);
+    CREATE INDEX IF NOT EXISTS idx_product_requests_status ON product_requests(status, id DESC);
+
     CREATE TABLE IF NOT EXISTS manufacturers (
       id INTEGER PRIMARY KEY,
       nome TEXT NOT NULL,

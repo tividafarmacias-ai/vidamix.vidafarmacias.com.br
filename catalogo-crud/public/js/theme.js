@@ -20,7 +20,7 @@
     }
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#09090b' : '#f5f8fc');
     if (button) {
-      const label = dark ? 'Ativar modo claro' : 'Ativar modo escuro';
+      const label = dark ? 'Alternar tema: ativar modo claro' : 'Alternar tema: ativar modo escuro';
       button.setAttribute('aria-label', label);
       button.setAttribute('title', label);
       button.setAttribute('aria-pressed', String(dark));
@@ -39,8 +39,8 @@
   window.addEventListener('pageshow', () => { readPreference(); apply(); });
 
   function mount() {
-    const host = document.querySelector('.site-header-editor .site-nav')
-      || document.querySelector('.site-header-inner') || document.body;
+    const menuActions = document.querySelector('.site-nav-actions');
+    const host = menuActions || document.querySelector('.site-header-inner') || document.body;
     button = document.createElement('button');
     button.type = 'button';
     button.className = 'app-theme-toggle';
@@ -51,7 +51,8 @@
       apply();
     });
     apply();
-    host.append(button);
+    if (menuActions) host.prepend(button);
+    else host.append(button);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount, { once: true });

@@ -284,6 +284,7 @@ function initTour() {
       return;
     }
     steps = tour.steps.filter((step) => getTarget(step)
+      || (['stories', 'feed'].includes(page) && document.querySelector(step.target)?.closest('#story-library-sidebar'))
       || (['stories', 'feed'].includes(page) && document.body.classList.contains('is-mobile-editor')
         && document.querySelector(step.target)?.closest('[data-mobile-group]')));
     if (!steps.length) return;

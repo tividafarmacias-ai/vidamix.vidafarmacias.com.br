@@ -62,6 +62,11 @@
 
      
 
+        <div class="catalogue-request-callout">
+          <span>Não encontrou o produto?</span>
+          <a class="ghost-button catalogue-request-link" href="/solicitacoes-produtos#nova">Solicitar produto</a>
+        </div>
+
         <section class="filter-panel" aria-label="Filtros do catálogo">
           <div class="filter-panel-heading">
             <div>
@@ -172,7 +177,7 @@
               <label class="full-span">
                 <span>EAN</span>
                 <input name="ean" inputmode="numeric" maxlength="40" placeholder="Código de barras" aria-describedby="ean-help" />
-                <small id="ean-help">Comece pelo código de barras. Ele identifica a imagem enviada.</small>
+                <small class="admin-only" id="ean-help">Comece pelo código de barras. Ele identifica a imagem enviada.</small>
               </label>
               <label class="full-span admin-only">
                 <span>Enviar imagem do produto</span>
@@ -205,7 +210,7 @@
                     <option value="GENÉRICO">GENÉRICO</option>
                   </select>
                 </label>
-                <small id="group-image-help" aria-live="polite"></small>
+                <small class="admin-only" id="group-image-help" aria-live="polite"></small>
                 <button type="button" class="registration-link admin-only" id="manage-group-images">Configurar imagens padrão</button>
               </div>
               <label class="full-span">

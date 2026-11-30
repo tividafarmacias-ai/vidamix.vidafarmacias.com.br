@@ -1,0 +1,25 @@
+.precificador-format { display: flex; align-items: center; gap: 14px; margin: 17px 0; }
+.precificador-format p { display: grid; gap: 6px; margin: 0; font-size: 11px; }
+.precificador-format p span { color: var(--color-muted); font-size: 10px; }
+.precificador-grid { display: grid; flex: none; grid-template-columns: repeat(2, 1fr); gap: 4px; width: 52px; height: 71px; padding: 6px; border: 1px solid var(--glass-line); background: var(--color-panel); }
+.precificador-grid span { border: 1px dashed var(--azul); background: var(--color-blue-soft); }
+.precificador-page[data-orientation="landscape"] .precificador-grid { width: 71px; height: 52px; }
+.precificador-checkbox { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 11px; border: 1px solid var(--glass-line); border-radius: 9px; background: var(--color-panel); font-size: 12px; font-weight: 600; cursor: pointer; }
+.precificador-checkbox input { flex: none; width: 19px; height: 19px; margin: 0; accent-color: var(--azul); cursor: pointer; }
+.precificador-checkbox:has(input:checked) { border-color: var(--azul); background: var(--color-blue-soft); }
+.precificador-print-help { text-align: center; }
+@media (max-width: 760px) {
+  .precificador-page[data-orientation="landscape"] .a4-preview-viewport {
+    height: max(240px, min(calc((100vw - 56px) * 210 / 297 + 48px), calc(100dvh - var(--app-header-height) - 150px)));
+  }
+}
+@page precificador-landscape { size: A4 landscape; margin: 0; }
+@page precificador-portrait { size: A4 portrait; margin: 0; }
+@media print {
+  body.precificador-page[data-orientation="portrait"] { page: precificador-portrait; }
+  body.precificador-page[data-orientation="landscape"] { page: precificador-landscape; }
+  html:has(body.precificador-page[data-orientation="landscape"]),
+  body.precificador-page[data-orientation="landscape"],
+  .precificador-page[data-orientation="landscape"] #a4-print-sheet,
+  .precificador-page[data-orientation="landscape"] #a4-print-image { width: 297mm; height: 210mm; }
+}

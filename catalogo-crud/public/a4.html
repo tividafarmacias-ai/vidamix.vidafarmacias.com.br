@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#f5f8fc" />
+    <meta name="description" content="Crie uma página A4 com até 20 produtos, fundos das suas campanhas e quatro layouts para impressão." />
+    <title>Impressão A4 | VidaMix Studio</title>
+    <script src="/js/theme.js"></script>
+    <link rel="manifest" href="/manifest.json?v=2" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/pwa-icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
+    <link rel="stylesheet" href="/brand.css" />
+    <link rel="stylesheet" href="/pwa.css" />
+    <link rel="stylesheet" href="/app-shell.css" />
+    <link rel="stylesheet" href="/theme.css" />
+    <link rel="stylesheet" href="/a4.css" />
+    <script src="/js/pwa.js" defer></script>
+    <script type="module" src="/js/app-shell.js"></script>
+  </head>
+  <body class="a4-page">
+    <script src="/js/pwa-launch.js"></script>
+    <header class="site-header site-header-editor" data-app-header>
+      <div class="site-header-inner">
+        <a class="site-brand" href="/" aria-label="VidaMix Studio — Central de criação"><img class="site-brand-logo" src="/branding/vida-horizontal.png" width="923" height="302" alt="Vida Farmácias" /></a>
+        <div class="a4-heading"><h1>Impressão A4</h1><span>210 × 297 mm · Retrato</span></div>
+        <div class="a4-export-actions" aria-label="Exportar página">
+          <button id="a4-print" class="a4-button secondary" type="button" disabled>Imprimir</button>
+          <button id="a4-png" class="a4-button secondary" type="button" disabled>PNG</button>
+          <button id="a4-pdf" class="a4-button" type="button" disabled>Baixar PDF</button>
+        </div>
+      </div>
+    </header>
+    <main class="a4-main" id="a4-main" data-a4-retractable-sidebar>
+      <aside class="a4-library" id="a4-library-sidebar" aria-label="Fundos, produtos e configuração da página" hidden>
+        <div class="a4-library-header">
+          <strong id="a4-library-title">Configuração da página</strong>
+          <button id="a4-library-close" class="a4-workspace-tool" type="button" aria-label="Fechar menu de seleção" title="Fechar menu de seleção"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+        </div>
+        <section class="a4-panel" id="a4-page-settings" aria-label="Configuração da página">
+          <div class="a4-panel-heading"><span class="a4-step">01</span><h2>Layout da página</h2></div>
+          <p class="a4-help">Quatro formas de apresentar suas ofertas. Todas comportam até 20 produtos.</p>
+          <div id="a4-layouts" class="a4-layouts" role="group" aria-label="Escolher layout"></div>
+          <label class="a4-field" for="a4-title">Título da página<input id="a4-title" type="text" maxlength="65" placeholder="Ofertas da semana" /></label>
+          <label class="a4-field" for="a4-footer">Rodapé e validade<textarea id="a4-footer" rows="2" maxlength="160" placeholder="Validade das ofertas, endereço ou contato da loja"></textarea></label>
+        </section>
+        <section class="a4-panel" id="a4-background-settings" aria-label="Seleção de fundos">
+          <div class="a4-panel-heading"><span class="a4-step">02</span><h2>Fundo da campanha</h2></div>
+          <button id="a4-no-background" type="button" class="a4-button secondary a4-wide" aria-pressed="true">Sem fundo · Visual econômico</button>
+          <div id="a4-backgrounds" class="a4-backgrounds" aria-busy="true"></div>
+          <p id="a4-background-status" class="a4-help" role="status"></p>
+          <button id="a4-reload-backgrounds" type="button" class="a4-button secondary a4-wide" hidden>Tentar carregar fundos novamente</button>
+          <label class="a4-field" for="a4-background-mode">Como aplicar o fundo<select id="a4-background-mode"><option value="bands">Faixas da campanha · Centro branco</option><option value="soft">Faixas + fundo suave na página</option></select></label>
+        </section>
+        <section class="a4-panel" id="a4-catalog-settings" aria-labelledby="a4-catalog-heading">
+          <div class="a4-panel-heading"><span class="a4-step">03</span><h2 id="a4-catalog-heading">Seleção de produtos</h2></div>
+          <label class="a4-field" for="a4-search">Buscar no catálogo<input id="a4-search" type="search" autocomplete="off" placeholder="Nome, marca ou código" /></label>
+          <p id="a4-results-summary" class="a4-help" aria-live="polite"></p>
+          <div id="a4-results" class="a4-results" aria-busy="true"></div>
+          <button id="a4-load-more" type="button" class="a4-button secondary a4-wide" hidden>Carregar mais produtos</button>
+          <button id="a4-library-done" type="button" class="a4-button a4-wide">Concluir seleção</button>
+        </section>
+      </aside>
+      <section class="a4-workspace" id="a4-preview-panel" aria-label="Prévia da página A4" tabindex="-1">
+        <div class="a4-workspace-tools" role="group" aria-label="Fundos, produtos e layout da página">
+          <button id="a4-background-menu-button" class="a4-workspace-tool" type="button" data-a4-library-panel="background" aria-label="Abrir seleção de fundos" title="Abrir seleção de fundos" aria-expanded="false" aria-controls="a4-library-sidebar a4-background-settings">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.5"/><path d="m3 16 5-5 4 4 4-6 5 7"/></svg>
+          </button>
+          <button id="a4-products-menu-button" class="a4-workspace-tool" type="button" data-a4-library-panel="products" aria-label="Abrir seleção de produtos" title="Abrir seleção de produtos" aria-expanded="false" aria-controls="a4-library-sidebar a4-catalog-settings">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16v12H4zM4 8l2-4h12l2 4M12 4v4"/></svg>
+          </button>
+          <button id="a4-page-menu-button" class="a4-workspace-tool" type="button" data-a4-library-panel="page" aria-label="Abrir layout e configuração da página" title="Abrir layout e configuração da página" aria-expanded="false" aria-controls="a4-library-sidebar a4-page-settings">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M12 9v12"/></svg>
+          </button>
+        </div>
+        <div class="a4-zoom-controls" role="group" aria-label="Zoom da prévia" hidden>
+          <button id="a4-zoom-in" class="a4-workspace-tool" type="button" aria-label="Aumentar zoom" title="Aumentar zoom"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+          <input id="a4-zoom" type="range" min="50" max="200" step="10" value="100" aria-label="Zoom da prévia" aria-controls="a4-preview-viewport" />
+          <output id="a4-zoom-value" for="a4-zoom" aria-live="polite" aria-atomic="true">100%</output>
+          <button id="a4-zoom-out" class="a4-workspace-tool" type="button" aria-label="Diminuir zoom" title="Diminuir zoom"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+          <button id="a4-zoom-fit" class="a4-workspace-tool" type="button" aria-label="Ajustar à tela" title="Ajustar à tela"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/><rect x="8" y="7" width="8" height="10" rx="1"/></svg></button>
+        </div>
+        <div class="a4-paper-stage">
+          <div id="a4-preview-viewport" class="a4-preview-viewport" tabindex="0" role="region" aria-label="Prévia da página. Role para explorar a arte ampliada."><div class="a4-preview-content"><canvas id="a4-canvas" width="1050" height="1485" aria-label="Prévia da página A4">Prévia da página A4 com os produtos selecionados.</canvas></div></div>
+          <span id="a4-preview-loading" role="status">Preparando a página…</span>
+        </div>
+        <p id="a4-status" class="a4-status" role="status" aria-live="polite" hidden></p>
+        <button id="a4-retry-preview" type="button" class="a4-button secondary" hidden>Tentar carregar as imagens novamente</button>
+        <p id="a4-text-warning" class="a4-help is-error" hidden></p>
+        <a id="a4-download-link" class="a4-button secondary" hidden>Baixar arquivo novamente</a>
+      </section>
+      <aside class="a4-products-panel a4-panel" id="a4-product-settings" aria-labelledby="a4-products-heading">
+        <div class="a4-panel-heading"><span class="a4-step">R$</span><h2 id="a4-products-heading">Produtos e preços</h2></div>
+        <div class="a4-selected-heading"><h3 id="a4-selected-heading" tabindex="-1">Na sua página</h3><strong id="a4-selection-count">0 / 20</strong></div>
+        <p class="a4-help">Use as setas para ordenar e definir os destaques. Os preços são opcionais.</p>
+        <ol id="a4-selected" class="a4-selected"></ol>
+      </aside>
+    </main>
+    <nav class="a4-mobile-nav" aria-label="Áreas do editor"><a href="#a4-page-settings">Página</a><a href="#a4-preview-panel">Prévia</a><a href="#a4-catalog-settings">Produtos</a><a href="#a4-product-settings">Preços</a></nav>
+    <div id="a4-print-sheet" aria-hidden="true"><img id="a4-print-image" alt="Página A4 para impressão" /></div>
+    <script type="module" src="/js/features/a4/editor.js"></script>
+  </body>
+</html>

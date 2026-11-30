@@ -2,4 +2,5 @@
 .feed-page {
   --artwork-aspect-ratio: 4 / 5;
   --artwork-width-ratio: .8;
+  --artwork-preview-max-width: 640px;
 }

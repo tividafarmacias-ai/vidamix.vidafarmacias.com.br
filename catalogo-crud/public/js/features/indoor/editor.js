@@ -7,6 +7,7 @@ import { PRODUCT_LIMIT, INDOOR_DURATION_TIERS, addProduct, removeProduct, movePr
 import { INDOOR_WIDTH, INDOOR_HEIGHT, INDOOR_INTRO_DURATION, getProductDurations, getIndoorDuration, getIndoorMotionRanges, drawIndoorFrame } from './renderer.js';
 import { bindPriceInput } from '../stories/price-input.js';
 import { createArtworkDraftStore, findDraftBackground } from '../artwork-draft.js';
+import { initEditorLibrary } from '../editor-library.js';
 
 const byId = (id) => document.getElementById(`indoor-${id}`);
 const ui = Object.fromEntries([
@@ -34,6 +35,13 @@ let draftReady = Boolean(restoredDraft) || !['productId', 'campaignId', 'selecti
   .some(key => new URLSearchParams(window.location?.search).has(key));
 let searchTimer;
 let previewTimer;
+const sidebar = initEditorLibrary({ prefix: 'indoor', panels: [
+  { id: 'background', name: 'seleção de fundos', title: 'Seleção de fundos', section: '#indoor-background-panel', focus: '.indoor-background-option[aria-pressed="true"], .indoor-background-option, #indoor-reload-backgrounds' },
+  { id: 'products', name: 'seleção de produtos', title: 'Seleção de produtos', section: '#indoor-products-panel', focus: '#indoor-search' },
+], onOpen(name) {
+  // A section may have been collapsed while editing on a smaller screen.
+  if (ui[name + '-content'].hidden) togglePanel(name);
+} });
 
 function saveEditorDraft() {
   if (draftReady) draftStore.save(state);
@@ -342,6 +350,7 @@ function renderBackgrounds() {
       }
       ui.backgrounds.querySelector('[aria-pressed="true"]')?.focus();
       selectionStatus();
+      sidebar.close('background');
     }, 'indoor-background-option');
     card.setAttribute('aria-pressed', String(state.background?.url === background.url));
     card.append(thumbnail(background.thumbnail_url || background.url), element('span', '', background.nome),

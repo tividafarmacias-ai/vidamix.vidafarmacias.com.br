@@ -578,3 +578,5 @@ body.catalogue-page {
     grid-template-columns: 1fr;
   }
 }
+.catalogue-request-callout { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 14px 18px; margin-bottom: 20px; border: 1px solid var(--glass-line); border-radius: 14px; background: var(--glass-surface); color: var(--color-muted); font-size: .85rem; }
+.catalogue-request-link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; text-decoration: none; }

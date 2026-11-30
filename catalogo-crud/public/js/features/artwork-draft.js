@@ -1,7 +1,9 @@
 import { PRODUCT_LIMIT, INDOOR_DURATION_TIERS, DEFAULT_INDOOR_DURATION } from './indoor/model.js';
+import { normalizeA4Draft } from './a4/model.js';
+import { normalizePriceTagDraft } from './precificador/model.js';
 
 const PREFIX = 'vidamix:artwork-draft:v1:';
-const FORMATS = new Set(['stories', 'feed', 'indoor-h']);
+const FORMATS = new Set(['stories', 'feed', 'indoor-h', 'a4', 'precificador']);
 const text = value => typeof value === 'string' ? value : '';
 const record = value => value && typeof value === 'object' && !Array.isArray(value);
 
@@ -18,6 +20,8 @@ function background(value) {
 
 function normalize(format, value) {
   if (!record(value)) return null;
+  if (format === 'a4') return normalizeA4Draft(value);
+  if (format === 'precificador') return normalizePriceTagDraft(value);
   if (format === 'indoor-h') {
     if (!Array.isArray(value.selection)) return null;
     const campaignBatch = value.campaignBatch === true;

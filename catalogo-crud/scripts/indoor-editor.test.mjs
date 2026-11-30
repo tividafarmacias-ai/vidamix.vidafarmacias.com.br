@@ -9,6 +9,7 @@ import { bindPriceInput } from '../public/js/features/stories/price-input.js';
 import { loadArtworkSelection } from '../public/js/features/revista/artwork.js';
 import { loadCampaignSelection, saveCampaignSelection } from '../public/js/features/revista/selection.js';
 import { createArtworkDraftStore, findDraftBackground } from '../public/js/features/artwork-draft.js';
+import { initEditorLibrary } from '../public/js/features/editor-library.js';
 import { memoryStorage } from './fixtures/artwork-draft.mjs';
 
 const [markup, moduleSource] = await Promise.all([
@@ -166,6 +167,7 @@ async function openEditor(t, options = {}) {
     },
     createArtworkDraftStore: (format, config) => createArtworkDraftStore(format, { ...config, storage: options.draftStorage }),
     findDraftBackground,
+    initEditorLibrary: options => initEditorLibrary({ root: document, ...options }),
     ...model, bindPriceInput, getBackgroundBadgeTheme, loadArtworkSelection, document, window, Image: FakeImage,
     loadCampaignSelection: (search, request) => loadCampaignSelection(search, request, options.storage),
     AbortController, AbortSignal, DOMException, URLSearchParams, Blob,

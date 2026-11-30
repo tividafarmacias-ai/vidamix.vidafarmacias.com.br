@@ -1,7 +1,7 @@
 # VidaMix Studio
 
 Plataforma local para organizar produtos e criar artes comerciais em Stories,
-Feed e vídeos para TV Indoor. Sua estrutura permite incluir novos formatos, documentos
+Feed, vídeos para TV Indoor, páginas A4 e precificadores para impressão. Sua estrutura permite incluir novos formatos, documentos
 de frente e verso, exportações e integrações de publicação sem concentrar toda
 a lógica em uma única página ou arquivo.
 
@@ -9,9 +9,19 @@ Para medir usuários simultâneos na hospedagem, consulte
 [Testes de carga](docs/load-testing.md). O roteiro usa `scripts/load-test.js`
 com k6 em uma máquina externa e inclui catálogo, Stories, Feed e imagens.
 
+## Menus dos editores
+
+Stories, Feed, TV Indoor, Impressão A4 e Precificador têm menu esquerdo retrátil
+em telas acima de 900 px. Os botões ao lado da prévia abrem um painel de cada vez;
+o próprio botão, o X ou Escape fecham o menu e devolvem o espaço para a arte.
+A4 e Precificador também oferecem a configuração da página nesse menu.
+Seleções, buscas e valores são preservados ao alternar painéis. Em telas menores,
+cada formato mantém seus controles móveis. Validação no navegador:
+`node scripts/a4-browser-check.mjs --sidebars`.
+
 ## Salvamento automático das artes
 
-Stories, Feed e TV Indoor mantêm rascunhos independentes no `localStorage`
+Stories, Feed, TV Indoor, A4 e Precificador mantêm rascunhos independentes no `localStorage`
 do navegador, com produtos, preços e fundo. As alterações são salvas durante
 a edição e restauradas ao atualizar ou voltar ao formato. Também são mantidos
 a composição, os preços de/por, o texto livre e, na TV, a ordem e a duração dos itens.
@@ -22,12 +32,12 @@ e são perdidos se seus dados locais forem apagados.
 ## Artes criadas por usuário
 
 A tela `/artes-criadas`, disponível no menu para clientes e administradores,
-guarda as 5 últimas exportações PNG/MP4 de cada conta, com prévia e download.
+guarda as 5 últimas exportações PNG/MP4/PDF de cada conta, com prévia ou abertura do documento e download.
 O histórico fica no SQLite do servidor (`created_artworks`), inclusive os arquivos,
 e continua disponível ao trocar de navegador ou reiniciar a aplicação.
 A tabela é criada automaticamente na inicialização. Inclua o banco nos backups.
 
-Stories, Feed e TV Indoor salvam ao exportar; baixar novamente pelo histórico
+Stories, Feed, TV Indoor, A4 e Precificador salvam ao exportar; baixar novamente pelo histórico
 não cria outra entrada. Lotes da revista salvam os últimos 5 PNGs individuais
 após concluir o ZIP. A sexta arte remove a mais antiga da mesma conta, em uma
 transação. Não há importação retroativa das exportações anteriores à feature.
@@ -37,6 +47,84 @@ e não impedem o download local. Rascunhos de edição continuam independentes.
 Validação: `npm run test:created-artworks` e os testes HTTP em `npm run test:auth`.
 
 ## Login e permissões
+
+### Impressão A4
+
+O formato `/artes/a4` está disponível para clientes e administradores na central,
+no menu, no catálogo e na busca por código de barras. Aceita de 1 a 20 produtos
+com preços De/Por opcionais, ordem ajustável, nome curto, título e rodapé/validade.
+Os layouts **Vitrine**, **Grande destaque**, **Dupla de impacto** e **Faixas**
+distribuem automaticamente os produtos na mesma folha.
+
+Somente fundos de Feed são oferecidos no A4 e usam os arquivos originais: faixas superiores e inferiores
+são encaixadas proporcionalmente, preservando os dizeres da campanha e deixando o
+centro branco. Há também fundo suave e visual econômico sem fundo de campanha.
+Não são necessários uploads ou novos backgrounds específicos para A4.
+
+A exportação gera PDF de uma página com tamanho físico de 210 × 297 mm ou PNG
+de 2480 × 3508 pixels com densidade de 300 dpi. Ambos têm margem interna de 7 mm.
+O PDF incorpora a composição rasterizada; a nitidez dos elementos depende também
+da resolução das imagens de origem. Na impressão, usar papel A4, escala de 100%
+e desativar cabeçalhos/rodapés do navegador. O rascunho é recuperado ao reabrir o editor.
+Validação: `npm run test:a4`; conferência visual com `node scripts/a4-browser-check.mjs`.
+
+### Precificador
+
+Em `/artes/precificador`, clientes e administradores montam até 6 etiquetas para
+o PDV em uma folha A4 (2 colunas × 3 linhas). **Paisagem** é o padrão de novas
+folhas, com etiquetas de 139,5 × 62,7 mm, nome/foto à esquerda e preço à direita.
+O seletor também oferece **Retrato**, com etiquetas de 96 × 91,7 mm.
+Ambos têm margem externa de 7 mm, intervalo de 4 mm e contorno pontilhado
+para recorte. Com menos produtos, as posições restantes ficam em branco.
+
+O padrão é somente texto, inclusive para produtos sem foto. O checkbox
+**Incluir imagens dos produtos** adiciona as fotos disponíveis e preserva texto
+nos itens sem imagem. Nome curto, preços De/Por, chamada, validade e ordem são editáveis.
+Cada produto tem seu próprio **Tipo de oferta**. Em **Preço / De e Por**, um preço
+Por menor que o De gera automaticamente um badge de desconto (por exemplo,
+De R$ 40,00 por R$ 10,00 → **75% OFF**), com até duas casas decimais.
+Em **Unidades na oferta**, os campos **Pague** e **Leve** aceitam inteiros de 1 a 99,
+com Leve maior que Pague. O **Total da oferta** é opcional e se refere a todas as
+unidades levadas; sem ele, a etiqueta destaca apenas a chamada Pague / Leve.
+O total é independente dos preços De/Por, que são preservados ao alternar o tipo.
+Tipos e quantidades são salvos no rascunho; quantidades inválidas bloqueiam a exportação.
+Os fundos existentes de Feed e Stories são reutilizados pelo cabeçalho proporcional
+em cada etiqueta, com opção de fundo suave e visual econômico sem campanha.
+
+O formato compartilha a exportação A4 em PDF/PNG a 300 dpi, impressão em escala
+de 100% e histórico de artes, com rascunho próprio que mantém a orientação e a opção de imagens.
+O PNG mede 3508 × 2480 pixels em paisagem ou 2480 × 3508 em retrato;
+o PDF e a impressão seguem o tamanho físico e a orientação escolhida.
+Há atalhos na central, no menu, no catálogo e na busca por código de barras.
+Validação: `npm run test:precificador` e `node scripts/a4-browser-check.mjs --precificador`.
+
+### Solicitações de cadastro de produtos
+
+Clientes encontram **Solicitar produto** no catálogo e **Solicitações** no menu.
+Em `/solicitacoes-produtos`, podem enviar nome, EAN, apresentação, fabricante,
+categoria, grupo, princípio ativo, observações e uma foto de até 10 MB.
+Nenhum campo individual é obrigatório: basta uma informação ou uma foto.
+Os pedidos ficam pendentes e cada cliente acompanha apenas os próprios pedidos,
+com o status e a mensagem deixada pelo administrador.
+
+Na mesma tela, administradores veem todos os pedidos, inicialmente filtrados
+por pendentes, com solicitante, dados originais, foto e data. **Analisar pedido**
+permite completar/corrigir os dados e **Aprovar e cadastrar produto**. O nome é
+obrigatório na aprovação; EAN, quando preenchido, deve ter de 8 a 14 dígitos e
+não pode já existir no catálogo. Fabricantes novos são cadastrados na aprovação.
+O produto é criado como ativo, com a foto enviada, e pode ser editado depois no
+catálogo. Também é possível cancelar o pedido, com uma mensagem opcional ao cliente.
+Aprovações e cancelamentos são definitivos; uma solicitação não gera dois produtos.
+
+Os pedidos e fotos ficam na tabela SQLite `product_requests`, criada
+automaticamente ao iniciar o servidor, sem alterar o MySQL. Na aprovação, uma
+cópia da foto é gravada em `IMAGES_ROOT/imagens/`. Inclua o SQLite e as imagens
+nos backups. A API `/api/product-requests` aplica login, CSRF nas escritas e
+isolamento por cliente; somente administradores podem usar `/:id/approve` e
+`/:id/cancel`. A aprovação grava o produto e a decisão na mesma transação.
+Validação: `npm run test:product-requests`, também incluído em `npm run verify`.
+
+### Acesso ao sistema
 
 O acesso à aplicação exige login em `/login`, usando o e-mail e a senha já
 cadastrados na tabela MySQL `cliente`. O Studio consulta essa tabela sem alterar

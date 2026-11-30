@@ -75,7 +75,7 @@ test('rapid background selections decode only the current and latest preview, wi
   const loads = [];
   const releases = [];
   const state = { previewRequestId: 0, selectedBackground: 'first' };
-  const context = vm.createContext({ state, updateAvailability() {}, renderPreviewOnce: async () => {
+  const context = vm.createContext({ state, saveEditorDraft() {}, updateAvailability() {}, renderPreviewOnce: async () => {
     loads.push(state.selectedBackground);
     await new Promise((resolve) => releases.push(resolve));
   } });

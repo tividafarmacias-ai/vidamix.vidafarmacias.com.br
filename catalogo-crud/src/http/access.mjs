@@ -15,7 +15,7 @@ export function isPublicResource(pathname) {
   return /^\/(?:[a-z0-9-]+\.(?:css|js)|js\/[a-z0-9_./-]+\.js|fonts\/[a-z0-9-]+\.woff2|(?:branding|pwa-icons|icons)\/[a-z0-9-]+\.png)$/i.test(pathname);
 }
 
-const clientePages = new Set(['index.html', 'catalogo.html', 'revista.html', 'revista-ofertas.html', 'stories.html', 'feed.html', 'indoor-h.html']);
+const clientePages = new Set(['index.html', 'catalogo.html', 'solicitacoes-produtos.html', 'revista.html', 'revista-ofertas.html', 'stories.html', 'feed.html', 'indoor-h.html', 'a4.html', 'precificador.html']);
 export function canAccessPage(role, filename) {
   if (role === 'cliente' && filename === 'artes-criadas.html') return true;
   return role === 'admin' || (role === 'cliente' && clientePages.has(filename));
@@ -23,6 +23,9 @@ export function canAccessPage(role, filename) {
 
 export function canAccessApi(role, method, pathname) {
   if (role === 'admin') return true;
+  if (role === 'cliente' && ((pathname === '/api/product-requests' && ['GET', 'POST'].includes(method))
+    || (/^\/api\/product-requests\/[1-9]\d*$/.test(pathname) && method === 'GET')
+    || (/^\/api\/product-requests\/[1-9]\d*\/image$/.test(pathname) && ['GET', 'HEAD'].includes(method)))) return true;
   if (role === 'cliente' && ((pathname === '/api/artworks' && ['GET', 'POST'].includes(method))
     || (/^\/api\/artworks\/[1-9]\d*\/file$/.test(pathname) && ['GET', 'HEAD'].includes(method)))) return true;
   if (role !== 'cliente' || !['GET', 'HEAD'].includes(method)) return false;

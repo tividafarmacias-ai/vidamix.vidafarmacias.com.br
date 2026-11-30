@@ -213,14 +213,15 @@ test('client can read products and create all allowed formats, including physica
   assert.equal(session.body.user.role, 'cliente', 'a submitted role cannot elevate the stored account');
   const headers = { Cookie: session.cookie };
   for (const route of ['/', '/index.html', '/catalogo', '/catalogo/', '/catalogo.html', '/artes/stories', '/stories.html',
-    '/artes/feed/', '/feed.html', '/artes/indoor-h', '/indoor-h.html', '/revista/ofertas', '/revista-ofertas.html']) {
+    '/artes/feed/', '/feed.html', '/artes/indoor-h', '/indoor-h.html', '/revista/ofertas', '/revista-ofertas.html',
+    '/revista', '/revista/', '/revista.html', '/REVISTA.HTML', '/%72evista.html', '/revista%2ehtml']) {
     const response = await app.request(route, { headers });
     assert.equal(response.status, 200, route);
     assert.match(response.headers.get('content-type'), /^text\/html/);
   }
   for (const route of ['/api/products', '/api/products/1', '/api/products/by-ean/7891234567890',
     '/api/categories', '/api/summary', '/api/story-backgrounds', '/api/feed-backgrounds',
-    '/api/indoor-backgrounds', '/api/health', '/assets/imagens/produto.png',
+    '/api/indoor-backgrounds', '/api/health', '/api/revista/active', '/api/revista/campaigns', '/assets/imagens/produto.png',
     '/story-backgrounds/campanha.png', '/feed-backgrounds/campanha.png', '/indoor-backgrounds/campanha.png',
     '/js/features/revista/artwork.js']) {
     assert.equal((await app.request(route, { headers })).status, 200, route);
@@ -231,8 +232,7 @@ test('client is denied administrative pages, aliases and every API mutation befo
   const app = await fixture(t);
   const session = await app.login('cliente@example.test');
   const headers = { Cookie: session.cookie };
-  for (const route of ['/revista', '/revista/', '/revista.html', '/REVISTA.HTML', '/%72evista.html',
-    '/revista%2ehtml', '/backgrounds', '/backgrounds/', '/backgrounds.html', '/BACKGROUNDS.HTML',
+  for (const route of ['/backgrounds', '/backgrounds/', '/backgrounds.html', '/BACKGROUNDS.HTML',
     '/%62ackgrounds.html', '/backgrounds.html/', '/revista.html%20', '/revista.html.']) {
     const response = await app.request(route, { headers });
     assert.ok([400, 403, 404].includes(response.status), `${route}: ${response.status} must not expose an admin page`);
@@ -242,9 +242,7 @@ test('client is denied administrative pages, aliases and every API mutation befo
     ['POST', '/api/products/1/image'], ['POST', '/api/backgrounds/stories'],
     ['POST', '/api/backgrounds/feed'], ['POST', '/api/backgrounds/indoor-h'],
     ['DELETE', '/api/backgrounds/stories/campanha.png'],
-    ['GET', '/api/revista/template'], ['GET', '/api/revista/active'],
-    ['GET', '/api/revista/active/products/1?campaignId=1'], ['GET', '/api/revista/campaigns'],
-    ['GET', '/api/revista/campaigns/1'], ['POST', '/api/revista/validate'],
+    ['GET', '/api/revista/template'], ['POST', '/api/revista/validate'],
     ['POST', '/api/revista/campaigns'], ['DELETE', '/api/revista/campaigns/1'],
   ]) {
     const response = await app.request(route, { method, headers });
@@ -252,6 +250,40 @@ test('client is denied administrative pages, aliases and every API mutation befo
   }
   assert.equal(app.database.prepare('SELECT COUNT(*) AS count FROM products').get().count, 1);
   assert.equal((await app.request('/assets/imagens/produto.png', { headers })).status, 200);
+});
+
+test('customer sessions with valid CSRF cannot change products, images or catalogue references', async t => {
+  const app = await fixture(t);
+  const session = await app.login('cliente@example.test');
+  const headers = { ...app.headers(session), 'X-User-Role': 'admin' };
+  const before = app.database.prepare('SELECT * FROM products ORDER BY id').all();
+  for (const [method, route] of [
+    ['POST', '/api/products'], ['PUT', '/api/products/1'], ['DELETE', '/api/products/1'],
+    ['PATCH', '/api/products/1'], ['POST', '/api/products/'], ['PUT', '/api/%70roducts/1'],
+    ['DELETE', '/API/PRODUCTS/1'], ['POST', '/api/manufacturers'], ['PUT', '/api/manufacturers/1'],
+  ]) {
+    const response = await app.request(`${route}?role=admin`, {
+      method, headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nome: 'Alteração proibida', ean: '7891234567891', role: 'admin' }),
+    });
+    assert.equal(response.status, 403, `${method} ${route}`);
+    assert.match((await response.json()).error, /perfil.*permissão/);
+  }
+  for (const route of ['/api/products/1/image', '/api/product-groups/TARJADO/image', '/api/product-groups/GEN%C3%89RICO/image']) {
+    const body = new FormData();
+    body.append('image', new Blob([png], { type: 'image/png' }), 'produto.png');
+    const response = await app.request(route, { method: 'POST', headers, body });
+    assert.equal(response.status, 403, route);
+    assert.match((await response.json()).error, /perfil.*permissão/);
+  }
+  assert.deepEqual(app.database.prepare('SELECT * FROM products ORDER BY id').all(), before);
+  assert.equal(app.database.prepare('SELECT COUNT(*) AS count FROM manufacturers').get().count, 0);
+  const filtered = await app.request('/api/products?q=Produto&status=ativo&imagem=com', { headers });
+  assert.equal(filtered.status, 200);
+  assert.deepEqual((await filtered.json()).items.map(product => product.id), [1]);
+  const image = await app.request('/assets/imagens/produto.png', { headers });
+  assert.equal(image.status, 200);
+  assert.deepEqual(Buffer.from(await image.arrayBuffer()), png);
 });
 
 test('admin can visit every screen and complete product CRUD with a valid session and CSRF token', async t => {

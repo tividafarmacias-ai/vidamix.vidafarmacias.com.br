@@ -66,8 +66,14 @@
       </div>
     </header>
 
-    <main class="stories-shell">
-      <aside class="story-control-sidebar story-control-sidebar-left" aria-label="Cenário e produto">
+    <main class="stories-shell" data-retractable-sidebar>
+      <aside class="story-control-sidebar story-control-sidebar-left" id="story-library-sidebar" aria-label="Cenário e produto" hidden>
+        <div class="story-library-header">
+          <strong id="story-library-title">Seleção de fundos</strong>
+          <button class="story-workspace-tool-button" id="story-library-close" type="button" aria-label="Fechar menu de seleção" title="Fechar menu de seleção">
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          </button>
+        </div>
         <section class="story-control-section story-collapsible-section" id="story-background-section" aria-labelledby="story-background-heading" data-tour="stories-background" data-mobile-group="background">
           <div class="story-section-heading">
             <span class="story-section-icon" aria-hidden="true">◒</span>
@@ -82,50 +88,6 @@
           </div>
           <div class="story-panel-content" id="story-background-content">
             <div class="story-background-grid" id="story-background-grid" aria-live="polite"></div>
-          </div>
-        </section>
-
-        <section class="story-control-section story-composition-section story-collapsible-section" id="story-composition-section" aria-labelledby="story-composition-heading" data-tour="stories-composition" data-mobile-group="products">
-          <div class="story-section-heading">
-            <span class="story-section-icon" aria-hidden="true"><i class="fa-solid fa-layer-group"></i></span>
-            <div>
-              <h2 id="story-composition-heading">Composição</h2>
-              <p>Defina como os produtos aparecem na arte.</p>
-              <p class="story-section-selection" id="story-composition-selection" hidden></p>
-            </div>
-            <button class="story-section-collapse-toggle" id="story-composition-toggle" type="button" aria-expanded="true" aria-controls="story-composition-content" aria-label="Recolher composição">
-              <i class="fa-solid fa-chevron-up" aria-hidden="true"></i>
-            </button>
-          </div>
-          <div class="story-panel-content" id="story-composition-content">
-            <fieldset class="story-composition-options" aria-describedby="story-composition-help">
-              <legend class="story-composition-legend">Tipo de composição da arte</legend>
-              <p class="story-composition-help" id="story-composition-help">Escolha uma opção antes de selecionar os produtos.</p>
-              <label class="story-composition-option" for="story-composition-mode-single">
-                <input class="story-composition-input" id="story-composition-mode-single" name="story-composition-mode" type="radio" value="single" data-composition-mode="single" checked />
-                <span class="story-composition-option-card">
-                  <span class="story-composition-option-icon" aria-hidden="true"><i class="fa-solid fa-box"></i></span>
-                  <span class="story-composition-option-copy"><strong>1 produto</strong><small>Um produto e uma descrição</small></span>
-                  <span class="story-composition-indicator" aria-hidden="true"></span>
-                </span>
-              </label>
-              <label class="story-composition-option" for="story-composition-mode-two">
-                <input class="story-composition-input" id="story-composition-mode-two" name="story-composition-mode" type="radio" value="two-products" data-composition-mode="two-products" />
-                <span class="story-composition-option-card">
-                  <span class="story-composition-option-icon" aria-hidden="true"><i class="fa-solid fa-boxes-stacked"></i></span>
-                  <span class="story-composition-option-copy"><strong>2 produtos</strong><small>Dois produtos e duas descrições</small></span>
-                  <span class="story-composition-indicator" aria-hidden="true"></span>
-                </span>
-              </label>
-              <label class="story-composition-option" for="story-composition-mode-combo">
-                <input class="story-composition-input" id="story-composition-mode-combo" name="story-composition-mode" type="radio" value="combo" data-composition-mode="combo" />
-                <span class="story-composition-option-card">
-                  <span class="story-composition-option-icon" aria-hidden="true"><i class="fa-solid fa-link"></i></span>
-                  <span class="story-composition-option-copy"><strong>Combo</strong><small>Dois produtos em uma única descrição</small></span>
-                  <span class="story-composition-indicator" aria-hidden="true"></span>
-                </span>
-              </label>
-            </fieldset>
           </div>
         </section>
 
@@ -411,9 +373,29 @@
           </div>
         </div>
 
-        <div class="story-composition-tools" role="group" aria-label="Grade e organização dos elementos">
+        <div class="story-composition-tools" role="group" aria-label="Fundos, produtos e organização dos elementos">
+          <button id="story-background-menu-button" class="story-workspace-tool-button story-library-toggle" type="button" data-story-library-panel="background" aria-label="Abrir seleção de fundos" title="Abrir seleção de fundos" aria-expanded="false" aria-controls="story-library-sidebar story-background-section"><i class="fa-regular fa-image" aria-hidden="true"></i></button>
+          <button id="story-products-menu-button" class="story-workspace-tool-button story-library-toggle" type="button" data-story-library-panel="products" aria-label="Abrir seleção de produtos" title="Abrir seleção de produtos" aria-expanded="false" aria-controls="story-library-sidebar story-product-section"><i class="fa-solid fa-box" aria-hidden="true"></i></button>
           <button id="story-mobile-auto-layout" class="story-workspace-tool-button story-mobile-tool" type="button" aria-label="Ajuste automático" title="Ajuste automático" disabled><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i></button>
           <button id="story-mobile-anchor" class="story-workspace-tool-button story-mobile-tool" type="button" aria-label="Vincular produto e oferta" title="Vincular produto e oferta" aria-pressed="false" disabled><i class="fa-solid fa-link" aria-hidden="true"></i></button>
+          <button id="story-composition-toggle" class="story-workspace-tool-button story-mobile-tool" type="button" aria-label="Definir composição: 1 produto" title="Definir composição: 1 produto" aria-expanded="false" aria-controls="story-composition-content" data-tour="stories-composition"><i class="fa-solid fa-layer-group" aria-hidden="true"></i></button>
+          <div class="story-composition-popover" id="story-composition-content" hidden>
+            <fieldset class="story-composition-options">
+              <legend class="story-composition-legend">Composição</legend>
+              <label class="story-composition-option" for="story-composition-mode-single" title="1 produto">
+                <input class="story-composition-input" id="story-composition-mode-single" name="story-composition-mode" type="radio" value="single" data-composition-mode="single" aria-label="1 produto" checked />
+                <span class="story-composition-option-card">1</span>
+              </label>
+              <label class="story-composition-option" for="story-composition-mode-two" title="2 produtos com descrições separadas">
+                <input class="story-composition-input" id="story-composition-mode-two" name="story-composition-mode" type="radio" value="two-products" data-composition-mode="two-products" aria-label="2 produtos com descrições separadas" />
+                <span class="story-composition-option-card">2</span>
+              </label>
+              <label class="story-composition-option" for="story-composition-mode-combo" title="Combo com descrição única">
+                <input class="story-composition-input" id="story-composition-mode-combo" name="story-composition-mode" type="radio" value="combo" data-composition-mode="combo" aria-label="Combo com descrição única" />
+                <span class="story-composition-option-card">Combo</span>
+              </label>
+            </fieldset>
+          </div>
           <button class="story-workspace-tool-button story-grid-toggle" id="story-thirds-grid-toggle" type="button" aria-pressed="false" aria-label="Mostrar grade de terços" title="Mostrar grade de terços">
             <i class="fa-solid fa-table-cells-large" aria-hidden="true"></i>
 
@@ -422,13 +404,13 @@
         <p id="story-mobile-canvas-status" class="story-mobile-only" role="status" aria-live="polite" aria-atomic="true" hidden></p>
         <div class="story-workspace-tools" aria-label="Controles de visualização">
           <div class="story-zoom-control" role="group" aria-label="Zoom da prévia">
-            <button class="story-workspace-tool-button" id="story-zoom-out-button" type="button" aria-label="Diminuir zoom" title="Diminuir zoom">
-              <i class="fa-solid fa-minus" aria-hidden="true"></i>
-            </button>
-            <input id="story-zoom" type="range" min="70" max="130" step="5" value="100" aria-label="Zoom da prévia" />
-            <output id="story-zoom-output" for="story-zoom">100%</output>
             <button class="story-workspace-tool-button" id="story-zoom-in-button" type="button" aria-label="Aumentar zoom" title="Aumentar zoom">
               <i class="fa-solid fa-plus" aria-hidden="true"></i>
+            </button>
+            <input id="story-zoom" type="range" aria-orientation="vertical" min="70" max="130" step="5" value="100" aria-label="Zoom da prévia" />
+            <output id="story-zoom-output" for="story-zoom">100%</output>
+            <button class="story-workspace-tool-button" id="story-zoom-out-button" type="button" aria-label="Diminuir zoom" title="Diminuir zoom">
+              <i class="fa-solid fa-minus" aria-hidden="true"></i>
             </button>
           </div>
 
@@ -447,7 +429,7 @@
         </header>
         <div class="story-mobile-panels">
           <section id="story-mobile-panel-background" aria-label="Fundos" hidden></section>
-          <section id="story-mobile-panel-products" aria-label="Composição e produtos" hidden></section>
+          <section id="story-mobile-panel-products" aria-label="Produtos" hidden></section>
           <section id="story-mobile-panel-offer" aria-label="Preço e texto" hidden></section>
           <section id="story-mobile-panel-export" aria-label="Exportar arte" hidden>
             <div class="story-mobile-export-intro"><strong>Sua arte, pronta para compartilhar</strong><p>Baixe a imagem em PNG ou o vídeo animado em MP4: 15 segundos de ofertas e mais 3 segundos de abertura quando o fundo tiver wallpaper. Formato vertical 1080 × 1920.</p></div>

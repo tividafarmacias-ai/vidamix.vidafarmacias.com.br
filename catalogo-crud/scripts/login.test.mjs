@@ -52,7 +52,7 @@ test('defaults and permitted destinations follow the authenticated role', () => 
   assert.equal(loginDestination('/backgrounds', 'cliente', origin), '/');
   assert.equal(loginDestination('/', 'cliente', origin), '/');
   assert.equal(loginDestination('/index.html', 'cliente', origin), '/');
-  assert.equal(loginDestination('/revista', 'cliente', origin), '/');
+  assert.equal(loginDestination('/revista', 'cliente', origin), '/revista');
   for (const role of ['admin', 'cliente']) {
     assert.equal(loginDestination('/artes/stories?product=123#preview', role, origin), '/artes/stories?product=123#preview');
     assert.equal(loginDestination('/feed.html', role, origin), '/artes/feed');

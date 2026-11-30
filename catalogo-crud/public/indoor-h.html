@@ -36,8 +36,12 @@
       </div>
     </header>
     <main class="indoor-main">
-      <div class="indoor-editor">
-        <aside class="indoor-library" aria-label="Fundo e produtos do anúncio">
+      <div class="indoor-editor" data-indoor-retractable-sidebar>
+        <aside class="indoor-library" id="indoor-library-sidebar" aria-label="Fundo e produtos do anúncio" hidden>
+          <div class="indoor-library-header">
+            <h2 id="indoor-library-title">Seleção de fundos</h2>
+            <button id="indoor-library-close" class="indoor-workspace-tool" type="button" aria-label="Fechar menu de seleção" title="Fechar menu de seleção"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+          </div>
           <section id="indoor-background-panel" class="indoor-panel indoor-collapsible" aria-labelledby="indoor-background-heading">
             <h2 id="indoor-background-heading">
               <button id="indoor-background-toggle" class="indoor-panel-toggle" type="button" aria-expanded="true" aria-controls="indoor-background-content">
@@ -64,10 +68,15 @@
               <p id="indoor-results-summary" class="indoor-help" aria-live="polite"></p>
               <div id="indoor-results" class="indoor-results" aria-busy="true"></div>
               <button id="indoor-load-more" class="indoor-button secondary" type="button" hidden>Carregar mais produtos</button>
+              <button id="indoor-library-done" class="indoor-button" type="button">Concluir seleção</button>
             </div>
           </section>
         </aside>
-        <section id="indoor-preview-panel" class="indoor-workspace" aria-labelledby="indoor-preview-heading">
+        <section id="indoor-preview-panel" class="indoor-workspace" aria-labelledby="indoor-preview-heading" tabindex="-1">
+          <div class="indoor-workspace-tools" role="group" aria-label="Fundos e produtos do anúncio">
+            <button id="indoor-background-menu-button" class="indoor-workspace-tool" type="button" data-indoor-library-panel="background" aria-label="Abrir seleção de fundos" title="Abrir seleção de fundos" aria-expanded="false" aria-controls="indoor-library-sidebar indoor-background-panel"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.5"/><path d="m3 16 5-5 4 4 4-6 5 7"/></svg></button>
+            <button id="indoor-products-menu-button" class="indoor-workspace-tool" type="button" data-indoor-library-panel="products" aria-label="Abrir seleção de produtos" title="Abrir seleção de produtos" aria-expanded="false" aria-controls="indoor-library-sidebar indoor-products-panel"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16v12H4zM4 8l2-4h12l2 4M12 4v4"/></svg></button>
+          </div>
           <div class="indoor-panel indoor-preview">
             <div class="indoor-panel-heading"><h2 id="indoor-preview-heading">Prévia do anúncio</h2><span class="indoor-live-label">Atualização automática</span></div>
             <div class="indoor-canvas-wrap"><canvas id="indoor-canvas" width="1920" height="1080" aria-label="Prévia do vídeo para TV">Prévia do vídeo horizontal.</canvas><p id="indoor-preview-loading" role="status">Escolha um fundo e adicione produtos para visualizar seu anúncio.</p></div>
