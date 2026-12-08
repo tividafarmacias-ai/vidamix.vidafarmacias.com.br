@@ -15,7 +15,9 @@ function storyBackgroundLabel(backgroundFile, format) {
     : format === 'feed' ? /(?:[_\s-]+feed)$/i : /(?:[_\s-]+stories?)$/i;
   const name = path.basename(backgroundFile, path.extname(backgroundFile))
     .replace(/^gabarito\s+/i, '')
+    .replace(/--tema-v1--[a-f0-9-]{16,}$/i, '')
     .replace(/--[a-f0-9-]{16,}$/i, '')
+    .replace(/--tema-v1$/i, '')
     .replace(formatSuffix, '')
     .replace(/_/g, ' ')
     .replace(/\s+-\s+$/g, '')

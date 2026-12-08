@@ -14,7 +14,7 @@
     <link rel="stylesheet" href="/app-shell.css" />
     <link rel="stylesheet" href="/theme.css" />
     <script type="module" src="/js/app-shell.js"></script>
-    <title>Gerenciar backgrounds | VidaMix Studio</title>
+    <title>Temas de campanha | VidaMix Studio</title>
   </head>
   <body class="backgrounds-page">
     <script src="/js/pwa-launch.js"></script>
@@ -29,54 +29,88 @@
     <main class="backgrounds-main" id="conteudo">
       <section class="backgrounds-heading" aria-labelledby="backgrounds-title">
         <div>
-          <p class="backgrounds-kicker">Biblioteca visual</p>
-          <h1 id="backgrounds-title">Gerenciar backgrounds</h1>
-          <p>Adicione e remova os cenários usados nas artes de Stories, Feed e TV Indoor.</p>
+          <p class="backgrounds-kicker">Temas de campanha</p>
+          <h1 id="backgrounds-title">Criar fundos a partir de um tema</h1>
+          <p>Importe uma imagem mestre 3:4. O VidaMix prepara Stories, Feed/A4, TV Indoor e a faixa dos precificadores, incluindo as aberturas de vídeo a partir da mesma arte.</p>
         </div>
         <a class="backgrounds-secondary-action" href="/">Voltar para a central →</a>
       </section>
-
-      <nav class="background-tabs" aria-label="Formato do background" role="tablist">
-        <button type="button" role="tab" aria-selected="true" data-format="stories">Stories <span>1080 × 1920</span></button>
-        <button type="button" role="tab" aria-selected="false" data-format="feed">Feed <span>1080 × 1350</span></button>
-        <button type="button" role="tab" aria-selected="false" data-format="indoor-h">TV Indoor <span>1920 × 1080</span></button>
-      </nav>
 
       <div class="backgrounds-layout">
         <section class="background-upload-panel" aria-labelledby="upload-title">
           <div class="background-panel-heading">
             <div>
-              <p class="backgrounds-kicker">Novo arquivo</p>
-              <h2 id="upload-title">Adicionar background</h2>
+              <p class="backgrounds-kicker">Imagem única · proporção 3:4</p>
+              <h2 id="upload-title">Importar tema</h2>
             </div>
-            <span class="background-format-badge" id="background-format-badge">Stories</span>
+            <span class="background-format-badge">1080 × 1440 px</span>
           </div>
-          <p class="background-panel-help" id="upload-help">Escolha uma imagem para usar como cenário das artes verticais.</p>
+          <p class="background-panel-help">A prévia abaixo mostra os ajustes que serão aplicados antes de salvar o tema.</p>
+
+          <details class="background-guide" open>
+            <summary>Gabarito para criar novos temas</summary>
+            <div class="background-guide-content">
+              <svg class="background-template" viewBox="0 0 300 400" role="img" aria-labelledby="template-title template-description">
+                <title id="template-title">Gabarito da imagem mestre 3:4</title>
+                <desc id="template-description">Cabeçalho no primeiro quarto, dois corredores sólidos laterais, área central clara para produtos e rodapé nos oito por cento finais.</desc>
+                <defs>
+                  <linearGradient id="template-head" x2="1"><stop stop-color="#8f1641"/><stop offset=".5" stop-color="#c33161"/><stop offset="1" stop-color="#8f1641"/></linearGradient>
+                </defs>
+                <rect x="1" y="1" width="298" height="398" rx="12" fill="#fffaf5" stroke="#ccd7e3" stroke-width="2"/>
+                <path d="M1 13a12 12 0 0 1 12-12h274a12 12 0 0 1 12 12v82H1z" fill="url(#template-head)"/>
+                <rect x="44" y="1" width="40" height="94" fill="#ef5173" fill-opacity=".62" stroke="#fa2436" stroke-width="3" stroke-dasharray="5 4"/>
+                <rect x="218" y="1" width="49" height="94" fill="#ef5173" fill-opacity=".62" stroke="#fa2436" stroke-width="3" stroke-dasharray="5 4"/>
+                <rect x="85" y="22" width="132" height="50" rx="8" fill="#fff0df" fill-opacity=".9"/>
+                <text x="151" y="43" text-anchor="middle" fill="#7d183d" font-size="12" font-weight="800">ARTE / TÍTULO</text>
+                <text x="151" y="59" text-anchor="middle" fill="#7d183d" font-size="8">centro do cabeçalho</text>
+                <rect x="1" y="95" width="298" height="273" fill="#fffaf5"/>
+                <rect x="18" y="111" width="264" height="241" rx="8" fill="none" stroke="#4085bd" stroke-width="2" stroke-dasharray="6 5"/>
+                <text x="150" y="213" text-anchor="middle" fill="#557083" font-size="12" font-weight="700">ÁREA CLARA</text>
+                <text x="150" y="230" text-anchor="middle" fill="#557083" font-size="9">livre para produtos e preços</text>
+                <text x="64" y="88" text-anchor="middle" fill="#fff" font-size="7" font-weight="800">CORREDOR</text>
+                <text x="242" y="88" text-anchor="middle" fill="#fff" font-size="7" font-weight="800">CORREDOR</text>
+                <path d="M1 368h298v19a12 12 0 0 1-12 12H13a12 12 0 0 1-12-12z" fill="#ad2450"/>
+                <text x="150" y="389" text-anchor="middle" fill="#fff" font-size="9" font-weight="800">RODAPÉ · 8%</text>
+                <text x="10" y="18" fill="#fff" font-size="8" font-weight="800">CABEÇALHO · 24%</text>
+                <text x="10" y="107" fill="#718295" font-size="8" font-weight="700">CAMPO CENTRAL · 68%</text>
+              </svg>
+              <ul class="background-guide-rules">
+                <li><strong>Formato:</strong> 3:4, recomendado 1080 × 1440 px.</li>
+                <li><strong>Cabeçalho:</strong> reserve os primeiros 24% para a arte e mantenha o título entre os corredores.</li>
+                <li><strong>Corredores:</strong> mantenha as faixas em cor sólida nas posições aproximadas de 15%–28% e 73%–89% da largura, sem texto, personagem, sombra ou textura.</li>
+                <li><strong>Área central:</strong> use fundo claro; preserve uma região livre para produtos. O sistema amplia ou ajusta essa faixa.</li>
+                <li><strong>Rodapé:</strong> reserve os 8% finais. Evite colocar informações essenciais nas bordas.</li>
+              </ul>
+            </div>
+          </details>
 
           <form id="background-form" class="background-form" novalidate>
             <label class="background-field">
-              <span>Nome da campanha <small>(opcional)</small></span>
-              <input id="background-name" name="nome" type="text" maxlength="80" placeholder="Ex.: Semana da Beleza" autocomplete="off" />
+              <span>Nome do tema <small>(opcional)</small></span>
+              <input id="background-name" name="nome" type="text" maxlength="80" placeholder="Ex.: Abraço de amor e cuidado" autocomplete="off" />
             </label>
 
             <label class="background-file-field">
-              <span id="background-file-label">Imagem do background</span>
-              <input id="background-file" name="background" type="file" accept="image/png,image/jpeg,image/webp" required />
+              <span>Imagem mestre</span>
+              <input id="background-file" name="master" type="file" accept="image/png,image/jpeg,image/webp" required />
               <strong id="background-file-name">Nenhum arquivo escolhido</strong>
-              <small>PNG, JPG ou WEBP · até 20 MB</small>
+              <small>PNG, JPG ou WEBP · proporção 3:4 · até 20 MB</small>
             </label>
 
-            <label class="background-file-field" id="wallpaper-field" hidden>
-              <span>Wallpaper da campanha</span>
-              <input id="wallpaper-file" name="wallpaper" type="file" accept="image/png,image/jpeg,image/webp" />
-              <strong id="wallpaper-file-name">Nenhum arquivo escolhido</strong>
-              <small>Imagem de abertura do vídeo da TV Indoor.</small>
-            </label>
+            <section class="background-import-preview" id="background-import-preview" hidden aria-labelledby="preview-title">
+              <div class="background-preview-heading">
+                <h3 id="preview-title">Prévia dos formatos</h3>
+                <span>gerada a partir desta imagem</span>
+              </div>
+              <div class="background-preview-grid">
+                <figure><canvas id="preview-stories" width="270" height="480"></canvas><figcaption>Stories · 9:16</figcaption></figure>
+                <figure><canvas id="preview-feed" width="320" height="400"></canvas><figcaption>Feed · 4:5</figcaption></figure>
+                <figure><canvas id="preview-indoor" width="480" height="270"></canvas><figcaption>TV Indoor · 16:9</figcaption></figure>
+                <figure class="background-price-preview"><canvas id="preview-precificador" width="480" height="144"></canvas><figcaption>Precificador · faixa horizontal</figcaption></figure>
+              </div>
+            </section>
 
-            <p class="background-indoor-note" id="indoor-note" hidden>
-              TV Indoor exige duas imagens: o wallpaper abre o vídeo e o background recebe os produtos após a transição.
-            </p>
-            <button class="background-primary-button" id="background-submit" type="submit">Adicionar background</button>
+            <button class="background-primary-button" id="background-submit" type="submit" disabled>Gerar fundos do tema</button>
             <p class="background-status" id="background-form-status" role="status" aria-live="polite"></p>
           </form>
         </section>
@@ -84,12 +118,12 @@
         <section class="background-library-panel" aria-labelledby="library-title">
           <div class="background-panel-heading library-heading">
             <div>
-              <p class="backgrounds-kicker">Arquivos disponíveis</p>
-              <h2 id="library-title">Biblioteca de Stories</h2>
+              <p class="backgrounds-kicker">Temas importados</p>
+              <h2 id="library-title">Biblioteca de temas</h2>
             </div>
-            <span class="background-count" id="background-count">0 itens</span>
+            <span class="background-count" id="background-count">0 temas</span>
           </div>
-          <p class="background-status" id="background-list-status" role="status" aria-live="polite">Carregando backgrounds…</p>
+          <p class="background-status" id="background-list-status" role="status" aria-live="polite">Carregando temas…</p>
           <div class="background-grid" id="background-list" aria-busy="true"></div>
         </section>
       </div>

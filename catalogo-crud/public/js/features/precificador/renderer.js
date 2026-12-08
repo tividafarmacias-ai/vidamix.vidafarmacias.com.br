@@ -38,6 +38,21 @@ function campaignHeader(ctx, image, slot, maxHeight = 148) {
   const sourceHeight = headerCrop(image);
   const scale = Math.min(slot.width / image.naturalWidth, maxHeight / sourceHeight);
   const width = image.naturalWidth * scale, height = sourceHeight * scale;
+  if (String(image.currentSrc || image.src || '').includes('--tema-v1--') && slot.width > width) {
+    const sourceWidth = image.naturalWidth;
+    const cuts = [0, .145, .28, .725, .89, 1].map((ratio) => Math.round(sourceWidth * ratio));
+    const expansion = slot.width - width;
+    const additions = [0, expansion / 2, 0, expansion / 2, 0];
+    let left = slot.x;
+    for (let index = 0; index < cuts.length - 1; index++) {
+      const segmentWidth = cuts[index + 1] - cuts[index];
+      const outputWidth = segmentWidth * scale + additions[index];
+      ctx.drawImage(image, cuts[index], 0, segmentWidth, sourceHeight,
+        left, slot.y, outputWidth, height);
+      left += outputWidth;
+    }
+    return height;
+  }
   const side = (slot.width - width) / 2;
   // Only extend the edge pixels; campaign lettering and logos keep their proportions.
   if (side > 0) {

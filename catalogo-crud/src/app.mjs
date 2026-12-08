@@ -14,6 +14,7 @@ import {
   isSupportedStoryBackground,
 } from './modules/stories/background-service.mjs';
 import { createBackgroundManager } from './modules/stories/background-manager.mjs';
+import { createBackgroundThemeManager } from './modules/stories/background-theme-manager.mjs';
 import { createApiRouter } from './routes/api-routes.mjs';
 import { resolvePageRoute } from './routes/page-routes.mjs';
 
@@ -60,11 +61,20 @@ export function createApplication({ config, database, authService = null, logger
     feed: createBackgroundManager({ directory: config.feedBackgroundsDirectory, format: 'feed' }),
     'indoor-h': createBackgroundManager({ directory: config.indoorBackgroundsDirectory, format: 'indoor-h' }),
   };
+  const backgroundThemeManager = createBackgroundThemeManager({
+    directories: {
+      stories: config.storyBackgroundsDirectory,
+      feed: config.feedBackgroundsDirectory,
+      'indoor-h': config.indoorBackgroundsDirectory,
+    },
+    masterDirectory: path.join(config.storageDirectory, 'background-theme-masters'),
+  });
   const apiRouter = createApiRouter({
     productRequestService: createProductRequestService({ database, productService, imagesDirectory: config.imagesDirectory }),
     artworkService: createArtworkService({ database }),
     revistaService: createRevistaService({ database, imagesDirectory: config.imagesDirectory }),
     productService, storyBackgroundService, feedBackgroundService, indoorBackgroundService, backgroundManagers,
+    backgroundThemeManager,
   });
   const backgroundRoutes = [
     ['/story-backgrounds/', config.storyBackgroundsDirectory, 'stories'],
