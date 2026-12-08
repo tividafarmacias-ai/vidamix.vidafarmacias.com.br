@@ -30,6 +30,10 @@ const publicPwaFiles = new Set([
   '/pwa-icons/icon-512.png',
   '/pwa-icons/icon-maskable-512.png',
 ]);
+const themeDownloadFiles = new Set([
+  '/downloads/gabarito-tema-mestre-3x4.png',
+  '/downloads/instrucoes-tecnicas-temas-ia.md',
+]);
 
 function isSafeStaticMethod(method) {
   return method === 'GET' || method === 'HEAD';
@@ -120,6 +124,20 @@ export function createApplication({ config, database, authService = null, logger
         if (isSafeStaticMethod(request.method) && (pageFile || route === '/')) {
           redirect(`/login?next=${encodeURIComponent(pathname + url.search)}`);
         } else sendError(response, 401, 'Entre na sua conta para continuar.');
+        return;
+      }
+
+      if (isSafeStaticMethod(request.method) && themeDownloadFiles.has(route)) {
+        if (!canAccessPage(session.user.role, 'backgrounds.html')) {
+          sendError(response, 403, 'Seu perfil nÃ£o tem acesso a estes arquivos.');
+          return;
+        }
+        await serveFile({
+          request,
+          response,
+          rootDirectory: config.publicDirectory,
+          urlPath: pathname.slice(1),
+        });
         return;
       }
 

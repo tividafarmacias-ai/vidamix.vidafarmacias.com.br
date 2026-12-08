@@ -12,7 +12,7 @@ const INDOOR_WIDTH = 1920;
 const INDOOR_HEIGHT = 1080;
 const HEADER_END = 0.237;
 const FOOTER_START = 0.921;
-const HEADER_CORRIDORS = [0.16, 0.225, 0.78, 0.86];
+const HEADER_CORRIDORS = [0.16, 0.22, 0.78, 0.84];
 const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
 const THEME_FILE = /^(.+)--tema-v1--([a-f0-9-]{36})\.png$/i;
 

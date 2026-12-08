@@ -6,6 +6,7 @@ import { fileVersion } from './file-version.mjs';
 
 const mimeTypes = new Map([
   ['.html', 'text/html; charset=utf-8'],
+  ['.md', 'text/markdown; charset=utf-8'],
   ['.js', 'text/javascript; charset=utf-8'],
   ['.css', 'text/css; charset=utf-8'],
   ['.json', 'application/json; charset=utf-8'],

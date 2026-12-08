@@ -5,7 +5,7 @@ const MASTER_HEIGHT = 1440;
 const FEED_HEIGHT = 1350;
 const HEADER_END = 0.237;
 const FOOTER_START = 0.921;
-const HEADER_CORRIDORS = [0.16, 0.225, 0.78, 0.86];
+const HEADER_CORRIDORS = [0.16, 0.22, 0.78, 0.84];
 const elements = {
   form: document.querySelector('#background-form'),
   name: document.querySelector('#background-name'),

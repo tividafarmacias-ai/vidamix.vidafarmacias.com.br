@@ -17,6 +17,10 @@
 .background-guide-button { display: inline-flex; min-height: 38px; align-items: center; justify-content: center; gap: 6px; padding: 0 11px; border: 1px solid var(--glass-line); border-radius: 11px; color: var(--azul); background: var(--color-page); cursor: pointer; font: inherit; font-size: 10px; font-weight: 800; white-space: nowrap; }
 .background-guide-button:hover { border-color: var(--azul); background: var(--color-blue-soft); }
 .background-guide-button span { font-size: 15px; line-height: 1; }
+.background-download-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 14px 0; }
+.background-download-button { display: inline-flex; min-width: 0; min-height: 38px; align-items: center; justify-content: center; gap: 6px; padding: 0 8px; border: 1px solid var(--glass-line); border-radius: 10px; color: var(--azul); background: var(--color-page); font-size: 10px; font-weight: 800; text-align: center; text-decoration: none; }
+.background-download-button:hover { border-color: var(--azul); background: var(--color-blue-soft); }
+.background-download-button span { font-size: 15px; line-height: 1; }
 .background-form { display: grid; gap: 14px; }
 .background-field, .background-file-field { display: grid; gap: 7px; color: var(--color-ink); font-size: 11px; font-weight: 700; }
 .background-field small { color: var(--color-muted); font-weight: 500; }
