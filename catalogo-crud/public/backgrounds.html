@@ -14,7 +14,7 @@
     <link rel="stylesheet" href="/app-shell.css" />
     <link rel="stylesheet" href="/theme.css" />
     <script type="module" src="/js/app-shell.js"></script>
-    <title>Temas de campanha | VidaMix Studio</title>
+    <title>Estúdio de temas | VidaMix Studio</title>
   </head>
   <body class="backgrounds-page">
     <script src="/js/pwa-launch.js"></script>
@@ -29,9 +29,7 @@
     <main class="backgrounds-main" id="conteudo">
       <section class="backgrounds-heading" aria-labelledby="backgrounds-title">
         <div>
-          <p class="backgrounds-kicker">Temas de campanha</p>
-          <h1 id="backgrounds-title">Criar fundos a partir de um tema</h1>
-          <p>Importe uma imagem mestre 3:4. O VidaMix prepara Stories, Feed/A4, TV Indoor e a faixa dos precificadores, incluindo as aberturas de vídeo a partir da mesma arte.</p>
+          <h1 id="backgrounds-title">Estúdio de temas</h1>
         </div>
         <a class="backgrounds-secondary-action" href="/">Voltar para a central →</a>
       </section>
@@ -40,49 +38,13 @@
         <section class="background-upload-panel" aria-labelledby="upload-title">
           <div class="background-panel-heading">
             <div>
-              <p class="backgrounds-kicker">Imagem única · proporção 3:4</p>
-              <h2 id="upload-title">Importar tema</h2>
+              <p class="backgrounds-kicker">Novo tema</p>
+              <h2 id="upload-title">Importar imagem</h2>
             </div>
-            <span class="background-format-badge">1080 × 1440 px</span>
+            <button class="background-guide-button" id="background-guide-open" type="button" aria-haspopup="dialog" aria-controls="background-guide-modal">
+              <span aria-hidden="true">ⓘ</span> Ver gabarito
+            </button>
           </div>
-          <p class="background-panel-help">A prévia abaixo mostra os ajustes que serão aplicados antes de salvar o tema.</p>
-
-          <details class="background-guide" open>
-            <summary>Gabarito para criar novos temas</summary>
-            <div class="background-guide-content">
-              <svg class="background-template" viewBox="0 0 300 400" role="img" aria-labelledby="template-title template-description">
-                <title id="template-title">Gabarito da imagem mestre 3:4</title>
-                <desc id="template-description">Cabeçalho no primeiro quarto, dois corredores sólidos laterais, área central clara para produtos e rodapé nos oito por cento finais.</desc>
-                <defs>
-                  <linearGradient id="template-head" x2="1"><stop stop-color="#8f1641"/><stop offset=".5" stop-color="#c33161"/><stop offset="1" stop-color="#8f1641"/></linearGradient>
-                </defs>
-                <rect x="1" y="1" width="298" height="398" rx="12" fill="#fffaf5" stroke="#ccd7e3" stroke-width="2"/>
-                <path d="M1 13a12 12 0 0 1 12-12h274a12 12 0 0 1 12 12v82H1z" fill="url(#template-head)"/>
-                <rect x="44" y="1" width="40" height="94" fill="#ef5173" fill-opacity=".62" stroke="#fa2436" stroke-width="3" stroke-dasharray="5 4"/>
-                <rect x="218" y="1" width="49" height="94" fill="#ef5173" fill-opacity=".62" stroke="#fa2436" stroke-width="3" stroke-dasharray="5 4"/>
-                <rect x="85" y="22" width="132" height="50" rx="8" fill="#fff0df" fill-opacity=".9"/>
-                <text x="151" y="43" text-anchor="middle" fill="#7d183d" font-size="12" font-weight="800">ARTE / TÍTULO</text>
-                <text x="151" y="59" text-anchor="middle" fill="#7d183d" font-size="8">centro do cabeçalho</text>
-                <rect x="1" y="95" width="298" height="273" fill="#fffaf5"/>
-                <rect x="18" y="111" width="264" height="241" rx="8" fill="none" stroke="#4085bd" stroke-width="2" stroke-dasharray="6 5"/>
-                <text x="150" y="213" text-anchor="middle" fill="#557083" font-size="12" font-weight="700">ÁREA CLARA</text>
-                <text x="150" y="230" text-anchor="middle" fill="#557083" font-size="9">livre para produtos e preços</text>
-                <text x="64" y="88" text-anchor="middle" fill="#fff" font-size="7" font-weight="800">CORREDOR</text>
-                <text x="242" y="88" text-anchor="middle" fill="#fff" font-size="7" font-weight="800">CORREDOR</text>
-                <path d="M1 368h298v19a12 12 0 0 1-12 12H13a12 12 0 0 1-12-12z" fill="#ad2450"/>
-                <text x="150" y="389" text-anchor="middle" fill="#fff" font-size="9" font-weight="800">RODAPÉ · 8%</text>
-                <text x="10" y="18" fill="#fff" font-size="8" font-weight="800">CABEÇALHO · 24%</text>
-                <text x="10" y="107" fill="#718295" font-size="8" font-weight="700">CAMPO CENTRAL · 68%</text>
-              </svg>
-              <ul class="background-guide-rules">
-                <li><strong>Formato:</strong> 3:4, recomendado 1080 × 1440 px.</li>
-                <li><strong>Cabeçalho:</strong> reserve os primeiros 24% para a arte e mantenha o título entre os corredores.</li>
-                <li><strong>Corredores:</strong> mantenha as faixas em cor sólida nas posições aproximadas de 15%–28% e 73%–89% da largura, sem texto, personagem, sombra ou textura.</li>
-                <li><strong>Área central:</strong> use fundo claro; preserve uma região livre para produtos. O sistema amplia ou ajusta essa faixa.</li>
-                <li><strong>Rodapé:</strong> reserve os 8% finais. Evite colocar informações essenciais nas bordas.</li>
-              </ul>
-            </div>
-          </details>
 
           <form id="background-form" class="background-form" novalidate>
             <label class="background-field">
@@ -91,16 +53,15 @@
             </label>
 
             <label class="background-file-field">
-              <span>Imagem mestre</span>
+              <span>Imagem mestre · 3:4</span>
               <input id="background-file" name="master" type="file" accept="image/png,image/jpeg,image/webp" required />
               <strong id="background-file-name">Nenhum arquivo escolhido</strong>
-              <small>PNG, JPG ou WEBP · proporção 3:4 · até 20 MB</small>
+              <small>PNG, JPG ou WEBP · até 20 MB</small>
             </label>
 
             <section class="background-import-preview" id="background-import-preview" hidden aria-labelledby="preview-title">
               <div class="background-preview-heading">
                 <h3 id="preview-title">Prévia dos formatos</h3>
-                <span>gerada a partir desta imagem</span>
               </div>
               <div class="background-preview-grid">
                 <figure><canvas id="preview-stories" width="270" height="480"></canvas><figcaption>Stories · 9:16</figcaption></figure>
@@ -118,8 +79,7 @@
         <section class="background-library-panel" aria-labelledby="library-title">
           <div class="background-panel-heading library-heading">
             <div>
-              <p class="backgrounds-kicker">Temas importados</p>
-              <h2 id="library-title">Biblioteca de temas</h2>
+              <h2 id="library-title">Temas salvos</h2>
             </div>
             <span class="background-count" id="background-count">0 temas</span>
           </div>
@@ -128,6 +88,50 @@
         </section>
       </div>
     </main>
+
+    <dialog class="background-guide-modal" id="background-guide-modal" aria-labelledby="background-guide-title">
+      <div class="background-guide-modal-header">
+        <div>
+          <p class="backgrounds-kicker">Gabarito 3:4</p>
+          <h2 id="background-guide-title">Áreas seguras e margens</h2>
+        </div>
+        <button class="background-guide-close" id="background-guide-close" type="button" aria-label="Fechar gabarito">×</button>
+      </div>
+      <div class="background-guide-modal-body">
+        <svg class="background-template" viewBox="0 0 300 400" role="img" aria-labelledby="template-title template-description">
+          <title id="template-title">Gabarito da imagem mestre</title>
+          <desc id="template-description">Cabeçalho com dois corredores sólidos, área central clara e rodapé. A margem segura está tracejada em azul.</desc>
+          <defs><linearGradient id="template-head" x2="1"><stop stop-color="#8f1641"/><stop offset=".5" stop-color="#c33161"/><stop offset="1" stop-color="#8f1641"/></linearGradient></defs>
+          <rect x="1" y="1" width="298" height="398" rx="12" fill="#fffaf5" stroke="#ccd7e3" stroke-width="2"/>
+          <path d="M1 13a12 12 0 0 1 12-12h274a12 12 0 0 1 12 12v82H1z" fill="url(#template-head)"/>
+          <rect x="48" y="1" width="19.5" height="94" fill="#ef5173" fill-opacity=".62" stroke="#fa2436" stroke-width="3" stroke-dasharray="5 4"/>
+          <rect x="234" y="1" width="24" height="94" fill="#ef5173" fill-opacity=".62" stroke="#fa2436" stroke-width="3" stroke-dasharray="5 4"/>
+          <rect x="85" y="22" width="132" height="50" rx="8" fill="#fff0df" fill-opacity=".9"/>
+          <text x="151" y="43" text-anchor="middle" fill="#7d183d" font-size="12" font-weight="800">TÍTULO / LOGO</text>
+          <text x="151" y="59" text-anchor="middle" fill="#7d183d" font-size="8">entre os corredores</text>
+          <rect x="1" y="95" width="298" height="273" fill="#fffaf5"/>
+          <rect x="18" y="111" width="264" height="241" rx="8" fill="none" stroke="#4085bd" stroke-width="2" stroke-dasharray="6 5"/>
+          <text x="150" y="213" text-anchor="middle" fill="#557083" font-size="12" font-weight="700">ÁREA CENTRAL</text>
+          <text x="150" y="230" text-anchor="middle" fill="#557083" font-size="9">fundo claro e livre</text>
+          <text x="58" y="88" text-anchor="middle" fill="#fff" font-size="6" font-weight="800">LISO</text>
+          <text x="246" y="88" text-anchor="middle" fill="#fff" font-size="6" font-weight="800">LISO</text>
+          <path d="M1 368h298v19a12 12 0 0 1-12 12H13a12 12 0 0 1-12-12z" fill="#ad2450"/>
+          <text x="150" y="389" text-anchor="middle" fill="#fff" font-size="9" font-weight="800">RODAPÉ · 8%</text>
+          <text x="10" y="18" fill="#fff" font-size="8" font-weight="800">CABEÇALHO · 24%</text>
+          <text x="10" y="107" fill="#718295" font-size="8" font-weight="700">MARGEM · 6%</text>
+        </svg>
+        <div class="background-guide-cards">
+          <article><strong>Margens</strong><span>Mantenha textos e logotipos a pelo menos 6% das bordas.</span></article>
+          <article><strong>Corredores</strong><span>Faixas sólidas em 16%–22,5% e 78%–86% da largura. Sem arte, sombra ou textura.</span></article>
+          <article><strong>Cabeçalho e rodapé</strong><span>Reserve 24% no topo e 8% na base. Posicione o título entre os corredores.</span></article>
+          <article><strong>Área central</strong><span>Use fundo claro e deixe o centro livre para produtos e preços.</span></article>
+        </div>
+      </div>
+      <div class="background-guide-modal-footer">
+        <span>Azul tracejado = margem segura · vermelho = corredores sólidos</span>
+        <button class="background-primary-button" id="background-guide-done" type="button">Entendi</button>
+      </div>
+    </dialog>
     <div class="background-toast" id="background-toast" role="status" aria-live="polite" hidden></div>
     <script type="module" src="/backgrounds.js"></script>
   </body>

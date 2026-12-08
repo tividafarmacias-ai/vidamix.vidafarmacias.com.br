@@ -5,28 +5,18 @@
 .backgrounds-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 28px; }
 .backgrounds-kicker { margin: 0 0 7px; color: var(--brand-red-dark, #c52d3e); font-size: 10px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
 .backgrounds-heading h1 { margin: 0; color: var(--color-ink); font-size: clamp(30px, 4vw, 52px); letter-spacing: -.055em; line-height: 1.05; }
-.backgrounds-heading > div > p:last-child { max-width: 590px; margin: 14px 0 0; color: var(--color-muted); font-size: 14px; line-height: 1.65; }
 .backgrounds-secondary-action { color: var(--azul); font-size: 12px; font-weight: 700; text-decoration: none; white-space: nowrap; }
-.background-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; padding: 6px; border: 1px solid var(--glass-line); border-radius: 18px; background: var(--glass-surface-strong); box-shadow: var(--glass-highlight); }
-.background-tabs button { min-height: 58px; padding: 10px 16px; border: 0; border-radius: 13px; color: var(--color-muted); background: transparent; cursor: pointer; font: inherit; font-size: 14px; font-weight: 700; text-align: left; }
-.background-tabs button:hover { color: var(--color-ink); background: var(--color-blue-soft); }
-.background-tabs button[aria-selected="true"] { color: #fff; background: #205d9f; box-shadow: 0 7px 15px #205d9f28; }
-.background-tabs button span { display: block; margin-top: 3px; color: inherit; opacity: .7; font-size: 10px; font-weight: 500; }
 .backgrounds-layout { display: grid; grid-template-columns: minmax(280px, 350px) minmax(0, 1fr); gap: 18px; align-items: start; }
 .background-upload-panel, .background-library-panel { border: 1px solid var(--glass-line); border-radius: 22px; background: var(--glass-surface); box-shadow: var(--glass-shadow); }
 .background-upload-panel { position: sticky; top: 20px; padding: 22px; }
 .background-library-panel { min-height: 450px; padding: 22px; }
 .background-panel-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .background-panel-heading h2 { margin: 0; color: var(--color-ink); font-size: 20px; letter-spacing: -.035em; }
-.background-format-badge, .background-count { padding: 6px 9px; border-radius: 9px; color: var(--azul); background: var(--color-blue-soft); font-size: 10px; font-weight: 800; white-space: nowrap; }
+.background-count { padding: 6px 9px; border-radius: 9px; color: var(--color-muted); background: var(--color-page); font-size: 10px; font-weight: 800; white-space: nowrap; }
 .background-count { color: var(--color-muted); background: var(--color-page); }
-.background-panel-help { margin: 10px 0 20px; color: var(--color-muted); font-size: 12px; line-height: 1.55; }
-.background-guide { margin: 0 0 18px; overflow: hidden; border: 1px solid var(--glass-line); border-radius: 14px; background: var(--color-page); }
-.background-guide summary { padding: 12px 14px; color: var(--azul); cursor: pointer; font-size: 11px; font-weight: 800; }
-.background-guide-content { display: grid; grid-template-columns: minmax(110px, .8fr) minmax(0, 1.2fr); gap: 12px; padding: 0 12px 12px; align-items: center; }
-.background-template { display: block; width: 100%; height: auto; }
-.background-guide-rules { display: grid; gap: 8px; margin: 0; padding-left: 15px; color: var(--color-muted); font-size: 10px; line-height: 1.45; }
-.background-guide-rules strong { color: var(--color-ink); }
+.background-guide-button { display: inline-flex; min-height: 38px; align-items: center; justify-content: center; gap: 6px; padding: 0 11px; border: 1px solid var(--glass-line); border-radius: 11px; color: var(--azul); background: var(--color-page); cursor: pointer; font: inherit; font-size: 10px; font-weight: 800; white-space: nowrap; }
+.background-guide-button:hover { border-color: var(--azul); background: var(--color-blue-soft); }
+.background-guide-button span { font-size: 15px; line-height: 1; }
 .background-form { display: grid; gap: 14px; }
 .background-field, .background-file-field { display: grid; gap: 7px; color: var(--color-ink); font-size: 11px; font-weight: 700; }
 .background-field small { color: var(--color-muted); font-weight: 500; }
@@ -44,6 +34,21 @@
 .background-preview-grid canvas { display: block; width: 100%; height: auto; }
 .background-preview-grid figcaption { padding: 6px 5px; color: var(--color-muted); background: var(--glass-surface-strong); font-size: 9px; font-weight: 800; text-align: center; }
 .background-preview-grid .background-price-preview canvas { aspect-ratio: 10 / 3; }
+.background-guide-modal { width: min(760px, calc(100% - 28px)); max-width: 760px; max-height: min(88dvh, 820px); padding: 0; overflow: auto; border: 1px solid var(--glass-line); border-radius: 22px; color: var(--color-ink); background: var(--glass-surface-strong); box-shadow: 0 28px 90px #10284140; }
+.background-guide-modal::backdrop { background: #10243b88; backdrop-filter: blur(5px); }
+.background-guide-modal-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; padding: 23px 26px 15px; }
+.background-guide-modal-header .backgrounds-kicker { margin-bottom: 5px; }
+.background-guide-modal-header h2 { margin: 0; color: var(--color-ink); font-size: clamp(20px, 3vw, 28px); letter-spacing: -.04em; }
+.background-guide-close { display: grid; width: 36px; height: 36px; flex: none; place-items: center; border: 1px solid var(--glass-line); border-radius: 50%; color: var(--color-muted); background: var(--color-page); cursor: pointer; font: inherit; font-size: 25px; line-height: 1; }
+.background-guide-modal-body { display: grid; grid-template-columns: minmax(180px, 240px) minmax(0, 1fr); gap: 22px; padding: 5px 26px 22px; align-items: center; }
+.background-template { display: block; width: 100%; height: auto; filter: drop-shadow(0 8px 15px #10284115); }
+.background-guide-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.background-guide-cards article { display: grid; align-content: start; gap: 5px; min-height: 95px; padding: 13px; border: 1px solid var(--glass-line); border-radius: 13px; background: var(--color-page); }
+.background-guide-cards strong { color: var(--azul); font-size: 11px; }
+.background-guide-cards span { color: var(--color-muted); font-size: 10px; line-height: 1.5; }
+.background-guide-modal-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 26px 20px; border-top: 1px solid var(--glass-line); }
+.background-guide-modal-footer > span { color: var(--color-muted); font-size: 10px; }
+.background-guide-modal-footer .background-primary-button { min-height: 38px; padding: 0 18px; font-size: 11px; }
 .background-primary-button, .background-remove-button { min-height: 44px; border: 0; border-radius: 12px; cursor: pointer; font: inherit; font-weight: 700; }
 .background-primary-button { color: #fff; background: #205d9f; }
 .background-primary-button:hover { background: #2c70b8; }
@@ -84,8 +89,13 @@
 @media (max-width: 520px) {
   .backgrounds-main { width: min(100% - 22px, 640px); }
   .background-upload-panel, .background-library-panel { padding: 16px; border-radius: 18px; }
-  .background-guide-content { grid-template-columns: 96px minmax(0, 1fr); gap: 8px; padding-right: 9px; padding-left: 9px; }
-  .background-guide-rules { gap: 6px; font-size: 9px; }
+  .background-guide-modal-header { padding: 19px 18px 13px; }
+  .background-guide-modal-body { grid-template-columns: 1fr; gap: 16px; padding: 4px 18px 17px; }
+  .background-template { width: min(180px, 60%); margin: 0 auto; }
+  .background-guide-cards { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .background-guide-cards article { min-height: 96px; padding: 10px; }
+  .background-guide-modal-footer { align-items: flex-end; padding: 13px 18px 18px; }
+  .background-guide-modal-footer > span { max-width: 190px; line-height: 1.4; }
   .background-preview-heading { display: grid; gap: 2px; }
   .background-preview-grid { gap: 7px; }
   .background-theme-preview { height: 92px; }

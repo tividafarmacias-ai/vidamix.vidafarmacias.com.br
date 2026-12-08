@@ -12,7 +12,7 @@ const INDOOR_WIDTH = 1920;
 const INDOOR_HEIGHT = 1080;
 const HEADER_END = 0.237;
 const FOOTER_START = 0.921;
-const HEADER_CORRIDORS = [0.145, 0.28, 0.725, 0.89];
+const HEADER_CORRIDORS = [0.16, 0.225, 0.78, 0.86];
 const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
 const THEME_FILE = /^(.+)--tema-v1--([a-f0-9-]{36})\.png$/i;
 
@@ -85,6 +85,125 @@ async function stretchAcrossWidth(image, { sourceWidth, top, height, targetWidth
   return composeSegments(targetWidth, height, segments);
 }
 
+function sampleCorridorColor(rawImage, row, left, width) {
+  const { data, info: { width: imageWidth, channels } } = rawImage;
+  const totals = [0, 0, 0];
+  for (let x = left; x < left + width; x++) {
+    const offset = (row * imageWidth + x) * channels;
+    for (let channel = 0; channel < 3; channel++) totals[channel] += data[offset + channel];
+  }
+  return totals.map((total) => Math.round(total / width));
+}
+
+async function preserveOverhangAcrossWidth(image, rawImage, {
+  sourceWidth, top, height, targetWidth, cuts, stretchedPieces,
+}) {
+  const points = boundaries(sourceWidth, cuts);
+  const baseWidths = points.slice(1).map((point, index) => point - points[index]);
+  const expansion = targetWidth - sourceWidth;
+  const additions = baseWidths.map(() => 0);
+  let allocated = 0;
+  stretchedPieces.forEach((index, position) => {
+    const extra = position === stretchedPieces.length - 1
+      ? expansion - allocated : Math.floor(expansion / stretchedPieces.length);
+    additions[index] = extra;
+    allocated += extra;
+  });
+
+  const layers = [];
+  let left = 0;
+  for (let index = 0; index < baseWidths.length; index++) {
+    const width = baseWidths[index];
+    const buffer = await makeSegment(image, points[index], top, width, height);
+    layers.push({ input: buffer, left, top: 0 });
+    left += width;
+    if (additions[index] > 0) {
+      const fillData = Buffer.alloc(additions[index] * height * 3);
+      for (let row = 0; row < height; row++) {
+        const color = sampleCorridorColor(rawImage, top + row, points[index], width);
+        for (let x = 0; x < additions[index]; x++) {
+          const offset = (row * additions[index] + x) * 3;
+          fillData[offset] = color[0];
+          fillData[offset + 1] = color[1];
+          fillData[offset + 2] = color[2];
+        }
+      }
+      const fill = await sharp(fillData, {
+        raw: { width: additions[index], height, channels: 3 },
+      }).png().toBuffer();
+      layers.push({ input: fill, left, top: 0 });
+      left += additions[index];
+    }
+  }
+  return sharp({
+    create: { width: targetWidth, height, channels: 4, background: { r: 255, g: 255, b: 255, alpha: 0 } },
+  }).composite(layers).png().toBuffer();
+}
+
+function corridorRowRange(rawImage, row, startRatio, endRatio) {
+  const { data, info: { width, channels } } = rawImage;
+  const start = Math.round(width * startRatio);
+  const end = Math.round(width * endRatio);
+  const minimum = [255, 255, 255];
+  const maximum = [0, 0, 0];
+  for (let x = start; x < end; x++) {
+    const offset = (row * width + x) * channels;
+    for (let channel = 0; channel < 3; channel++) {
+      const value = data[offset + channel];
+      minimum[channel] = Math.min(minimum[channel], value);
+      maximum[channel] = Math.max(maximum[channel], value);
+    }
+  }
+  return Math.max(...maximum.map((value, channel) => value - minimum[channel]));
+}
+
+function corridorAverageColor(rawImage, row, startRatio, endRatio) {
+  const { data, info: { width, channels } } = rawImage;
+  const start = Math.round(width * startRatio);
+  const end = Math.round(width * endRatio);
+  const totals = [0, 0, 0];
+  for (let x = start; x < end; x++) {
+    const offset = (row * width + x) * channels;
+    for (let channel = 0; channel < 3; channel++) totals[channel] += data[offset + channel];
+  }
+  return totals.map((total) => Math.round(total / (end - start)));
+}
+
+function colorsAreClose(first, second, threshold = 6) {
+  return first.every((value, channel) => Math.abs(value - second[channel]) <= threshold);
+}
+
+function findSolidCenterStart(rawImage, start, end) {
+  const threshold = 18;
+  const stableRows = 4;
+  for (let row = start; row <= end - stableRows; row++) {
+    let solid = true;
+    for (let offset = 0; offset < stableRows; offset++) {
+      const currentRow = row + offset;
+      const centerColor = corridorAverageColor(rawImage, currentRow, 0.47, 0.53);
+      const leftColor = corridorAverageColor(rawImage, currentRow, 0.10, 0.14);
+      const rightColor = corridorAverageColor(rawImage, currentRow, 0.86, 0.90);
+      if (corridorRowRange(rawImage, currentRow, 0.47, 0.53) > threshold
+        || !colorsAreClose(centerColor, leftColor)
+        || !colorsAreClose(centerColor, rightColor)) {
+        solid = false;
+        break;
+      }
+    }
+    if (solid) return row;
+  }
+  return end;
+}
+
+function solidSideCorridors(rawImage, start, end) {
+  const threshold = 18;
+  for (let row = start; row < end; row++) {
+    if (corridorRowRange(rawImage, row, HEADER_CORRIDORS[0], HEADER_CORRIDORS[1]) > threshold
+      || corridorRowRange(rawImage, row, HEADER_CORRIDORS[2], HEADER_CORRIDORS[3]) > threshold) return false;
+  }
+  return true;
+}
+
 async function createStoryVariant(master) {
   const normalized = await sharp(master).rotate().resize(MASTER_WIDTH, MASTER_HEIGHT, { fit: 'fill' }).png().toBuffer();
   const headerEnd = Math.round(MASTER_HEIGHT * HEADER_END);
@@ -135,10 +254,36 @@ async function createIndoorVariant(master) {
     sourceWidth, top: 0, height: headerEnd, targetWidth: INDOOR_WIDTH,
     cuts: HEADER_CORRIDORS, stretchedPieces: [1, 3],
   });
-  const body = await stretchAcrossWidth(scaled, {
-    sourceWidth, top: headerEnd, height: footerStart - headerEnd, targetWidth: INDOOR_WIDTH,
-    cuts: [0.47, 0.53], stretchedPieces: [1],
-  });
+  const bodyHeight = footerStart - headerEnd;
+  const rawImage = await sharp(scaled).raw().toBuffer({ resolveWithObject: true });
+  const solidCenterStart = findSolidCenterStart(rawImage, headerEnd, footerStart);
+  const hasHeaderOverhang = solidCenterStart > headerEnd
+    && solidSideCorridors(rawImage, headerEnd, solidCenterStart);
+  const bodyLayers = [];
+  let bodyTop = 0;
+  if (hasHeaderOverhang) {
+    const overhangHeight = solidCenterStart - headerEnd;
+    bodyLayers.push({
+      input: await preserveOverhangAcrossWidth(scaled, rawImage, {
+        sourceWidth, top: headerEnd, height: overhangHeight, targetWidth: INDOOR_WIDTH,
+        cuts: HEADER_CORRIDORS, stretchedPieces: [1, 3],
+      }),
+      left: 0,
+      top: bodyTop,
+    });
+    bodyTop += overhangHeight;
+  }
+  if (bodyTop < bodyHeight) {
+    const sourceTop = headerEnd + bodyTop;
+    const centerBody = await stretchAcrossWidth(scaled, {
+      sourceWidth, top: sourceTop, height: bodyHeight - bodyTop, targetWidth: INDOOR_WIDTH,
+      cuts: [0.47, 0.53], stretchedPieces: [1],
+    });
+    bodyLayers.push({ input: centerBody, left: 0, top: bodyTop });
+  }
+  const body = await sharp({
+    create: { width: INDOOR_WIDTH, height: bodyHeight, channels: 4, background: { r: 255, g: 255, b: 255, alpha: 0 } },
+  }).composite(bodyLayers).png().toBuffer();
   const footerHeight = INDOOR_HEIGHT - footerStart;
   const footer = await sharp(scaled).extract({ left: 0, top: footerStart, width: sourceWidth, height: footerHeight })
     .resize(INDOOR_WIDTH, footerHeight, { fit: 'fill' }).png().toBuffer();
@@ -243,5 +388,43 @@ export function createBackgroundThemeManager({ directories, masterDirectory }) {
     return results.some(Boolean);
   }
 
-  return { add, remove };
+  async function regenerate(fileName) {
+    const basename = path.basename(String(fileName || ''));
+    const match = THEME_FILE.exec(basename);
+    if (basename !== fileName || !match) throw new Error('Tema inválido para regenerar.');
+    const candidates = await fs.readdir(masterDirectory).catch((error) => {
+      if (error.code === 'ENOENT') return [];
+      throw error;
+    });
+    const masterFilename = candidates.find((entry) => entry.startsWith(`${match[1]}--${match[2]}.`));
+    if (!masterFilename) throw new Error('A imagem mestre original deste tema não foi encontrada.');
+    const extension = path.extname(masterFilename).toLowerCase();
+    const contentType = extension === '.png' ? 'image/png' : extension === '.webp' ? 'image/webp' : 'image/jpeg';
+    const buffer = await fs.readFile(path.join(masterDirectory, masterFilename));
+    validateMaster({ filename: masterFilename, contentType, buffer });
+    let metadata;
+    try { metadata = await sharp(buffer, { limitInputPixels: 64_000_000 }).rotate().metadata(); }
+    catch { throw new Error('Não foi possível ler a imagem mestre salva.'); }
+    const { width, height } = metadata.autoOrient || metadata;
+    if (!width || !height || width < 600 || height < 800 || Math.abs(width / height - 0.75) > 0.012) {
+      throw new Error('A imagem mestre salva não segue o formato 3:4.');
+    }
+    let variants;
+    try {
+      variants = await Promise.all([
+        createStoryVariant(buffer), createFeedVariant(buffer), createIndoorVariant(buffer),
+      ]);
+    } catch { throw new Error('Não foi possível regenerar os formatos do tema.'); }
+    const wallpaperName = basename.replace(/\.png$/i, '-wallpaper.png');
+    await writeAtomically([
+      { filePath: path.join(directories.stories, basename), buffer: variants[0] },
+      { filePath: path.join(directories.stories, wallpaperName), buffer: variants[0] },
+      { filePath: path.join(directories.feed, basename), buffer: variants[1] },
+      { filePath: path.join(directories['indoor-h'], basename), buffer: variants[2] },
+      { filePath: path.join(directories['indoor-h'], wallpaperName), buffer: variants[2] },
+    ]);
+    return { arquivo: basename, regenerated: true };
+  }
+
+  return { add, remove, regenerate };
 }

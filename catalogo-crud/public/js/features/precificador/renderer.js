@@ -40,7 +40,7 @@ function campaignHeader(ctx, image, slot, maxHeight = 148) {
   const width = image.naturalWidth * scale, height = sourceHeight * scale;
   if (String(image.currentSrc || image.src || '').includes('--tema-v1--') && slot.width > width) {
     const sourceWidth = image.naturalWidth;
-    const cuts = [0, .145, .28, .725, .89, 1].map((ratio) => Math.round(sourceWidth * ratio));
+    const cuts = [0, .16, .225, .78, .86, 1].map((ratio) => Math.round(sourceWidth * ratio));
     const expansion = slot.width - width;
     const additions = [0, expansion / 2, 0, expansion / 2, 0];
     let left = slot.x;

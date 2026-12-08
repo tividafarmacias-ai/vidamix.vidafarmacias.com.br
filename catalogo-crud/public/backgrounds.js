@@ -2,9 +2,10 @@ import { authFetch } from './js/auth-session.js';
 
 const MASTER_WIDTH = 1080;
 const MASTER_HEIGHT = 1440;
+const FEED_HEIGHT = 1350;
 const HEADER_END = 0.237;
 const FOOTER_START = 0.921;
-const HEADER_CORRIDORS = [0.145, 0.28, 0.725, 0.89];
+const HEADER_CORRIDORS = [0.16, 0.225, 0.78, 0.86];
 const elements = {
   form: document.querySelector('#background-form'),
   name: document.querySelector('#background-name'),
@@ -17,6 +18,10 @@ const elements = {
   listStatus: document.querySelector('#background-list-status'),
   list: document.querySelector('#background-list'),
   toast: document.querySelector('#background-toast'),
+  guideOpen: document.querySelector('#background-guide-open'),
+  guideModal: document.querySelector('#background-guide-modal'),
+  guideClose: document.querySelector('#background-guide-close'),
+  guideDone: document.querySelector('#background-guide-done'),
 };
 
 let toastTimer;
@@ -116,6 +121,100 @@ function drawExpandedBand(context, image, { sourceWidth, sourceHeight, top, heig
   }
 }
 
+function drawPreservedOverhangBand(context, image, { sourceWidth, top, height, targetWidth, cuts, stretchedPieces }) {
+  const points = [0, ...cuts.map((ratio) => Math.round(sourceWidth * ratio)), sourceWidth];
+  const expansion = targetWidth - sourceWidth;
+  const additions = Array(points.length - 1).fill(0);
+  let allocated = 0;
+  stretchedPieces.forEach((pieceIndex, position) => {
+    const amount = position === stretchedPieces.length - 1
+      ? expansion - allocated : Math.floor(expansion / stretchedPieces.length);
+    additions[pieceIndex] = amount;
+    allocated += amount;
+  });
+  const sourceContext = image.getContext('2d', { willReadFrequently: true });
+  let destinationX = 0;
+  for (let index = 0; index < points.length - 1; index++) {
+    const sourceSegmentWidth = points[index + 1] - points[index];
+    context.drawImage(image, points[index], top, sourceSegmentWidth, height,
+      destinationX, 0, sourceSegmentWidth, height);
+    destinationX += sourceSegmentWidth;
+    if (additions[index] > 0) {
+      const sampleX = Math.round(points[index] + sourceSegmentWidth / 2);
+      for (let row = 0; row < height; row++) {
+        const sampleY = Math.min(image.height - 1, Math.round(top + row));
+        const [red, green, blue] = sourceContext.getImageData(sampleX, sampleY, 1, 1).data;
+        context.fillStyle = `rgb(${red} ${green} ${blue})`;
+        context.fillRect(destinationX, row, additions[index], 1);
+      }
+      destinationX += additions[index];
+    }
+  }
+}
+
+function corridorPixelRange(data, width, channels, row, startRatio, endRatio) {
+  const start = Math.round(width * startRatio);
+  const end = Math.round(width * endRatio);
+  const minimum = [255, 255, 255];
+  const maximum = [0, 0, 0];
+  for (let x = start; x < end; x++) {
+    const offset = (row * width + x) * channels;
+    for (let channel = 0; channel < 3; channel++) {
+      const value = data[offset + channel];
+      minimum[channel] = Math.min(minimum[channel], value);
+      maximum[channel] = Math.max(maximum[channel], value);
+    }
+  }
+  return Math.max(...maximum.map((value, channel) => value - minimum[channel]));
+}
+
+function corridorAveragePixel(data, width, channels, row, startRatio, endRatio) {
+  const start = Math.round(width * startRatio);
+  const end = Math.round(width * endRatio);
+  const totals = [0, 0, 0];
+  for (let x = start; x < end; x++) {
+    const offset = (row * width + x) * channels;
+    for (let channel = 0; channel < 3; channel++) totals[channel] += data[offset + channel];
+  }
+  return totals.map((total) => Math.round(total / (end - start)));
+}
+
+function colorsAreClose(first, second, threshold = 6) {
+  return first.every((value, channel) => Math.abs(value - second[channel]) <= threshold);
+}
+
+function findSolidCenterStart(image, start, end) {
+  const rows = end - start;
+  const { data } = image.getContext('2d', { willReadFrequently: true }).getImageData(0, start, image.width, rows);
+  const stableRows = 4;
+  for (let row = 0; row <= rows - stableRows; row++) {
+    let solid = true;
+    for (let offset = 0; offset < stableRows; offset++) {
+      const currentRow = row + offset;
+      const centerColor = corridorAveragePixel(data, image.width, 4, currentRow, 0.47, 0.53);
+      const leftColor = corridorAveragePixel(data, image.width, 4, currentRow, 0.10, 0.14);
+      const rightColor = corridorAveragePixel(data, image.width, 4, currentRow, 0.86, 0.90);
+      if (corridorPixelRange(data, image.width, 4, currentRow, 0.47, 0.53) > 18
+        || !colorsAreClose(centerColor, leftColor)
+        || !colorsAreClose(centerColor, rightColor)) {
+        solid = false;
+        break;
+      }
+    }
+    if (solid) return start + row;
+  }
+  return end;
+}
+
+function areSideCorridorsSolid(image, start, end) {
+  const { data } = image.getContext('2d', { willReadFrequently: true }).getImageData(0, start, image.width, end - start);
+  for (let row = 0; row < end - start; row++) {
+    if (corridorPixelRange(data, image.width, 4, row, HEADER_CORRIDORS[0], HEADER_CORRIDORS[1]) > 18
+      || corridorPixelRange(data, image.width, 4, row, HEADER_CORRIDORS[2], HEADER_CORRIDORS[3]) > 18) return false;
+  }
+  return true;
+}
+
 function drawIndoorPreview(master, canvas) {
   const width = 810;
   const height = canvas.height;
@@ -129,6 +228,8 @@ function drawIndoorPreview(master, canvas) {
   const targetWidth = canvas.width;
   const sourceWidth = width * scale;
   const sourceHeight = height;
+  const safeCenterStart = findSolidCenterStart(source, headerEnd, footerStart);
+  const preserveOverhang = safeCenterStart > headerEnd && areSideCorridorsSolid(source, headerEnd, safeCenterStart);
   const scaled = document.createElement('canvas');
   scaled.width = Math.round(sourceWidth);
   scaled.height = sourceHeight;
@@ -145,10 +246,26 @@ function drawIndoorPreview(master, canvas) {
   const bodyCanvas = document.createElement('canvas');
   bodyCanvas.width = targetWidth;
   bodyCanvas.height = Math.round((footerStart - headerEnd) * scale);
-  drawExpandedBand(bodyCanvas.getContext('2d'), scaled, {
-    sourceWidth: scaled.width, sourceHeight: scaled.height, top: headerCanvas.height, height: bodyCanvas.height,
-    targetWidth, cuts: [0.47, 0.53], stretchedPieces: [1],
-  });
+  const bodyContext = bodyCanvas.getContext('2d');
+  let bodyY = 0;
+  if (preserveOverhang) {
+    bodyY = Math.round(safeCenterStart * scale) - headerCanvas.height;
+    if (bodyY > 0) {
+      drawPreservedOverhangBand(bodyContext, scaled, {
+        sourceWidth: scaled.width, sourceHeight: scaled.height, top: headerCanvas.height, height: bodyY,
+        targetWidth, cuts: HEADER_CORRIDORS, stretchedPieces: [1, 3],
+      });
+    }
+  }
+  if (bodyY < bodyCanvas.height) {
+    bodyContext.save();
+    bodyContext.translate(0, bodyY);
+    drawExpandedBand(bodyContext, scaled, {
+      sourceWidth: scaled.width, sourceHeight: scaled.height, top: headerCanvas.height + bodyY,
+      height: bodyCanvas.height - bodyY, targetWidth, cuts: [0.47, 0.53], stretchedPieces: [1],
+    });
+    bodyContext.restore();
+  }
   context.drawImage(headerCanvas, 0, 0, targetWidth, headerCanvas.height);
   context.drawImage(bodyCanvas, 0, headerCanvas.height, targetWidth, bodyCanvas.height);
   context.drawImage(scaled, 0, footerStart * scale, scaled.width, canvas.height - headerCanvas.height - bodyCanvas.height,
@@ -200,16 +317,32 @@ async function renderPreviews(file) {
   elements.submit.disabled = true;
   elements.preview.hidden = true;
   try {
-    const image = await createImageBitmap(file);
-    if (requestId !== previewRequest) { image.close(); return; }
+    let image;
+    let releaseImage = () => {};
+    try {
+      if (typeof createImageBitmap === 'function') {
+        image = await createImageBitmap(file);
+        releaseImage = () => image.close?.();
+      }
+    } catch { /* Fall back to the browser image decoder below. */ }
+    if (!image) {
+      const objectUrl = URL.createObjectURL(file);
+      image = new Image();
+      image.decoding = 'async';
+      image.src = objectUrl;
+      try { await image.decode(); }
+      catch (error) { URL.revokeObjectURL(objectUrl); throw error; }
+      releaseImage = () => URL.revokeObjectURL(objectUrl);
+    }
+    if (requestId !== previewRequest) { releaseImage(); return; }
     if (image.width < 600 || image.height < 800 || Math.abs(image.width / image.height - 0.75) > 0.012) {
-      image.close();
-      setStatus(elements.formStatus, 'A imagem deve ter proporção 3:4. Use, por exemplo, 1080 × 1440 px.', true);
+      releaseImage();
+      setStatus(elements.formStatus, 'A imagem precisa ter proporção 3:4.', true);
       return;
     }
     setStatus(elements.formStatus, 'Prévia pronta. Confira os recortes antes de gerar os fundos.');
     const master = makeMasterCanvas(image);
-    image.close();
+    releaseImage();
     const stories = document.querySelector('#preview-stories');
     const feed = document.querySelector('#preview-feed');
     const indoor = document.querySelector('#preview-indoor');
@@ -220,8 +353,9 @@ async function renderPreviews(file) {
     if (requestId !== previewRequest) return;
     elements.preview.hidden = false;
     elements.submit.disabled = false;
-  } catch {
-    setStatus(elements.formStatus, 'Não foi possível abrir esta imagem. Tente usar PNG, JPG ou WEBP.', true);
+  } catch (error) {
+    console.error('Falha ao preparar as prévias do tema:', error);
+    setStatus(elements.formStatus, 'Não foi possível preparar a prévia. Confira o arquivo e tente novamente.', true);
   }
 }
 
@@ -281,7 +415,7 @@ async function loadThemes() {
     const items = Array.isArray(response.items) ? response.items : [];
     elements.count.textContent = `${items.length} ${items.length === 1 ? 'tema' : 'temas'}`;
     elements.list.replaceChildren(...items.map(renderCard));
-    setStatus(elements.listStatus, items.length ? '' : 'Ainda não há temas importados.');
+    setStatus(elements.listStatus, items.length ? '' : 'Nenhum tema salvo ainda.');
   } catch (error) {
     setStatus(elements.listStatus, error.message, true);
   } finally {
@@ -308,6 +442,13 @@ elements.file.addEventListener('change', () => {
   elements.submit.disabled = true;
   if (file) void renderPreviews(file);
   else previewRequest++;
+});
+
+elements.guideOpen.addEventListener('click', () => elements.guideModal.showModal());
+elements.guideClose.addEventListener('click', () => elements.guideModal.close());
+elements.guideDone.addEventListener('click', () => elements.guideModal.close());
+elements.guideModal.addEventListener('click', (event) => {
+  if (event.target === elements.guideModal) elements.guideModal.close();
 });
 
 elements.form.addEventListener('submit', async (event) => {
