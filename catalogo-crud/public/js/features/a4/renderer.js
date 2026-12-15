@@ -3,7 +3,34 @@ import { PAGE, CONTENT, getLayoutSlots } from './model.js';
 const INK = '#17334b';
 const MUTED = '#52616e';
 const HEADER_ZOOM = 1.06;
-const FOOTER_HEIGHT = 180;
+const THEME_HEADER_HEIGHT = 225;
+const THEME_HEADER_SOURCE_RATIO = 0.265;
+const THEME_HEADER_CORRIDORS = [0.16, 0.22, 0.78, 0.84];
+const THEME_FOOTER_HEIGHT = 24;
+const LEGACY_FOOTER_HEIGHT = 180;
+
+function isGeneratedThemeBackground(image) {
+  return String(image?.currentSrc || image?.src || '').includes('--tema-v1--');
+}
+
+function drawCompactThemeHeader(ctx, image, x, y, width, height) {
+  const sourceWidth = image.naturalWidth;
+  const sourceHeight = Math.min(image.naturalHeight, Math.round(image.naturalHeight * THEME_HEADER_SOURCE_RATIO));
+  const scale = height / sourceHeight;
+  const baseWidth = sourceWidth * scale;
+  const expansion = Math.max(0, width - baseWidth);
+  const points = [0, ...THEME_HEADER_CORRIDORS.map(ratio => Math.round(sourceWidth * ratio)), sourceWidth];
+  let destinationX = x;
+  for (let index = 0; index < points.length - 1; index++) {
+    const segmentWidth = points[index + 1] - points[index];
+    const addedWidth = index === 1 || index === 3 ? expansion / 2 : 0;
+    const outputWidth = segmentWidth * scale + addedWidth;
+    ctx.drawImage(image, points[index], 0, segmentWidth, sourceHeight,
+      destinationX, y, outputWidth, height);
+    destinationX += outputWidth;
+  }
+}
+
 function rounded(ctx, x, y, width, height, radius, fill, stroke) {
   ctx.beginPath();
   ctx.roundRect(x, y, width, height, Math.min(radius, width / 2, height / 2));
@@ -176,6 +203,7 @@ function productCard(ctx, entry, image, slot, theme, layout, warnings) {
 
 function headerHeight(image) {
   if (!image) return 225;
+  if (isGeneratedThemeBackground(image)) return THEME_HEADER_HEIGHT;
   // Leave room for campaign lettering extending slightly into the white area,
   // at the same width/zoom. Stories retain room for their stacked title/logo.
   const bandRatio = image.naturalHeight / image.naturalWidth > 1.5 ? .23 : .22;
@@ -199,17 +227,21 @@ function backgroundBands(ctx, image, theme, mode) {
   }
   // Slight centred zoom trims the lateral borders while preserving the title.
   const topHeight = headerHeight(image);
-  const topSourceWidth = sourceWidth / HEADER_ZOOM;
-  // Continue the campaign artwork behind the transparent page-title area.
-  const titleBandHeight = 38;
-  const paintedHeight = topHeight + titleBandHeight;
-  const topSourceHeight = paintedHeight * topSourceWidth / innerWidth;
-  ctx.drawImage(image, (sourceWidth - topSourceWidth) / 2, 0, topSourceWidth, topSourceHeight,
-    m, m, innerWidth, paintedHeight);
-  // Restore the entire bottom band, including decorations on both sides.
-  const bottomSourceHeight = FOOTER_HEIGHT * sourceWidth / innerWidth;
+  if (isGeneratedThemeBackground(image)) {
+    drawCompactThemeHeader(ctx, image, m, m, innerWidth, topHeight);
+  } else {
+    const topSourceWidth = sourceWidth / HEADER_ZOOM;
+    // Continue the campaign artwork behind the transparent page-title area.
+    const titleBandHeight = 38;
+    const paintedHeight = topHeight + titleBandHeight;
+    const topSourceHeight = paintedHeight * topSourceWidth / innerWidth;
+    ctx.drawImage(image, (sourceWidth - topSourceWidth) / 2, 0, topSourceWidth, topSourceHeight,
+      m, m, innerWidth, paintedHeight);
+  }
+  const footerHeight = isGeneratedThemeBackground(image) ? THEME_FOOTER_HEIGHT : LEGACY_FOOTER_HEIGHT;
+  const bottomSourceHeight = footerHeight * sourceWidth / innerWidth;
   ctx.drawImage(image, 0, sourceHeight - bottomSourceHeight, sourceWidth, bottomSourceHeight,
-    m, height - m - FOOTER_HEIGHT, innerWidth, FOOTER_HEIGHT);
+    m, height - m - footerHeight, innerWidth, footerHeight);
 }
 
 export function drawA4Page(ctx, { selection = [], productImages = [], backgroundImage = null,
