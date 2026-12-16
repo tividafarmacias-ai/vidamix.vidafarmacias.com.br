@@ -2,22 +2,22 @@
 
 ## Arquivo mestre
 
-- Gere uma única imagem vertical na proporção 3:4.
-- Resolução recomendada: 1080 × 1440 px. Mínimo aceito: 600 × 800 px.
+- Gere uma única imagem vertical na proporção 3:4 ou 4:5.
+- Resoluções recomendadas: 1080 × 1440 px (3:4) ou 1080 × 1350 px (4:5). Mínimo aceito: 600 px de largura e 800 px de altura, respeitando uma das proporções.
 - Formatos aceitos: PNG, JPG/JPEG ou WEBP; até 20 MB.
 - Use a imagem em tela cheia, sem moldura, margem externa ou composição de mockup.
 - A plataforma cria as versões dos outros formatos a partir desta imagem mestre.
 
 ## Coordenadas e áreas
 
-Considere a origem `x=0, y=0` no canto superior esquerdo da imagem 1080 × 1440 px.
+Considere a origem `x=0, y=0` no canto superior esquerdo. As áreas verticais são proporcionais e valem para as duas resoluções mestre.
 
 | Área | Coordenadas | Uso técnico |
 | --- | --- | --- |
-| Cabeçalho | `y=0–340` (341 px; 23,7%) | Arte e título do tema. |
-| Corpo | `y=341–1325` (985 px; 68,4%) | Fundo central livre para conteúdo inserido pela plataforma. |
-| Rodapé | `y=1326–1439` (114 px; 7,9%) | Faixa inferior do tema. |
-| Margem segura | 6% de cada borda (aprox. 65 px) | Manter textos e elementos essenciais dentro desta margem. |
+| Cabeçalho | `y=0–23,7%` da altura (341 px em 1440; 320 px em 1350) | Arte e título do tema. |
+| Corpo | `y=23,7–92,1%` da altura | Fundo central livre para conteúdo inserido pela plataforma. |
+| Rodapé | `y=92,1–100%` da altura (114 px em 1440; 107 px em 1350) | Faixa inferior do tema. |
+| Margem segura | 6% de cada borda (aprox. 65 px na largura de 1080) | Manter textos e elementos essenciais dentro desta margem. |
 
 ## Corredores do cabeçalho
 
@@ -43,4 +43,4 @@ Mantenha duas faixas verticais lisas, simétricas em relação ao centro da imag
 - TV horizontal: 1920 × 1080 px (16:9).
 - Precificador: cabeçalho horizontal derivado da imagem mestre.
 
-Não gere arquivos separados para cada formato. Envie somente a imagem mestre 3:4.
+Não gere arquivos separados para cada formato. Envie somente a imagem mestre 3:4 ou 4:5.

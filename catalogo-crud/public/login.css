@@ -7,13 +7,6 @@
   color: var(--color-ink);
   background: var(--glass-page-background);
 }
-.login-page .site-header { position: relative; }
-.login-header-name {
-  margin-left: auto;
-  color: var(--color-muted);
-  font-size: 12px;
-  font-weight: 600;
-}
 .login-main {
   display: grid;
   width: min(1120px, calc(100% - 64px));
@@ -167,8 +160,6 @@
   .login-field input { font-size: 16px; }
 }
 @media (max-width: 380px) {
-  .login-header-name { font-size: 10px; }
-  .login-page .site-header-inner { gap: 12px; }
   .login-main { width: calc(100% - 32px); padding: 28px 0; }
   .login-card { padding: 22px; }
   .login-intro h1 { font-size: 28px; }

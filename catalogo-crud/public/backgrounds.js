@@ -1,7 +1,8 @@
 import { authFetch } from './js/auth-session.js';
 
 const MASTER_WIDTH = 1080;
-const MASTER_HEIGHT = 1440;
+const MASTER_HEIGHT_3_4 = 1440;
+const MASTER_HEIGHT_4_5 = 1350;
 const FEED_HEIGHT = 1350;
 const HEADER_END = 0.237;
 const FOOTER_START = 0.921;
@@ -47,22 +48,30 @@ async function requestJson(url, options) {
   return data;
 }
 
-function makeMasterCanvas(image, width = MASTER_WIDTH, height = MASTER_HEIGHT) {
+function getMasterHeight(width, height) {
+  if (!width || !height || width < 600 || height < 800) return 0;
+  const ratio = width / height;
+  if (Math.abs(ratio - 0.75) <= 0.012) return MASTER_HEIGHT_3_4;
+  if (Math.abs(ratio - 0.8) <= 0.012) return MASTER_HEIGHT_4_5;
+  return 0;
+}
+
+function makeMasterCanvas(image, masterHeight, width = MASTER_WIDTH) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
-  canvas.height = height;
-  canvas.getContext('2d').drawImage(image, 0, 0, width, height);
+  canvas.height = masterHeight;
+  canvas.getContext('2d').drawImage(image, 0, 0, width, masterHeight);
   return canvas;
 }
 
-function drawStoryPreview(master, canvas) {
+function drawStoryPreview(master, canvas, masterHeight) {
   const context = canvas.getContext('2d');
   const width = canvas.width;
-  const baseHeight = Math.round(width * 4 / 3);
+  const baseHeight = Math.round(width * masterHeight / MASTER_WIDTH);
   const base = document.createElement('canvas');
   base.width = width;
   base.height = baseHeight;
-  base.getContext('2d').drawImage(master, 0, 0, MASTER_WIDTH, MASTER_HEIGHT, 0, 0, width, baseHeight);
+  base.getContext('2d').drawImage(master, 0, 0, MASTER_WIDTH, masterHeight, 0, 0, width, baseHeight);
   const headerEnd = Math.round(baseHeight * HEADER_END);
   const footerStart = Math.round(baseHeight * FOOTER_START);
   const cut = Math.round((headerEnd + footerStart) / 2);
@@ -76,15 +85,14 @@ function drawStoryPreview(master, canvas) {
     0, footerStart + extension, width, baseHeight - footerStart);
 }
 
-function drawFeedPreview(master, canvas) {
+function drawFeedPreview(master, canvas, masterHeight) {
   const context = canvas.getContext('2d');
   const width = canvas.width;
-  const baseHeight = width * 4 / 3;
-  const scaledHeight = Math.round(baseHeight);
+  const scaledHeight = Math.round(width * masterHeight / MASTER_WIDTH);
   const base = document.createElement('canvas');
   base.width = width;
   base.height = scaledHeight;
-  base.getContext('2d').drawImage(master, 0, 0, MASTER_WIDTH, MASTER_HEIGHT, 0, 0, width, scaledHeight);
+  base.getContext('2d').drawImage(master, 0, 0, MASTER_WIDTH, masterHeight, 0, 0, width, scaledHeight);
   const headerEnd = Math.round(scaledHeight * HEADER_END);
   const footerStart = Math.round(scaledHeight * FOOTER_START);
   const footerHeight = scaledHeight - footerStart;
@@ -215,13 +223,13 @@ function areSideCorridorsSolid(image, start, end) {
   return true;
 }
 
-function drawIndoorPreview(master, canvas) {
-  const width = 810;
+function drawIndoorPreview(master, canvas, masterHeight) {
+  const width = Math.round(MASTER_WIDTH * 1080 / masterHeight);
   const height = canvas.height;
   const source = document.createElement('canvas');
   source.width = width;
   source.height = 1080;
-  source.getContext('2d').drawImage(master, 0, 0, MASTER_WIDTH, MASTER_HEIGHT, 0, 0, width, 1080);
+  source.getContext('2d').drawImage(master, 0, 0, MASTER_WIDTH, masterHeight, 0, 0, width, 1080);
   const headerEnd = Math.round(1080 * HEADER_END);
   const footerStart = Math.round(1080 * FOOTER_START);
   const scale = height / 1080;
@@ -272,14 +280,14 @@ function drawIndoorPreview(master, canvas) {
     0, headerCanvas.height + bodyCanvas.height, targetWidth, canvas.height - headerCanvas.height - bodyCanvas.height);
 }
 
-function drawPriceTagPreview(feedCanvas, canvas) {
+function drawPriceTagPreview(feedCanvas, canvas, masterHeight) {
   const context = canvas.getContext('2d');
   context.clearRect(0, 0, canvas.width, canvas.height);
   context.fillStyle = '#f1f4f7';
   context.fillRect(0, 0, canvas.width, canvas.height);
   const margin = 18;
   const slotWidth = canvas.width - margin * 2;
-  const headerSourceHeight = Math.round(feedCanvas.height * (Math.round(MASTER_HEIGHT * HEADER_END) / FEED_HEIGHT));
+  const headerSourceHeight = Math.round(feedCanvas.height * (Math.round(masterHeight * HEADER_END) / FEED_HEIGHT));
   const headerScale = Math.min(slotWidth / feedCanvas.width, 74 / headerSourceHeight);
   const bannerHeight = headerSourceHeight * headerScale;
   const cuts = [0, ...HEADER_CORRIDORS.map((ratio) => Math.round(feedCanvas.width * ratio)), feedCanvas.width];
@@ -335,21 +343,22 @@ async function renderPreviews(file) {
       releaseImage = () => URL.revokeObjectURL(objectUrl);
     }
     if (requestId !== previewRequest) { releaseImage(); return; }
-    if (image.width < 600 || image.height < 800 || Math.abs(image.width / image.height - 0.75) > 0.012) {
+    const masterHeight = getMasterHeight(image.width, image.height);
+    if (!masterHeight) {
       releaseImage();
-      setStatus(elements.formStatus, 'A imagem precisa ter proporção 3:4.', true);
+      setStatus(elements.formStatus, 'A imagem precisa ter proporção 3:4 ou 4:5.', true);
       return;
     }
     setStatus(elements.formStatus, 'Prévia pronta. Confira os recortes antes de gerar os fundos.');
-    const master = makeMasterCanvas(image);
+    const master = makeMasterCanvas(image, masterHeight);
     releaseImage();
     const stories = document.querySelector('#preview-stories');
     const feed = document.querySelector('#preview-feed');
     const indoor = document.querySelector('#preview-indoor');
-    drawStoryPreview(master, stories);
-    drawFeedPreview(master, feed);
-    drawIndoorPreview(master, indoor);
-    drawPriceTagPreview(feed, document.querySelector('#preview-precificador'));
+    drawStoryPreview(master, stories, masterHeight);
+    drawFeedPreview(master, feed, masterHeight);
+    drawIndoorPreview(master, indoor, masterHeight);
+    drawPriceTagPreview(feed, document.querySelector('#preview-precificador'), masterHeight);
     if (requestId !== previewRequest) return;
     elements.preview.hidden = false;
     elements.submit.disabled = false;
@@ -454,7 +463,7 @@ elements.guideModal.addEventListener('click', (event) => {
 elements.form.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (!elements.file.files?.length || elements.submit.disabled) {
-    setStatus(elements.formStatus, 'Selecione uma imagem mestre 3:4 para continuar.', true);
+    setStatus(elements.formStatus, 'Selecione uma imagem mestre 3:4 ou 4:5 para continuar.', true);
     return;
   }
   elements.submit.disabled = true;

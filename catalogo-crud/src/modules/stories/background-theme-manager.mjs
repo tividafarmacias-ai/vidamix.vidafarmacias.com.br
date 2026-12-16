@@ -5,7 +5,8 @@ import sharp from 'sharp';
 import { isSupportedStoryBackground } from './background-service.mjs';
 
 const MASTER_WIDTH = 1080;
-const MASTER_HEIGHT = 1440;
+const MASTER_HEIGHT_3_4 = 1440;
+const MASTER_HEIGHT_4_5 = 1350;
 const STORIES_HEIGHT = 1920;
 const FEED_HEIGHT = 1350;
 const INDOOR_WIDTH = 1920;
@@ -15,6 +16,14 @@ const FOOTER_START = 0.921;
 const HEADER_CORRIDORS = [0.16, 0.22, 0.78, 0.84];
 const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
 const THEME_FILE = /^(.+)--tema-v1--([a-f0-9-]{36})\.png$/i;
+
+function getMasterHeight(width, height) {
+  if (!width || !height || width < 600 || height < 800) return 0;
+  const ratio = width / height;
+  if (Math.abs(ratio - 0.75) <= 0.012) return MASTER_HEIGHT_3_4;
+  if (Math.abs(ratio - 0.8) <= 0.012) return MASTER_HEIGHT_4_5;
+  return 0;
+}
 
 function slugify(value) {
   return String(value || '')
@@ -204,18 +213,18 @@ function solidSideCorridors(rawImage, start, end) {
   return true;
 }
 
-async function createStoryVariant(master) {
-  const normalized = await sharp(master).rotate().resize(MASTER_WIDTH, MASTER_HEIGHT, { fit: 'fill' }).png().toBuffer();
-  const headerEnd = Math.round(MASTER_HEIGHT * HEADER_END);
-  const footerStart = Math.round(MASTER_HEIGHT * FOOTER_START);
+async function createStoryVariant(master, masterHeight) {
+  const normalized = await sharp(master).rotate().resize(MASTER_WIDTH, masterHeight, { fit: 'fill' }).png().toBuffer();
+  const headerEnd = Math.round(masterHeight * HEADER_END);
+  const footerStart = Math.round(masterHeight * FOOTER_START);
   const cut = Math.round((headerEnd + footerStart) / 2);
-  const extension = STORIES_HEIGHT - MASTER_HEIGHT;
+  const extension = STORIES_HEIGHT - masterHeight;
   const parts = [
     await makeSegment(normalized, 0, 0, MASTER_WIDTH, cut),
     await sharp(normalized).extract({ left: 0, top: cut, width: MASTER_WIDTH, height: 1 })
       .resize(MASTER_WIDTH, extension + 1, { fit: 'fill' }).png().toBuffer(),
     await makeSegment(normalized, 0, cut + 1, MASTER_WIDTH, footerStart - cut - 1),
-    await makeSegment(normalized, 0, footerStart, MASTER_WIDTH, MASTER_HEIGHT - footerStart),
+    await makeSegment(normalized, 0, footerStart, MASTER_WIDTH, masterHeight - footerStart),
   ];
   const tops = [0, cut, cut + extension + 1, cut + extension + footerStart - cut];
   const layers = parts.map((input, index) => ({ input, left: 0, top: tops[index] }));
@@ -224,12 +233,12 @@ async function createStoryVariant(master) {
   }).composite(layers).png().toBuffer();
 }
 
-async function createFeedVariant(master) {
-  const normalized = await sharp(master).rotate().resize(MASTER_WIDTH, MASTER_HEIGHT, { fit: 'fill' }).png().toBuffer();
-  const headerEnd = Math.round(MASTER_HEIGHT * HEADER_END);
-  const footerStart = Math.round(MASTER_HEIGHT * FOOTER_START);
-  const footerHeight = MASTER_HEIGHT - footerStart;
-  const removedHeight = MASTER_HEIGHT - FEED_HEIGHT;
+async function createFeedVariant(master, masterHeight) {
+  const normalized = await sharp(master).rotate().resize(MASTER_WIDTH, masterHeight, { fit: 'fill' }).png().toBuffer();
+  const headerEnd = Math.round(masterHeight * HEADER_END);
+  const footerStart = Math.round(masterHeight * FOOTER_START);
+  const footerHeight = masterHeight - footerStart;
+  const removedHeight = masterHeight - FEED_HEIGHT;
   const cut = Math.round((headerEnd + footerStart) / 2);
   const header = await makeSegment(normalized, 0, 0, MASTER_WIDTH, headerEnd);
   const centerTop = await makeSegment(normalized, 0, headerEnd, MASTER_WIDTH, cut - headerEnd);
@@ -245,8 +254,8 @@ async function createFeedVariant(master) {
   ]).png().toBuffer();
 }
 
-async function createIndoorVariant(master) {
-  const sourceWidth = Math.round(INDOOR_HEIGHT * 3 / 4);
+async function createIndoorVariant(master, masterHeight) {
+  const sourceWidth = Math.round(INDOOR_HEIGHT * MASTER_WIDTH / masterHeight);
   const scaled = await sharp(master).rotate().resize(sourceWidth, INDOOR_HEIGHT, { fit: 'fill' }).png().toBuffer();
   const headerEnd = Math.round(INDOOR_HEIGHT * HEADER_END);
   const footerStart = Math.round(INDOOR_HEIGHT * FOOTER_START);
@@ -339,9 +348,8 @@ export function createBackgroundThemeManager({ directories, masterDirectory }) {
       throw new Error('Não foi possível ler a imagem mestre. Verifique se o arquivo está íntegro.');
     }
     const { width, height } = metadata.autoOrient || metadata;
-    if (!width || !height || width < 600 || height < 800 || Math.abs(width / height - 0.75) > 0.012) {
-      throw new Error('A imagem mestre deve seguir o formato 3:4 (por exemplo, 1080 × 1440 px).');
-    }
+    const masterHeight = getMasterHeight(width, height);
+    if (!masterHeight) throw new Error('A imagem mestre deve seguir o formato 3:4 ou 4:5 (por exemplo, 1080 × 1440 ou 1080 × 1350 px).');
 
     const safeName = slugify(name || path.basename(master.filename, extension));
     const id = randomUUID();
@@ -351,7 +359,9 @@ export function createBackgroundThemeManager({ directories, masterDirectory }) {
     let variants;
     try {
       variants = await Promise.all([
-        createStoryVariant(master.buffer), createFeedVariant(master.buffer), createIndoorVariant(master.buffer),
+        createStoryVariant(master.buffer, masterHeight),
+        createFeedVariant(master.buffer, masterHeight),
+        createIndoorVariant(master.buffer, masterHeight),
       ]);
     } catch (error) {
       throw new Error('Não foi possível gerar os formatos do tema. Verifique a imagem mestre.');
@@ -406,13 +416,14 @@ export function createBackgroundThemeManager({ directories, masterDirectory }) {
     try { metadata = await sharp(buffer, { limitInputPixels: 64_000_000 }).rotate().metadata(); }
     catch { throw new Error('Não foi possível ler a imagem mestre salva.'); }
     const { width, height } = metadata.autoOrient || metadata;
-    if (!width || !height || width < 600 || height < 800 || Math.abs(width / height - 0.75) > 0.012) {
-      throw new Error('A imagem mestre salva não segue o formato 3:4.');
-    }
+    const masterHeight = getMasterHeight(width, height);
+    if (!masterHeight) throw new Error('A imagem mestre salva não segue o formato 3:4 ou 4:5.');
     let variants;
     try {
       variants = await Promise.all([
-        createStoryVariant(buffer), createFeedVariant(buffer), createIndoorVariant(buffer),
+        createStoryVariant(buffer, masterHeight),
+        createFeedVariant(buffer, masterHeight),
+        createIndoorVariant(buffer, masterHeight),
       ]);
     } catch { throw new Error('Não foi possível regenerar os formatos do tema.'); }
     const wallpaperName = basename.replace(/\.png$/i, '-wallpaper.png');
