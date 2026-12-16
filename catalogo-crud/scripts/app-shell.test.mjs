@@ -143,7 +143,7 @@ test('pinch zoom, readonly controls and desktop resizing do not hide navigation'
 test('browsing navigation resolves route aliases, while editors keep their own navigation', async () => {
   const expected = new Map([
     ['/', 'home'], ['/index.html', 'home'], ['/catalogo/', 'catalogue'], ['/catalogo.html', 'catalogue'],
-    ['/revista', 'revista'], ['/revista.html', 'revista'], ['/backgrounds/', 'backgrounds'], ['/backgrounds.html', 'backgrounds'],
+    ['/campanha', 'campanha'], ['/campanha.html', 'campanha'], ['/backgrounds/', 'backgrounds'], ['/backgrounds.html', 'backgrounds'],
     ['/artes/stories', 'stories'], ['/stories.html', 'stories'], ['/artes/feed/', 'feed'], ['/feed.html', 'feed'],
     ['/artes/indoor-h', 'indoor'], ['/indoor-h.html', 'indoor'], ['/missing', null],
   ]);
@@ -173,7 +173,7 @@ test('customer navigation waits for the session, includes TV Indoor and omits ad
   const links = descendants(nav).filter(({ href }) => href);
   assert.deepEqual(links.map(({ href }) => href), ['/artes/stories', '/artes/feed', '/artes/indoor-h', '/artes/a4', '/artes/precificador']);
   const account = f.inner.children.find(({ className }) => className === 'site-account-menu');
-  assert.deepEqual(descendants(account).filter(({ href }) => href).map(({ href }) => href), ['/', '/catalogo', '/revista/ofertas', '/artes-criadas', '/solicitacoes-produtos']);
+  assert.deepEqual(descendants(account).filter(({ href }) => href).map(({ href }) => href), ['/', '/catalogo', '/campanha/ofertas', '/artes-criadas', '/solicitacoes-produtos']);
   assert.equal(descendants(account).find(({ className }) => className === 'site-account-name').textContent, '<Conta cliente>');
   assert.equal(descendants(account).find(({ className }) => className === 'site-account-role').textContent, 'Cliente');
   assert.equal(descendants(account).find(({ className }) => className === 'site-logout').children.at(-1).textContent, 'Sair');

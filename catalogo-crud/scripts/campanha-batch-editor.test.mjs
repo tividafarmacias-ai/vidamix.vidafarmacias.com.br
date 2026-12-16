@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import vm from 'node:vm';
 import { readFile } from 'node:fs/promises';
-import { loadCampaignSelection, saveCampaignSelection } from '../public/js/features/revista/selection.js';
-import { exportArtworkBatch } from '../public/js/features/revista/zip.js';
+import { loadCampaignSelection, saveCampaignSelection } from '../public/js/features/campanha/selection.js';
+import { exportArtworkBatch } from '../public/js/features/campanha/zip.js';
 
-const source = await readFile(new URL('../public/js/features/revista/batch-editor.js', import.meta.url), 'utf8');
+const source = await readFile(new URL('../public/js/features/campanha/batch-editor.js', import.meta.url), 'utf8');
 class Element {
   listeners = {}; hidden = false; disabled = false; inert = false; attributes = {}; textContent = '';
   classList = { add() {}, toggle() {} };
@@ -38,7 +38,7 @@ async function fixture(t, options = {}) {
   await sandbox.initCampaignBatchEditor({ format: options.format || 'feed', isBusy: () => false,
     request: async () => {
       requests += 1;
-      return { campaign: { id: options.stale && requests > 1 ? 6 : 5, name: 'Revista', items: ids.map(id => ({
+      return { campaign: { id: options.stale && requests > 1 ? 6 : 5, name: 'Campanha', items: ids.map(id => ({
         productId: id, name: 'Produto ' + id, available: true, imageUrl: '/image.png', priceCents: requests > 1 ? 4200 : 3705,
       })) } };
     },
@@ -63,7 +63,7 @@ for (const format of ['feed', 'stories']) test(`${format} batch refreshes prices
   assert.deepEqual(f.rendered.map(item => item.price), ['42,00', '42,00']);
   assert.equal(f.downloads.length, 1);
   assert.equal(f.downloads[0].type, 'application/zip');
-  assert.equal(f.controls['[data-batch-download]'].download, `revista-5-${format}.zip`);
+  assert.equal(f.controls['[data-batch-download]'].download, `campanha-5-${format}.zip`);
   assert.equal(f.controls['[data-batch-download]'].clicks, 1);
   assert.equal(f.controls['[data-batch-start]'].disabled, false);
   assert.ok(f.surfaces.every(surface => !surface.inert));
@@ -82,7 +82,7 @@ for (const option of ['cancel', 'failure', 'stale']) test(`${option} restores ed
   assert.ok(f.surfaces.every(surface => !surface.inert));
   assert.equal(f.controls['[data-batch-start]'].disabled, false);
   assert.equal(f.controls['[data-batch-cancel]'].hidden, true);
-  assert.match(f.controls['[data-batch-status]'].textContent, /cancelado|Imagem indisponível|revista vigente mudou/);
+  assert.match(f.controls['[data-batch-status]'].textContent, /cancelado|Imagem indisponível|campanha vigente mudou/);
   assert.equal(f.rendered.length, option === 'stale' ? 0 : 1);
 });
 

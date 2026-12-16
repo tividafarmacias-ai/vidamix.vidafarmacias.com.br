@@ -8,6 +8,7 @@ const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300
 const selected = new Set();
 const actions = [...document.querySelectorAll('[data-batch-format]')];
 let campaign = null;
+let campaigns = [];
 let visibleCount = 24;
 function node(tag, className, text) {
   const element = document.createElement(tag);
@@ -25,19 +26,20 @@ function thumbnail(url) {
   return image;
 }
 function productCard(item) {
-  const card = node('article', 'home-revista-product');
-  const picture = node('div', 'home-revista-picture');
+  const card = node('article', 'home-campanha-product');
+  const picture = node('div', 'home-campanha-picture');
   if (item.imageUrl) picture.append(thumbnail(item.imageUrl));
   else picture.append(node('span', '', 'Sem imagem'));
-  const body = node('div', 'home-revista-product-body');
-  body.append(node('span', 'home-revista-brand', item.manufacturer || 'Na revista deste mês'),
-    node('h3', '', item.name), node('p', 'home-revista-product-description', item.description || ''),
-    node('p', 'home-revista-ean', `EAN ${item.ean}`));
-  const price = node('div', 'home-revista-price');
-  price.append(node('span', '', 'Preço da revista'), node('strong', '', money(item.priceCents)));
+  const body = node('div', 'home-campanha-product-body');
+  body.append(node('span', 'home-campanha-brand', item.manufacturer || 'Na campanha deste mês'),
+    node('h3', '', item.name), node('p', 'home-campanha-product-description', item.description || ''),
+    node('p', 'home-campanha-ean', `EAN ${item.ean}`));
+  const price = node('div', 'home-campanha-price');
+  if (item.oldPriceCents) price.append(node('del', 'offer-old-price', `De ${money(item.oldPriceCents)}`));
+  price.append(node('span', '', item.oldPriceCents ? 'Por' : 'Preço'), node('strong', '', money(item.priceCents)));
   body.append(price);
   if (item.available) {
-    const actions = node('div', 'home-revista-product-actions');
+    const actions = node('div', 'home-campanha-product-actions');
     actions.setAttribute('aria-label', `Criar arte de ${item.name}`);
     for (const [format, label] of [['stories', 'Story'], ['feed', 'Feed'], ['indoor-h', 'TV Indoor']]) {
       const link = node('a', '', label);
@@ -45,9 +47,9 @@ function productCard(item) {
       link.setAttribute('aria-label', `Criar ${label} de ${item.name} por ${money(item.priceCents)}`);
       actions.append(link);
     }
-    body.append(node('span', 'home-revista-create-label', 'Criar arte'), actions);
+    body.append(node('span', 'home-campanha-create-label', 'Criar arte'), actions);
   } else {
-    body.append(node('p', 'home-revista-unavailable', 'Produto ou imagem indisponível no catálogo.'));
+    body.append(node('p', 'home-campanha-unavailable', 'Produto ou imagem indisponível no catálogo.'));
   }
   const label = node('label', 'offer-select');
   const check = node('input');
@@ -87,7 +89,7 @@ function syncSelection() {
   });
   byId('clear').disabled = !selected.size;
   byId('select-all').disabled = !filteredItems().some(item => item.available && !selected.has(item.productId));
-  try { sessionStorage.setItem('vidamix:revista:checked:' + campaign.id, JSON.stringify([...selected])); } catch { /* Selection still works in memory. */ }
+  try { sessionStorage.setItem('vidamix:campanha:checked:' + campaign.id, JSON.stringify([...selected])); } catch { /* Selection still works in memory. */ }
 }
 function renderProducts() {
   const items = filteredItems();
@@ -98,25 +100,40 @@ function renderProducts() {
 }
 async function loadCampaign() {
   byId('retry').hidden = true;
-  byId('status').textContent = 'Carregando revista vigente…';
+  byId('status').textContent = 'Carregando campanha vigente…';
   try {
-    const response = await authFetch('/api/revista/active', { cache: 'no-store', signal: AbortSignal.timeout(15000) });
+    const response = await authFetch('/api/campanhas/active', { cache: 'no-store', signal: AbortSignal.timeout(15000) });
     if (!response.ok) throw new Error();
-    ({ campaign } = await response.json());
-    if (!campaign) { byId('status').textContent = 'Nenhuma revista vigente neste mês. As ofertas aparecerão aqui quando uma campanha estiver disponível.'; return; }
-    byId('title').textContent = campaign.name;
-    byId('description').textContent = 'Vigência ' + campaign.month + ' · Selecione produtos para vídeo Indoor ou artes de Feed e Stories em lote.';
-    const available = new Set(campaign.items.filter(item => item.available).map(item => item.productId));
-    try {
-      const saved = JSON.parse(sessionStorage.getItem('vidamix:revista:checked:' + campaign.id) || '[]');
-      if (Array.isArray(saved)) saved.filter(id => available.has(id)).forEach(id => selected.add(id));
-    } catch { /* A blocked storage does not prevent browsing. */ }
-    byId('toolbar').hidden = byId('selection').hidden = false;
-    renderProducts();
+    const data = await response.json();
+    campaigns = data.campaigns || (data.campaign ? [data.campaign] : []);
+    if (!campaigns.length) { byId('status').textContent = 'Nenhuma campanha disponível no momento. Crie a sua campanha ou volte mais tarde.'; return; }
+    const picker = byId('campaign-picker');
+    picker.replaceChildren(...campaigns.map(item => {
+      const option = node('option', '', `${item.name}${item.isOwn ? ' · Minha campanha' : ''}`); option.value = String(item.id); return option;
+    }));
+    picker.hidden = campaigns.length < 2;
+    document.querySelector('.campaign-picker-label').hidden = campaigns.length < 2;
+    await selectCampaign(new URLSearchParams(location.search).get('campaignId') || campaigns[0].id);
+    picker.onchange = () => void selectCampaign(picker.value);
   } catch {
-    byId('status').textContent = 'Não foi possível carregar a revista. Tente novamente.';
+    byId('status').textContent = 'Não foi possível carregar a campanha. Tente novamente.';
     byId('retry').hidden = false;
   }
+}
+async function selectCampaign(id) {
+  campaign = campaigns.find(item => item.id === Number(id)) || campaigns[0];
+  selected.clear();
+  byId('campaign-picker').value = String(campaign.id);
+  byId('title').textContent = campaign.name;
+  byId('description').textContent = `${campaign.isOwn ? 'Sua campanha privada' : 'Campanha global'} · ${campaign.month} · Escolha produtos para criar artes de Feed, Stories ou TV Indoor.`;
+  const available = new Set(campaign.items.filter(item => item.available).map(item => item.productId));
+  try {
+    const saved = JSON.parse(sessionStorage.getItem('vidamix:campanha:checked:' + campaign.id) || '[]');
+    if (Array.isArray(saved)) saved.filter(id => available.has(id)).forEach(id => selected.add(id));
+  } catch { /* A blocked storage does not prevent browsing. */ }
+  byId('toolbar').hidden = byId('selection').hidden = false;
+  visibleCount = 24;
+  renderProducts();
 }
 byId('search').addEventListener('input', () => { visibleCount = 24; renderProducts(); });
 byId('more').addEventListener('click', () => {

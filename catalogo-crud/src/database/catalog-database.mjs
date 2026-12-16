@@ -87,6 +87,7 @@ export function initializeSchema(database) {
       month TEXT NOT NULL,
       import_hash TEXT NOT NULL UNIQUE,
       backgrounds_json TEXT NOT NULL DEFAULT '{}',
+      owner_user_id TEXT,
       created_at TEXT NOT NULL
     );
     CREATE TABLE IF NOT EXISTS revista_items (
@@ -96,12 +97,20 @@ export function initializeSchema(database) {
       ean TEXT NOT NULL,
       name TEXT NOT NULL,
       price_cents INTEGER NOT NULL CHECK(price_cents > 0),
+      old_price_cents INTEGER CHECK(old_price_cents IS NULL OR old_price_cents > 0),
       UNIQUE(campaign_id, ean)
     );
   `);
   if (!database.prepare('PRAGMA table_info(revista_campaigns)').all().some(column => column.name === 'backgrounds_json')) {
     database.exec("ALTER TABLE revista_campaigns ADD COLUMN backgrounds_json TEXT NOT NULL DEFAULT '{}'");
   }
+  if (!database.prepare('PRAGMA table_info(revista_campaigns)').all().some(column => column.name === 'owner_user_id')) {
+    database.exec('ALTER TABLE revista_campaigns ADD COLUMN owner_user_id TEXT');
+  }
+  if (!database.prepare('PRAGMA table_info(revista_items)').all().some(column => column.name === 'old_price_cents')) {
+    database.exec('ALTER TABLE revista_items ADD COLUMN old_price_cents INTEGER');
+  }
+  database.exec('CREATE INDEX IF NOT EXISTS idx_revista_campaigns_owner ON revista_campaigns(owner_user_id)');
 }
 
 async function importCatalogIfNeeded(database, config) {

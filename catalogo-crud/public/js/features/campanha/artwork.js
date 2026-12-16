@@ -13,9 +13,10 @@ export async function loadArtworkSelection(search, request) {
     return product?.id === productId ? { product } : null;
   }
   if (!validId(params.get('campaignId'))) throw new Error('Campanha inválida. Escolha uma oferta na Central.');
-  const selection = await request(`/api/revista/active/products/${productId}?campaignId=${params.get('campaignId')}`);
+  const selection = await request(`/api/campanhas/active/products/${productId}?campaignId=${params.get('campaignId')}`);
   if (selection.product?.id !== productId || !Number.isSafeInteger(selection.priceCents) || selection.priceCents <= 0) {
     throw new Error('Não foi possível carregar o preço desta oferta. Escolha uma oferta na Central.');
   }
-  return { ...selection, price: (selection.priceCents / 100).toFixed(2).replace('.', ',') };
+  return { ...selection, price: (selection.priceCents / 100).toFixed(2).replace('.', ','),
+    oldPrice: selection.oldPriceCents ? (selection.oldPriceCents / 100).toFixed(2).replace('.', ',') : '' };
 }

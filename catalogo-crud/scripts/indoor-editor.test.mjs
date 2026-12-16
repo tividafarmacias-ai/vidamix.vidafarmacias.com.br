@@ -6,8 +6,8 @@ import { getBackgroundBadgeTheme } from '../public/js/features/stories/backgroun
 import * as model from '../public/js/features/indoor/model.js';
 import * as renderer from '../public/js/features/indoor/renderer.js';
 import { bindPriceInput } from '../public/js/features/stories/price-input.js';
-import { loadArtworkSelection } from '../public/js/features/revista/artwork.js';
-import { loadCampaignSelection, saveCampaignSelection } from '../public/js/features/revista/selection.js';
+import { loadArtworkSelection } from '../public/js/features/campanha/artwork.js';
+import { loadCampaignSelection, saveCampaignSelection } from '../public/js/features/campanha/selection.js';
 import { createArtworkDraftStore, findDraftBackground } from '../public/js/features/artwork-draft.js';
 import { initEditorLibrary } from '../public/js/features/editor-library.js';
 import { memoryStorage } from './fixtures/artwork-draft.mjs';
@@ -191,9 +191,9 @@ async function openEditor(t, options = {}) {
       let body;
       if (parsed.pathname === '/api/products') {
         body = options.products ? await options.products(parsed.searchParams, signal) : productPage();
-      } else if (url === '/api/revista/active') {
+      } else if (url === '/api/campanhas/active') {
         body = { campaign: options.campaign };
-      } else if (url === '/api/revista/active/products/1?campaignId=5') {
+      } else if (url === '/api/campanhas/active/products/1?campaignId=5') {
         body = { product: products[0], priceCents: 3705, backgrounds: options.campaignBackgrounds };
       } else if (url === '/api/indoor-backgrounds') {
         body = { items: options.backgrounds ? await options.backgrounds() : backgrounds };
@@ -302,7 +302,7 @@ test('Indoor does not replace a draft while a new linked offer is still loading'
   assert.equal(createArtworkDraftStore('indoor-h', { storage: draftStorage }).load().selection[0].product.id, 1);
 });
 
-test('Indoor keeps the magazine product and price while allowing a partial preview', async t => {
+test('Indoor keeps the campaign product and price while allowing a partial preview', async t => {
   const f = await openEditor(t, { search: '?productId=1&campaignId=5' });
   assert.equal(f.get('selection-count').textContent, '1 / 5');
   assert.ok(f.get('selected').querySelectorAll('input').some(input => input.value === '37,05'));
@@ -312,8 +312,8 @@ test('Indoor keeps the magazine product and price while allowing a partial previ
   assert.equal(f.get('download').disabled, true);
 });
 
-test('Indoor preselects the magazine background and wallpaper and allows a manual replacement', async t => {
-  const campaign = { arquivo: 'revista.png', nome: 'Revista TV', url: '/revista.png', wallpaper_url: '/revista-wallpaper.png' };
+test('Indoor preselects the campaign background and wallpaper and allows a manual replacement', async t => {
+  const campaign = { arquivo: 'campanha.png', nome: 'Campanha TV', url: '/campanha.png', wallpaper_url: '/campanha-wallpaper.png' };
   const f = await openEditor(t, { search: '?productId=1&campaignId=5', campaignBackgrounds: { 'indoor-h': campaign.arquivo },
     backgrounds: async () => [...backgrounds, campaign] });
   assert.equal(f.get('backgrounds').querySelectorAll('button')[1].getAttribute('aria-pressed'), 'true');
@@ -327,7 +327,7 @@ test('Indoor preselects the magazine background and wallpaper and allows a manua
   assert.equal(f.paints.at(-1).snapshot.wallpaper, null);
 });
 
-test('Indoor keeps magazine prices and reports a removed linked background', async t => {
+test('Indoor keeps campaign prices and reports a removed linked background', async t => {
   const f = await openEditor(t, { search: '?productId=1&campaignId=5', campaignBackgrounds: { 'indoor-h': 'removed.png' } });
   for (let id = 2; id <= 5; id++) f.get('results').querySelector('[data-product-id="' + id + '"]').click();
   assert.match(f.get('export-status').textContent, /não está mais disponível/);
@@ -695,13 +695,13 @@ test('refreshing a replaced wallpaper invalidates the selected campaign and prev
   assert.equal(f.revokedUrls.length, 1);
 });
 
-for (const count of [1, 6]) test('Indoor exports all ' + count + ' selected magazine offers with prices and background', async t => {
+for (const count of [1, 6]) test('Indoor exports all ' + count + ' selected campaign offers with prices and background', async t => {
   const entries = new Map();
   const storage = { getItem: key => entries.get(key), setItem: (key, value) => entries.set(key, value) };
   const items = products.slice(0, count).map(product => ({ productId: product.id, name: product.nome, available: true, imageUrl: product.imagem_local_url, priceCents: 3705 }));
   const token = saveCampaignSelection(5, items.map(item => item.productId), storage);
   const f = await openEditor(t, { search: '?selection=' + token, storage,
-    campaign: { id: 5, name: 'Revista', items, backgrounds: { 'indoor-h': 'campaign.png' } },
+    campaign: { id: 5, name: 'Campanha', items, backgrounds: { 'indoor-h': 'campaign.png' } },
     backgrounds: async () => [{ ...backgrounds[0], arquivo: 'campaign.png' }],
   });
   assert.equal(f.get('selected').children.length, count);

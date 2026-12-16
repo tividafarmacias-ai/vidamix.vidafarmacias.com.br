@@ -25,9 +25,10 @@
     <link rel="stylesheet" href="/stories.css" />
     <link rel="stylesheet" href="/tour.css" />
     <link rel="stylesheet" href="/stories-mobile.css" />
+    <link rel="stylesheet" href="/store-footer.css" />
     <link rel="stylesheet" href="/feed.css" />
     <link rel="stylesheet" href="/app-shell.css" />
-    <link rel="stylesheet" href="/revista-batch.css" />
+    <link rel="stylesheet" href="/campanha-batch.css" />
     <link rel="stylesheet" href="/theme.css" />
     <script type="module" src="/js/app-shell.js"></script>
   </head>
@@ -45,22 +46,27 @@
 
           <div class="stories-header-actions">
             <span class="stories-format" aria-label="Feed vertical, 1080 por 1350 pixels">Feed · 1080 × 1350</span>
-            <button id="story-mobile-export-button" class="story-mobile-only story-mobile-header-button" type="button" aria-label="Salvar arte" title="Salvar arte" aria-haspopup="dialog" aria-controls="story-mobile-dialog" data-mobile-panel="export">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+            <button id="story-mobile-export-button" class="story-mobile-only story-mobile-header-button" type="button" aria-label="Compartilhar arte" title="Compartilhar arte" aria-haspopup="dialog" aria-controls="story-mobile-dialog" data-mobile-panel="export">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="m8.7 10.7 6.6-4.4m-6.6 7 6.6 4.4" /></svg>
             </button>
-            <button class="tour-launcher" type="button" data-tour-start aria-label="Abrir tour guiado" title="Tour guiado">
+            <button class="tour-launcher" type="button" data-tour-start aria-label="Tour guiado" title="Tour guiado">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m15.5 8.5-2 5-5 2 2-5z" stroke-linejoin="round" /></svg>
-              Tour guiado
             </button>
-            <div class="stories-export-actions" role="group" aria-label="Exportar arte" data-tour="stories-download" data-mobile-group="export">
-              <button class="primary-button story-png-button" id="download-story-button" type="button" disabled>
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" /><circle cx="8" cy="8" r="1.5" /><path d="m3 16 5-5 4 4 4-6 5 7" /></svg>
-                <span id="story-download-label">Baixar PNG</span>
+            <div class="stories-export-actions" role="group" aria-label="Compartilhar arte" data-tour="stories-download" data-mobile-group="export">
+              <button class="primary-button stories-share-button" id="share-story-button" type="button" aria-controls="stories-share-options" aria-expanded="false" disabled>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="m8.7 10.7 6.6-4.4m-6.6 7 6.6 4.4" /></svg>
+                <span>Compartilhar</span>
               </button>
-              <button class="primary-button" id="download-story-video-button" type="button" disabled>
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" /><path d="m10 8 6 4-6 4V8Z" /></svg>
-                <span id="story-video-download-label">Baixar MP4 · 15 s</span>
-              </button>
+              <div class="stories-share-options" id="stories-share-options" role="group" aria-label="Opções de compartilhamento" hidden>
+                <button class="stories-share-option story-png-button" id="download-story-button" type="button" disabled>
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" /><circle cx="8" cy="8" r="1.5" /><path d="m3 16 5-5 4 4 4-6 5 7" /></svg>
+                  <span id="story-download-label">Baixar PNG</span>
+                </button>
+                <button class="stories-share-option" id="download-story-video-button" type="button" disabled>
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" /><path d="m10 8 6 4-6 4V8Z" /></svg>
+                  <span id="story-video-download-label">Baixar MP4 · 15 s</span>
+                </button>
+              </div>
             </div>
           </div>
         </section>
@@ -175,6 +181,11 @@
           <p class="story-field-hint" id="story-price-hint">Digite só os números: 2990 vira 29,90. A vírgula é automática.</p>
         </section>
 
+        <section class="story-control-section" data-mobile-group="offer" aria-label="Informações da loja na arte">
+          <label class="store-footer-option" for="story-include-store-info"><input id="story-include-store-info" type="checkbox" disabled /><span><strong>Incluir dados da loja</strong><small>Endereço, horários e redes sociais no rodapé.</small></span></label>
+          <a class="store-footer-settings-link" href="/conta/loja">Configurar dados da loja</a>
+        </section>
+
         <section class="story-control-section story-auto-layout-section" aria-labelledby="story-auto-layout-heading" data-mobile-group="adjust">
           <div class="story-section-heading">
             <span class="story-section-icon" aria-hidden="true"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
@@ -200,8 +211,10 @@
           </div>
           <label class="story-free-text-input" for="story-free-text">
             <i class="fa-solid fa-quote-left" aria-hidden="true"></i>
-            <input id="story-free-text" type="text" maxlength="64" autocomplete="off" enterkeyhint="done" placeholder="Ex.: Aproveite a oferta" aria-label="Texto livre da oferta" />
+            <input id="story-free-text" type="text" maxlength="120" autocomplete="off" enterkeyhint="done" placeholder="Ex.: Aproveite a oferta" aria-label="Texto livre da oferta" />
           </label>
+          <label class="story-validity-date" for="story-validity-date">Validade da oferta<input id="story-validity-date" type="date" aria-describedby="story-validity-hint" /></label>
+          <p class="story-field-hint" id="story-validity-hint">A data adiciona à arte: “Ofertas válidas até o dia dd/mm ou enquanto durarem os estoques”.</p>
         </section>
 
         <section class="story-control-section story-anchor-section" id="story-anchor-section" data-mobile-group="adjust" hidden>
@@ -432,7 +445,7 @@
           <section id="story-mobile-panel-background" aria-label="Fundos" hidden></section>
           <section id="story-mobile-panel-products" aria-label="Produtos" hidden></section>
           <section id="story-mobile-panel-offer" aria-label="Preço e texto" hidden></section>
-          <section id="story-mobile-panel-export" aria-label="Exportar arte" hidden>
+          <section id="story-mobile-panel-export" aria-label="Compartilhar arte" hidden>
             <div class="story-mobile-export-intro"><strong>Sua arte, pronta para compartilhar</strong><p>Baixe a imagem em PNG ou o vídeo animado de 15 segundos em MP4. Feed vertical 1080 × 1350.</p></div>
           </section>
         </div>

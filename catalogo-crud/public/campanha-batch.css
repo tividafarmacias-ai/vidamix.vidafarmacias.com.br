@@ -1,0 +1,18 @@
+.campanha-batch-panel { flex: none; padding: 18px max(18px, 3vw); color: var(--color-ink); background: var(--glass-surface-strong); border-bottom: 1px solid var(--glass-selected-line); }
+.campanha-batch-panel strong { color: var(--azul); }
+.campanha-batch-panel p { margin: 8px 0; font-size: .8rem; line-height: 1.5; }
+.campanha-batch-help { color: var(--color-muted); }
+.campanha-batch-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.campanha-batch-actions button, .campanha-batch-actions a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 14px; border-radius: 9px; font: inherit; font-size: .8rem; font-weight: 600; }
+.campanha-batch-actions button { border: 0; color: #fff; background: var(--azul); cursor: pointer; }
+.campanha-batch-actions button:disabled { opacity: .5; cursor: not-allowed; }
+.campanha-batch-actions a { color: var(--azul); }
+.campanha-batch-panel [hidden] { display: none !important; }
+.campanha-batch-panel .is-error { color: var(--vermelho); }
+.campanha-batch-panel progress { display: block; width: 100%; height: 8px; margin-top: 12px; }
+@media (max-width: 900px) {
+  .campanha-batch-panel { padding: 10px 14px; max-height: 35dvh; overflow: auto; }
+  .campanha-batch-panel .campanha-batch-help { display: none; }
+  .campanha-batch-actions { gap: 4px; }
+  .campanha-batch-actions button, .campanha-batch-actions a { padding: 6px 10px; font-size: .74rem; }
+}

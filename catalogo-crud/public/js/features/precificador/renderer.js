@@ -1,6 +1,7 @@
 import { getPriceTagPage, PRODUCT_LIMIT, getPriceTagSlots, getUnitOffer, getPriceTagOfferError } from './model.js';
 import { contain, textBlock } from '../a4/renderer.js';
 import { getDiscountLabel } from '../discount.js';
+import { drawStoreFooter, hasStoreInfo } from '../store-footer.js';
 
 const INK = '#17232d';
 const headerCrops = new WeakMap();
@@ -123,7 +124,8 @@ function price(ctx, entry, area, color) {
 }
 
 function label(ctx, entry, productImage, slot, options, warnings) {
-  const { backgroundImage, backgroundMode, theme, title, footer, includeImages, orientation } = options;
+  const { backgroundImage, backgroundMode, theme, title, footer, validityText, includeImages, orientation, storeInfo } = options;
+  const includeStoreInfo = hasStoreInfo(storeInfo);
   const landscape = orientation !== 'portrait';
   const { x, y, width, height } = slot;
   ctx.save(); ctx.beginPath(); ctx.rect(x, y, width, height); ctx.clip();
@@ -136,8 +138,9 @@ function label(ctx, entry, productImage, slot, options, warnings) {
   if (title) textBlock(ctx, title, { x: x + 22, y: headingY, width: width - 44, height: 29 },
     { size: backgroundImage ? 18 : 23, min: 12, weight: 700, color: INK, lines: 1, align: 'center' });
   const contentY = headingY + (title ? backgroundImage ? 30 : 39 : 8);
-  const bodyHeight = y + height - 52 - contentY;
-  const priceY = landscape ? contentY + Math.max(0, (bodyHeight - 119) / 2) : y + height - 173;
+  const bodyHeight = y + height - (includeStoreInfo ? 160 : validityText ? 78 : 52) - contentY;
+  const priceY = landscape ? contentY + Math.max(0, (bodyHeight - 119) / 2)
+    : y + height - (includeStoreInfo ? 280 : validityText ? 190 : 173);
   const imageWidth = includeImages && productImage ? landscape ? 85 : 126 : 0;
   const name = entry.label?.trim() || [entry.product.nome, entry.product.subtitulo].filter(Boolean).join(' · ');
   const nameArea = { x: x + 24 + (imageWidth ? imageWidth + 14 : 0), y: contentY,
@@ -150,14 +153,23 @@ function label(ctx, entry, productImage, slot, options, warnings) {
   const color = backgroundImage && theme.text === '#ffffff' ? theme.fill : INK;
   price(ctx, entry, { x: landscape ? x + width * .54 : x + 24, y: priceY,
     width: landscape ? width * .46 - 24 : width - 48 }, color);
-  if (footer && textBlock(ctx, footer, { x: x + 24, y: y + height - 48, width: width - 48, height: 34 },
-    { size: 13, min: 12, weight: 400, color: '#52616e', align: 'center', lines: 2 })) warnings.push(entry.product.id);
+  const footerArea = includeStoreInfo
+    ? { x: x + 24, y: y + height - 132, width: width - 48, height: 22 }
+    : validityText
+      ? { x: x + 24, y: y + height - 76, width: width - 48, height: 27 }
+      : { x: x + 24, y: y + height - 48, width: width - 48, height: 34 };
+  if (footer && textBlock(ctx, footer, footerArea,
+    { size: includeStoreInfo ? 10 : 13, min: 9, weight: 400, color: '#52616e', align: 'center', lines: includeStoreInfo ? 1 : 2 })) warnings.push(entry.product.id);
+  if (validityText) textBlock(ctx, validityText, { x: x + 16, y: y + height - (includeStoreInfo ? 104 : 31), width: width - 32, height: 22 },
+    { size: 11, min: 9, weight: 500, color: '#52616e', align: 'center', lines: 1 });
+  if (includeStoreInfo) drawStoreFooter(ctx, storeInfo,
+    { x: x + 24, y: y + height - 78, width: width - 48, height: 68 });
   ctx.restore();
 }
 
 export function drawPriceTagPage(ctx, { selection = [], productImages = [], backgroundImage = null,
   theme = { fill: INK, text: '#ffffff' }, title = 'OFERTA', footer = '', backgroundMode = 'bands',
-  includeImages = false, placeholders = false, orientation = 'landscape' } = {}) {
+  includeImages = false, placeholders = false, orientation = 'landscape', validityText = '', storeInfo = null } = {}) {
   for (const entry of selection) {
     const error = getPriceTagOfferError(entry);
     if (error) throw new RangeError(error);
@@ -171,7 +183,7 @@ export function drawPriceTagPage(ctx, { selection = [], productImages = [], back
       textBlock(ctx, `Precificador ${slot.index + 1}`, { x: slot.x + 20, y: slot.y + slot.height / 2 - 18,
         width: slot.width - 40, height: 40 }, { size: 25, color: '#87939c', align: 'center', lines: 1 });
     } else label(ctx, selection[slot.index], productImages[slot.index], slot,
-      { backgroundImage, backgroundMode, theme, title, footer, includeImages, orientation }, warnings);
+      { backgroundImage, backgroundMode, theme, title, footer, validityText, includeImages, orientation, storeInfo }, warnings);
     ctx.save(); ctx.setLineDash([5, 5]); ctx.strokeStyle = '#929ba2'; ctx.lineWidth = 1;
     ctx.strokeRect(slot.x, slot.y, slot.width, slot.height); ctx.restore();
   }

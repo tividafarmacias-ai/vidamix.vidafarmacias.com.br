@@ -1,5 +1,6 @@
 import { INDOOR_DURATION_TIERS, DEFAULT_INDOOR_DURATION } from './model.js';
 import { getDiscountLabel } from '../discount.js';
+import { createOfferValidityText } from '../offer-validity.js';
 
 export const INDOOR_WIDTH = 1920;
 export const INDOOR_HEIGHT = 1080;
@@ -314,6 +315,25 @@ function drawProduct(context, entry, badgeTheme) {
   drawDetails(context, entry, badgeTheme);
 }
 
+function drawValidity(context, value) {
+  const text = createOfferValidityText(value);
+  if (!text) return;
+  const x = SAFE_LEFT;
+  const y = 1037;
+  const width = SLIDE_WIDTH;
+  const height = 32;
+  context.save();
+  context.fillStyle = 'rgba(255, 255, 255, 0.94)';
+  roundedRectangle(context, x, y, width, height, 9);
+  context.fill();
+  context.font = `600 21px ${FONT_FAMILY}`;
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.fillStyle = '#142c54';
+  context.fillText(text, x + width / 2, y + height / 2, width - 28);
+  context.restore();
+}
+
 /**
  * Paints directly into the supplied 1920×1080 canvas; no intermediate canvases or DOM.
  * products: one or more { product: { nome, subtitulo, fabricante }, image, originalPrice, price, duration } entries;
@@ -321,7 +341,7 @@ function drawProduct(context, entry, badgeTheme) {
  * background and image must be loaded CanvasImageSources. Missing images are skipped.
  * Returns the carousel state used, so preview controls can follow the same timeline.
  */
-export function drawIndoorFrame(context, { background, wallpaper, products, badgeTheme = { fill: '#2768dc', text: '#ffffff' } }, seconds) {
+export function drawIndoorFrame(context, { background, wallpaper, products, validityDate = '', badgeTheme = { fill: '#2768dc', text: '#ffffff' } }, seconds) {
   if (!Array.isArray(products) || !products.length || products.some((entry) => !entry)) {
     throw new RangeError('O vídeo Indoor precisa de ao menos um produto válido.');
   }
@@ -368,6 +388,7 @@ export function drawIndoorFrame(context, { background, wallpaper, products, badg
       context.globalAlpha = progress;
       drawBackground(context, wallpaper, 1 + 0.025 * (1 - progress));
     }
+    drawValidity(context, validityDate);
   } finally {
     context.restore();
   }

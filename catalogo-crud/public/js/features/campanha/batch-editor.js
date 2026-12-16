@@ -5,11 +5,11 @@ import { saveCreatedArtwork } from '../created-artworks.js';
 export async function initCampaignBatchEditor({ format, request, prepare, render, setBusy, isBusy }) {
   if (!new URLSearchParams(window.location.search).has('selection')) return false;
   const panel = document.createElement('section');
-  panel.className = 'revista-batch-panel';
-  panel.setAttribute('aria-label', 'Exportação em lote da revista');
-  panel.innerHTML = '<div><strong>Artes da revista em lote</strong><p class="revista-batch-help">Uma arte por produto, com preço da revista e ajuste automático. Confira o fundo no editor antes de gerar o ZIP.</p></div><div class="revista-batch-actions"><a href="/revista/ofertas">← Voltar à seleção</a><button type="button" data-batch-start disabled>Baixar lote em ZIP</button><button type="button" data-batch-cancel hidden>Cancelar</button><a data-batch-download hidden>Baixar ZIP novamente</a></div><p data-batch-status role="status" aria-live="polite">Carregando seleção…</p><progress data-batch-progress max="100" value="0" hidden aria-label="Progresso do lote"></progress>';
+  panel.className = 'campanha-batch-panel';
+  panel.setAttribute('aria-label', 'Exportação em lote da campanha');
+  panel.innerHTML = '<div><strong>Artes da campanha em lote</strong><p class="campanha-batch-help">Uma arte por produto, com preço da campanha e ajuste automático. Confira o fundo no editor antes de gerar o ZIP.</p></div><div class="campanha-batch-actions"><a href="/campanha/ofertas">← Voltar à seleção</a><button type="button" data-batch-start disabled>Baixar lote em ZIP</button><button type="button" data-batch-cancel hidden>Cancelar</button><a data-batch-download hidden>Baixar ZIP novamente</a></div><p data-batch-status role="status" aria-live="polite">Carregando seleção…</p><progress data-batch-progress max="100" value="0" hidden aria-label="Progresso do lote"></progress>';
   document.querySelector('main').before(panel);
-  document.body.classList.add('has-revista-batch');
+  document.body.classList.add('has-campanha-batch');
   const start = panel.querySelector('[data-batch-start]');
   const cancel = panel.querySelector('[data-batch-cancel]');
   const progress = panel.querySelector('progress');
@@ -44,7 +44,7 @@ export async function initCampaignBatchEditor({ format, request, prepare, render
     setBusy(true);
     cancel.focus();
     try {
-      say('Conferindo os preços e a disponibilidade da revista…');
+      say('Conferindo os preços e a disponibilidade da campanha…');
       batch = await loadCampaignSelection(window.location.search, url => request(url, { signal }));
       signal.throwIfAborted();
       const recent = [];
@@ -61,7 +61,7 @@ export async function initCampaignBatchEditor({ format, request, prepare, render
       signal.throwIfAborted();
       downloadUrl = URL.createObjectURL(blob);
       link.href = downloadUrl;
-      link.download = `revista-${batch.campaign.id}-${format}.zip`;
+      link.download = `campanha-${batch.campaign.id}-${format}.zip`;
       link.hidden = false;
       link.click();
       cancel.hidden = true;

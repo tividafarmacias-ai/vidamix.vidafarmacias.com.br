@@ -119,8 +119,11 @@ pasta `data` de desenvolvimento.
 
 > A pasta `data` será criada no primeiro início no servidor. Nas atualizações,
 > preserve `data/catalogo.sqlite`, pois ela contém o catálogo e as sessões.
-> O MySQL de usuários é consultado somente para leitura; não há migração nem
-> alteração da tabela `cliente` durante a instalação.
+> O arquivo `database/migrations/2026-12-16-store-profile.sql` adiciona à tabela
+> `cliente` os campos de endereço, horários e redes sociais. Execute-o uma vez
+> antes de liberar o cadastro de dados da loja. O usuário MySQL da aplicação
+> precisa de permissões `SELECT` e `UPDATE` nessa tabela; senhas e credenciais
+> continuam sem alteração.
 
 ## Configuração no Plesk
 
@@ -139,7 +142,7 @@ NODE_ENV=production
 DB_HOST=mysql.exemplo.interno
 DB_PORT=3306
 DB_NAME=base_de_usuarios
-DB_USER=usuario_de_leitura
+DB_USER=usuario_da_aplicacao
 DB_PASSWORD=preencher_com_a_senha_do_banco
 DB_SSL=false
 APP_ORIGIN=https://studio.exemplo.com
@@ -230,7 +233,7 @@ Confira estes resultados pelo domínio público, passando pelo proxy real:
 | `/` | `302` para `/login?next=...` | `302` para `/catalogo` | `200` |
 | `/catalogo` e `/catalogo.html` | `302` para `/login?next=...` | `200`, somente leitura | `200` |
 | `/artes/stories`, `/artes/feed`, `/artes/indoor-h` | `302` para `/login?next=...` | `200` | `200` |
-| `/revista` e `/revista.html` | `302` para `/login?next=...` | `403` | `200` |
+| `/campanha` e `/campanha.html` | `302` para `/login?next=...` | `200` | `200` |
 | `/backgrounds` e `/backgrounds.html` | `302` para `/login?next=...` | `403` | `200` |
 | `/api/health` e `/api/products` | `401` | `200` | `200` |
 
@@ -241,9 +244,12 @@ sessão, revise o Document Root e as regras de arquivos estáticos antes de
 concluir a publicação.
 
 Com uma conta `cliente`, confira a ausência das ações de cadastro, edição e
-exclusão no catálogo e a recusa `403` de chamadas diretas de escrita na API.
-Com `admin`, confira essas ações e a gestão de revistas e backgrounds.
-Valide também Stories, Feed, exportação de TV Indoor e `/api/indoor-backgrounds`.
+exclusão no catálogo, a criação de uma campanha pessoal pelo catálogo e a
+recusa `403` das rotas de importação por planilha. Confirme que outra conta
+cliente não enxerga essa campanha. Com `admin`, confira as ações administrativas,
+a importação de campanhas globais e a gestão de backgrounds.
+Valide também Stories, Feed, exportação de TV Indoor, A4, Precificador, o
+cadastro em `/conta/loja` e `/api/indoor-backgrounds`.
 
 As sessões ficam no SQLite durante oito horas, são revogadas por **Sair** e
 revalidadas contra o MySQL em cada requisição autenticada. Alteração de senha,

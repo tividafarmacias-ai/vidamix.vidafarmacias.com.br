@@ -1,9 +1,11 @@
 import mysql from 'mysql2/promise';
 
 const userColumns = 'id, nome, email, senha, ativo, deleted, role';
+const storeColumns = 'endereco, horarios_funcionamento, instagram, facebook, whatsapp';
 const emailQuery = `SELECT ${userColumns} FROM cliente WHERE LOWER(TRIM(email)) = ? LIMIT 2`;
 const idQuery = `SELECT ${userColumns} FROM cliente WHERE id = ? LIMIT 1`;
 const connectionQuery = `SELECT ${userColumns} FROM cliente LIMIT 0`;
+const storeByIdQuery = `SELECT ${storeColumns} FROM cliente WHERE id = ? LIMIT 1`;
 
 function databaseUnavailable() {
   // Driver errors can contain credentials, hostnames, SQL and user data.
@@ -72,6 +74,36 @@ export function createMysqlUserRepository(config, { createPool = mysql.createPoo
       if (!/^[1-9]\d{0,19}$/.test(normalized)) return null;
       const rows = await select(idQuery, [normalized]);
       return rows.length === 1 ? userFromRow(rows[0]) : null;
+    },
+
+    async getStoreProfile(id) {
+      if (typeof id !== 'string' && typeof id !== 'number') return null;
+      const normalized = String(id);
+      if (!/^[1-9]\d{0,19}$/.test(normalized)) return null;
+      const rows = await select(storeByIdQuery, [normalized]);
+      if (rows.length !== 1) return null;
+      return {
+        address: String(rows[0].endereco ?? '').trim(),
+        openingHours: String(rows[0].horarios_funcionamento ?? '').trim(),
+        instagram: String(rows[0].instagram ?? '').trim(),
+        facebook: String(rows[0].facebook ?? '').trim(),
+        whatsapp: String(rows[0].whatsapp ?? '').trim(),
+      };
+    },
+
+    async updateStoreProfile(id, profile) {
+      if (typeof id !== 'string' && typeof id !== 'number') return null;
+      const normalized = String(id);
+      if (!/^[1-9]\d{0,19}$/.test(normalized)) return null;
+      if (closing) throw databaseUnavailable();
+      try {
+        await pool.execute(`UPDATE cliente SET endereco = ?, horarios_funcionamento = ?, instagram = ?, facebook = ?, whatsapp = ? WHERE id = ?`, [
+          profile.address, profile.openingHours, profile.instagram, profile.facebook, profile.whatsapp, normalized,
+        ]);
+      } catch {
+        throw databaseUnavailable();
+      }
+      return this.getStoreProfile(normalized);
     },
 
     async checkConnection() {

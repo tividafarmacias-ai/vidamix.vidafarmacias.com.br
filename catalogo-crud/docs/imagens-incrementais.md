@@ -78,7 +78,7 @@ mesmo com imagens faltantes; as contagens ficam no relatório.
 Não execute uma reimportação destrutiva. Compare por `id`, pois há EANs
 duplicados. Antes da sincronização, faça backup consistente do SQLite,
 revise IDs exclusivos e mudanças de ID para o mesmo EAN, e preserve as
-tabelas de revistas e autenticação. O novo manifesto permitirá associar
+tabelas de campanhas e autenticação. O novo manifesto permitirá associar
 as imagens reaproveitadas e baixadas sem outra rodada de downloads.
 
 ## Sincronizar o manifesto principal com o catálogo atual

@@ -1,6 +1,6 @@
 const PANELS = Object.freeze({
   background: 'Escolha o fundo', products: 'Produtos',
-  offer: 'Preço e texto da oferta', export: 'Salve sua arte',
+  offer: 'Preço e texto da oferta', export: 'Compartilhe sua arte',
 });
 
 function isTextEntry(element) {

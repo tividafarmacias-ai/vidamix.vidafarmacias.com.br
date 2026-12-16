@@ -3,8 +3,8 @@ import test from 'node:test';
 import vm from 'node:vm';
 import { readFile } from 'node:fs/promises';
 
-const source = await readFile(new URL('../public/js/features/revista/editor.js', import.meta.url), 'utf8');
-const markup = await readFile(new URL('../public/revista.html', import.meta.url), 'utf8');
+const source = await readFile(new URL('../public/js/features/campanha/editor.js', import.meta.url), 'utf8');
+const markup = await readFile(new URL('../public/campanha.html', import.meta.url), 'utf8');
 class Element {
   children = []; listeners = {}; hidden = false; disabled = false; value = ''; textContent = ''; files = [];
   classList = { toggle() {} };
@@ -17,7 +17,7 @@ class Element {
 }
 const settle = () => new Promise(resolve => setImmediate(resolve));
 function fixture(report, options = {}) {
-  const elements = new Map([...markup.matchAll(/id="(revista-[^"]+)"/g)].map(([, id]) => [id, new Element()]));
+  const elements = new Map([...markup.matchAll(/id="(campanha-[^"]+)"/g)].map(([, id]) => [id, new Element()]));
   const calls = [];
   let campaign = options.campaign || null;
   const document = {
@@ -30,20 +30,20 @@ function fixture(report, options = {}) {
       let data;
       if (url.endsWith('/validate')) data = report;
       else if (options?.method === 'POST') {
-        campaign = { id: 1, name: 'Revista 10/2026', month: '10/2026', items: report.items,
+        campaign = { id: 1, name: 'Campanha 10/2026', month: '10/2026', items: report.items,
           backgrounds: JSON.parse(options.body.get('backgrounds') || '{}') };
         data = { campaign, skippedCount: report.total - report.items.length };
       } else if (options?.method === 'PUT') {
         campaign = { ...campaign, backgrounds: JSON.parse(options.body).backgrounds };
         data = campaign;
-      } else if (url === '/api/revista/campaigns') data = { items: campaign ? [{ ...campaign, productCount: campaign.items.length }] : [] };
-      else if (url.startsWith('/api/revista/campaigns/')) data = campaign;
+      } else if (url === '/api/campanhas') data = { items: campaign ? [{ ...campaign, productCount: campaign.items.length }] : [] };
+      else if (url.startsWith('/api/campanhas/')) data = campaign;
       else data = { items: [{ arquivo: 'campanha.png', nome: 'Campanha', thumbnail_url: '/campanha-thumb.png' }] };
       return { ok: true, json: async () => data };
     },
   });
   vm.runInContext(source.replace(/^import .+;\r?\n/gm, ''), sandbox);
-  const get = id => elements.get(`revista-${id}`);
+  const get = id => elements.get(`campanha-${id}`);
   get('file').files = [new File(['test'], 'campanha.xlsx')];
   return { get, calls };
 }
@@ -58,7 +58,7 @@ test('review lists missing EANs but enables saving only the matched products', a
   assert.equal(f.get('create').disabled, false);
   assert.match(f.get('create').textContent, /1 produto válido/);
   await f.get('create').emit('click');
-  assert.ok(f.calls.some(call => call.url === '/api/revista/campaigns' && call.options?.method === 'POST'));
+  assert.ok(f.calls.some(call => call.url === '/api/campanhas' && call.options?.method === 'POST'));
   assert.equal(f.get('detail-items').children.length, 1);
   assert.match(f.get('status').textContent, /1 linha foi ignorada/);
   assert.equal(f.get('create').disabled, true);
@@ -71,7 +71,7 @@ test('no matches cannot save; changing the upload discards the previous review',
   assert.equal(f.get('create').disabled, true);
   assert.match(f.get('create-hint').textContent, /Nenhum produto válido/);
   await f.get('create').emit('click');
-  assert.ok(!f.calls.some(call => call.url === '/api/revista/campaigns' && call.options?.method === 'POST'));
+  assert.ok(!f.calls.some(call => call.url === '/api/campanhas' && call.options?.method === 'POST'));
   await f.get('file').emit('change');
   assert.equal(f.get('report').hidden, true);
   assert.equal(f.get('create').disabled, true);
@@ -93,7 +93,7 @@ test('row errors remain visible while the valid subset can be saved', async () =
   assert.match(f.get('status').textContent, /2 linhas foram ignoradas/);
 });
 
-test('magazine background selectors preview and save assignments on creation and on existing campaigns', async () => {
+test('campaign background selectors preview and save assignments on creation and on existing campaigns', async () => {
   const f = fixture({ valid: true, total: 1, items: [product], missing: [], errors: [], month: '10/2026' });
   await settle();
   const storyPicker = f.get('import-backgrounds').children[0];
@@ -114,7 +114,7 @@ test('magazine background selectors preview and save assignments on creation and
   feedDetail.value = 'campanha.png';
   await f.get('background-form').emit('submit');
   const update = f.calls.find(call => call.options?.method === 'PUT');
-  assert.equal(update.url, '/api/revista/campaigns/1/backgrounds');
+  assert.equal(update.url, '/api/campanhas/1/backgrounds');
   assert.deepEqual(JSON.parse(update.options.body), { backgrounds: { feed: 'campanha.png' } });
   assert.match(f.get('detail-status').textContent, /Backgrounds salvos/);
   await f.get('campaigns').children[0].children.at(-1).children[0].emit('click');
@@ -122,8 +122,8 @@ test('magazine background selectors preview and save assignments on creation and
   assert.equal(feedDetail.value, 'campanha.png');
 });
 
-test('opening an older magazine keeps an unavailable background visible until it is replaced or removed', async () => {
-  const f = fixture(null, { campaign: { id: 7, name: 'Revista antiga', month: '10/2026', items: [product], backgrounds: { stories: 'removido.png' } } });
+test('opening an older campaign keeps an unavailable background visible until it is replaced or removed', async () => {
+  const f = fixture(null, { campaign: { id: 7, name: 'Campanha antiga', month: '10/2026', items: [product], backgrounds: { stories: 'removido.png' } } });
   await settle();
   await f.get('campaigns').children[0].children.at(-1).children[0].emit('click');
   const picker = f.get('detail-backgrounds').children[0];

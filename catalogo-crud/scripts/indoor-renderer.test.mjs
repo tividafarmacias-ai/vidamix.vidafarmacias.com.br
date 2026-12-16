@@ -338,7 +338,7 @@ test('mixed tiers keep scene boundaries and the wallpaper return aligned to the 
   }
 });
 
-test('renderer paints every offer in magazine sequences of one and seven products', () => {
+test('renderer paints every offer in campaign sequences of one and seven products', () => {
   for (const count of [1, 7]) {
     const original = snapshot();
     const products = Array.from({ length: count }, (_, index) => ({ ...original.products[index % 5], product: { nome: 'Oferta ' + (index + 1) } }));

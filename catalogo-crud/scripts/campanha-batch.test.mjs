@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import JSZip from 'jszip';
-import { saveCampaignSelection, loadCampaignSelection } from '../public/js/features/revista/selection.js';
-import { exportArtworkBatch } from '../public/js/features/revista/zip.js';
+import { saveCampaignSelection, loadCampaignSelection } from '../public/js/features/campanha/selection.js';
+import { exportArtworkBatch } from '../public/js/features/campanha/zip.js';
 import { canContinue } from '../public/js/features/indoor/model.js';
 import { getCarouselState, getIndoorDuration } from '../public/js/features/indoor/renderer.js';
 import { resolvePageRoute } from '../src/routes/page-routes.mjs';
 import { canAccessPage } from '../src/http/access.mjs';
 
 const item = id => ({ productId: id, name: `Proteção ${id}`, priceCents: 3705, ean: `789000000000${id}`, available: true, imageUrl: `/image-${id}.png` });
-const campaign = { id: 5, name: 'Revista atual', backgrounds: { feed: 'ofertas.png' }, items: [item(1), item(2)] };
+const campaign = { id: 5, name: 'Campanha atual', backgrounds: { feed: 'ofertas.png' }, items: [item(1), item(2)] };
 function storageFixture() {
   const entries = new Map();
   return { getItem: key => entries.get(key) || null, setItem: (key, value) => entries.set(key, value), entries };
@@ -20,7 +20,7 @@ test('selection passes only IDs and reloads authoritative prices in the original
   const token = saveCampaignSelection(5, [2, 1, 2], storage);
   assert.deepEqual(JSON.parse([...storage.entries.values()][0]), { campaignId: 5, productIds: [2, 1] });
   const result = await loadCampaignSelection(`?selection=${token}&price=0.01`, async url => {
-    assert.equal(url, '/api/revista/active');
+    assert.equal(url, '/api/campanhas/active');
     return { campaign };
   }, storage);
   assert.deepEqual(result.items.map(entry => [entry.product.id, entry.price]), [[2, '37,05'], [1, '37,05']]);
@@ -32,7 +32,7 @@ test('selection rejects missing storage, stale campaigns and unavailable or miss
   const token = saveCampaignSelection(5, [1, 2], storage);
   const load = current => loadCampaignSelection(`?selection=${token}`, async () => ({ campaign: current }), storage);
   for (const current of [null, { ...campaign, id: 6 }, { ...campaign, items: [item(1)] },
-    { ...campaign, items: [item(1), { ...item(2), available: false }] }]) await assert.rejects(load(current), /revista|disponível/);
+    { ...campaign, items: [item(1), { ...item(2), available: false }] }]) await assert.rejects(load(current), /campanha|disponível/);
   await assert.rejects(loadCampaignSelection('?selection=missing', async () => ({ campaign }), storage), /seleção não está disponível/);
   assert.throws(() => saveCampaignSelection(5, [1], { setItem() { throw new Error(); } }), /armazenamento/);
 });
@@ -62,7 +62,7 @@ test('cancelled and failed batches never produce a partial archive', async () =>
   await assert.rejects(exportArtworkBatch({ items, format: 'feed', render: async () => { throw new Error('Imagem indisponível'); } }), /Imagem indisponível/);
 });
 
-test('Indoor magazine selections support one and more than five offers with matching timeline durations', () => {
+test('Indoor campaign selections support one and more than five offers with matching timeline durations', () => {
   for (const count of [1, 3, 7]) {
     const selected = Array.from({ length: count }, (_, i) => ({ product: { id: i + 1, imagem_local_url: '/image.png' }, duration: 10 }));
     assert.equal(canContinue(selected), false);
@@ -73,9 +73,9 @@ test('Indoor magazine selections support one and more than five offers with matc
   assert.equal(canContinue([], { flexible: true }), false);
 });
 
-test('dedicated magazine page and its HTML alias are accessible to both authenticated roles', () => {
-  for (const path of ['/revista/ofertas', '/revista/ofertas/', '/revista-ofertas.html']) {
-    assert.equal(resolvePageRoute(path), 'revista-ofertas.html');
+test('dedicated campaign page and its HTML alias are accessible to both authenticated roles', () => {
+  for (const path of ['/campanha/ofertas', '/campanha/ofertas/', '/campanha-ofertas.html']) {
+    assert.equal(resolvePageRoute(path), 'campanha-ofertas.html');
     assert.equal(canAccessPage('cliente', resolvePageRoute(path)), true);
     assert.equal(canAccessPage('admin', resolvePageRoute(path)), true);
     assert.equal(canAccessPage(null, resolvePageRoute(path)), false);

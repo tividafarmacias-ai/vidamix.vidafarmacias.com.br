@@ -47,6 +47,9 @@ h2 { margin: 0; color: var(--brand-blue-dark); font-size: .94rem; letter-spacing
 .indoor-selection { grid-area: selection; }
 .indoor-panel-heading { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 #indoor-selection-count { padding: 5px 8px; color: var(--azul); font-size: .72rem; white-space: nowrap; border-radius: 7px; background: var(--color-blue-soft); }
+.indoor-validity-date { display: grid; gap: 6px; margin-top: 12px; color: var(--color-ink); font-size: .68rem; font-weight: 600; }
+.indoor-validity-date input { width: 100%; min-height: 42px; padding: 7px 9px; color: var(--color-ink); border: 1px solid var(--glass-line); border-radius: 8px; background: var(--color-surface); }
+.indoor-validity-date input:focus-visible { outline: 3px solid var(--glass-selected-line); outline-offset: 2px; }
 .indoor-selected { display: grid; gap: 10px; padding: 0; margin: 16px 0 0; list-style: none; }
 .indoor-selected li { display: grid; grid-template-columns: 18px 36px minmax(0, 1fr); gap: 6px; padding: 10px; align-items: start; border: 1px solid var(--glass-line); border-radius: 12px; background: var(--color-surface); }
 .indoor-slot { color: var(--color-muted); font-size: .74rem; font-weight: 600; }
@@ -103,6 +106,7 @@ h2 { margin: 0; color: var(--brand-blue-dark); font-size: .94rem; letter-spacing
   .indoor-selected { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 900px) {
+  .indoor-validity-date input { font-size: 16px; }
   .indoor-main { padding: 0 max(14px, env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px)); }
   .indoor-heading { min-height: 96px; gap: 12px; }
   .indoor-heading h1 { max-width: 350px; font-size: 1.12rem; line-height: 1.4; }

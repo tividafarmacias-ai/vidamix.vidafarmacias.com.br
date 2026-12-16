@@ -60,7 +60,7 @@ export function normalizePriceTagDraft(value) {
     price: text(entry.price, 16), originalPrice: text(entry.originalPrice, 16), label: text(entry.label, 120),
     ...normalizePriceTagOffer(entry) }];
   }).slice(0, PRODUCT_LIMIT);
-  return { selection, title: text(value.title, 65), footer: text(value.footer, 160),
+  return { selection, title: text(value.title, 65), footer: text(value.footer, 160), validityDate: text(value.validityDate, 10),
     orientation: value.orientation === 'portrait' ? 'portrait' : 'landscape',
     includeImages: value.includeImages === true, backgroundMode: value.backgroundMode === 'soft' ? 'soft' : 'bands',
     background: value.background?.arquivo ? { arquivo: text(value.background.arquivo, 240),

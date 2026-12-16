@@ -1,4 +1,4 @@
-export const TOUR_VERSION = 3;
+export const TOUR_VERSION = 4;
 
 export const tours = {
   home: {
@@ -101,8 +101,8 @@ export const tours = {
         id: 'download',
         target: '[data-tour="stories-download"]',
         eyebrow: 'Pronta para compartilhar',
-        title: 'Baixe sua arte em PNG ou MP4',
-        description: 'Quando o fundo, os produtos e os preços estiverem prontos, baixe a imagem PNG ou um vídeo MP4 de 15 segundos com animações de entrada e saída, em 1080 × 1920. Você pode rever este guia a qualquer momento em Tour guiado.',
+        title: 'Compartilhe sua arte',
+        description: 'Quando o fundo, os produtos e os preços estiverem prontos, clique em Compartilhar e escolha entre baixar a imagem PNG ou o vídeo MP4 de 15 segundos. Você pode rever este guia a qualquer momento pelo ícone de Tour guiado.',
         placement: 'bottom',
       },
     ],
@@ -142,7 +142,7 @@ function mobileArtworkTour(format) {
       { id: 'offer', target: '#story-mobile-offer-button', title: 'Defina o preço', description: 'Abra a oferta, informe o preço e, se quiser, uma chamada curta. Toque em Salvar oferta para voltar à arte.', placement: 'left' },
       { id: 'preview', target: '[data-tour="stories-preview"]', title: 'Arraste para ajustar', description: 'Toque no produto, na oferta ou no texto e arraste para mover. Arraste os cantos do elemento selecionado para redimensionar. A grade ajuda a alinhar a composição.', placement: 'bottom' },
       { id: 'organize', target: '#story-mobile-auto-layout', title: 'Organize com um toque', description: 'À esquerda, Ajuste automático distribui os elementos na arte. Vincular elementos permite arrastar os produtos e suas ofertas juntos.', placement: 'right' },
-      { id: 'download', target: '#story-mobile-export-button', title: 'Salve sua arte', description: 'Quando fundo, produtos e preços estiverem prontos, abra as opções de exportação para baixar PNG ou MP4 de 15 segundos.', placement: 'bottom' },
+      { id: 'download', target: '#story-mobile-export-button', title: 'Compartilhe sua arte', description: 'Quando fundo, produtos e preços estiverem prontos, abra as opções de compartilhamento para baixar PNG ou MP4 de 15 segundos.', placement: 'bottom' },
     ],
   };
 }

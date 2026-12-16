@@ -6,12 +6,12 @@ const destinations = [
   { screen: 'catalogue', href: '/catalogo', label: 'Catálogo', icon: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>' },
   { screen: 'stories', href: '/artes/stories', label: 'Stories', icon: '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 5h4m-5 7h6m-3-3v6m-1 4h2"/>' },
   { screen: 'feed', href: '/artes/feed', label: 'Feed', icon: '<rect x="3" y="2" width="18" height="20" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 4 4 4-6 5 7"/>' },
-  { screen: 'revista', href: '/revista/ofertas', label: 'Revista', icon: '<path d="M12 5v16M3 3h5a4 4 0 0 1 4 2 4 4 0 0 1 4-2h5v16h-5a4 4 0 0 0-4 2 4 4 0 0 0-4-2H3z"/>' },
+  { screen: 'campanha', href: '/campanha/ofertas', label: 'Campanha', icon: '<path d="M12 5v16M3 3h5a4 4 0 0 1 4 2 4 4 0 0 1 4-2h5v16h-5a4 4 0 0 0-4 2 4 4 0 0 0-4-2H3z"/>' },
 ];
 
 const headerDestinations = [
   destinations.find(({ screen }) => screen === 'home'),
-  ...destinations.filter(({ screen }) => screen === 'catalogue' || screen === 'revista'),
+  ...destinations.filter(({ screen }) => screen === 'catalogue' || screen === 'campanha'),
   { screen: 'backgrounds', href: '/backgrounds', label: 'Fundos', icon: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="2"/><path d="m3 17 5-5 4 4 4-6 5 7"/>' },
   ...destinations.filter(({ screen }) => screen === 'stories' || screen === 'feed'),
   indoorDestination,
@@ -19,15 +19,14 @@ const headerDestinations = [
   { screen: 'precificador', href: '/artes/precificador', label: 'Precificador', icon: '<rect x="3" y="3" width="18" height="18" rx="1"/><path d="M12 3v18M3 9h18M3 15h18"/>' },
   { screen: 'artworks', href: '/artes-criadas', label: 'Artes criadas', icon: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m3 16 5-5 4 4 4-6 5 7M7 7h2"/>' },
   { screen: 'requests', href: '/solicitacoes-produtos', label: 'Solicitações', icon: '<path d="M9 4H5v17h14V4h-4M9 3h6v4H9zM8 12h8m-8 4h5"/>' },
+  { screen: 'store', href: '/conta/loja', label: 'Dados da loja', icon: '<path d="M3 10h18l-2-6H5zM5 10v10h14V10M9 20v-6h6v6M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/>' },
 ];
 
-const creationScreens = ['stories', 'feed', 'indoor'];
-const temporarilyHiddenFormats = new Set(['a4', 'precificador']);
+const creationScreens = ['stories', 'feed', 'indoor', 'a4', 'precificador'];
 
 export function getHeaderDestinations(role) {
-  const visibleDestinations = headerDestinations.filter(({ screen }) => !temporarilyHiddenFormats.has(screen));
-  if (role === 'admin') return visibleDestinations;
-  if (role === 'cliente') return visibleDestinations.filter(({ screen }) => ['home', 'catalogue', 'revista', 'stories', 'feed', 'indoor', 'artworks', 'requests'].includes(screen));
+  if (role === 'admin') return headerDestinations;
+  if (role === 'cliente') return headerDestinations.filter(({ screen }) => ['home', 'catalogue', 'campanha', 'stories', 'feed', 'indoor', 'a4', 'precificador', 'artworks', 'requests', 'store'].includes(screen));
   return [];
 }
 
@@ -38,14 +37,15 @@ export function getAppScreen(pathname) {
     '/artes-criadas': 'artworks', '/artes-criadas.html': 'artworks',
     '/catalogo': 'catalogue', '/catalogo.html': 'catalogue',
     '/solicitacoes-produtos': 'requests', '/solicitacoes-produtos.html': 'requests',
-    '/revista/ofertas': 'revista', '/revista-ofertas.html': 'revista',
-    '/revista': 'revista', '/revista.html': 'revista',
+    '/campanha/ofertas': 'campanha', '/campanha-ofertas.html': 'campanha',
+    '/campanha': 'campanha', '/campanha.html': 'campanha',
     '/backgrounds': 'backgrounds', '/backgrounds.html': 'backgrounds',
     '/artes/stories': 'stories', '/stories.html': 'stories',
     '/artes/feed': 'feed', '/feed.html': 'feed',
     '/artes/indoor-h': 'indoor', '/indoor-h.html': 'indoor',
     '/artes/a4': 'a4', '/a4.html': 'a4',
     '/artes/precificador': 'precificador', '/precificador.html': 'precificador',
+    '/conta/loja': 'store', '/conta-loja.html': 'store',
   })[path] || null;
 }
 
@@ -305,7 +305,7 @@ export function initAppShell(win = window, doc = document, options = {}) {
       return;
     }
     // Browsing screens share destinations. Editors keep their own step navigation.
-    if (session && ['home', 'catalogue', 'revista'].includes(screen)) {
+    if (session && ['home', 'catalogue', 'campanha'].includes(screen)) {
       const nav = doc.createElement('nav');
       nav.className = 'app-tabbar';
       nav.setAttribute('aria-label', 'Formatos de criação');

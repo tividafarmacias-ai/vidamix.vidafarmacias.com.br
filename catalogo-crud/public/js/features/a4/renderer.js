@@ -1,4 +1,5 @@
 import { PAGE, CONTENT, getLayoutSlots } from './model.js';
+import { drawStoreFooter, hasStoreInfo } from '../store-footer.js';
 
 const INK = '#17334b';
 const MUTED = '#52616e';
@@ -245,17 +246,25 @@ function backgroundBands(ctx, image, theme, mode) {
 }
 
 export function drawA4Page(ctx, { selection = [], productImages = [], backgroundImage = null,
-  theme = { fill: '#084f98', text: '#ffffff' }, layout = 'vitrine', title = '', footer = '', backgroundMode = 'bands', placeholders = false }) {
+  theme = { fill: '#084f98', text: '#ffffff' }, layout = 'vitrine', title = '', footer = '', backgroundMode = 'bands', placeholders = false, storeInfo = null }) {
   ctx.save();
   ctx.setTransform(ctx.canvas.width / PAGE.width, 0, 0, ctx.canvas.height / PAGE.height, 0, 0);
   ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, PAGE.width, PAGE.height);
   backgroundBands(ctx, backgroundImage, theme, backgroundMode);
   const headerShift = headerHeight(backgroundImage) - 225;
-  const footerArea = backgroundImage
+  const baseFooterArea = backgroundImage
     ? { x: 245, y: 1377, width: PAGE.width - 490, height: 67 }
-    : { x: CONTENT.x + 12, y: 1380, width: CONTENT.width - 24, height: 55 };
-  // Reserve space only for footer text; otherwise let products fill the lower page.
-  const productsBottom = footer ? footerArea.y - 16 : PAGE.height - PAGE.margin - 25;
+    : { x: CONTENT.x + 12, y: 1374, width: CONTENT.width - 24, height: 75 };
+  const includeStoreInfo = hasStoreInfo(storeInfo);
+  const footerArea = includeStoreInfo
+    ? { x: CONTENT.x + 12, y: 1320, width: CONTENT.width - 24, height: 140 }
+    : baseFooterArea;
+  const customFooterArea = includeStoreInfo && footer ? { ...footerArea, height: 30 } : footerArea;
+  const storeFooterArea = includeStoreInfo
+    ? { ...footerArea, y: footerArea.y + (footer ? 35 : 0), height: footerArea.height - (footer ? 35 : 0) }
+    : null;
+  // Reserve space for the store strip as well as any custom footer text.
+  const productsBottom = footer || includeStoreInfo ? footerArea.y - 16 : PAGE.height - PAGE.margin - 25;
   const productsTop = CONTENT.y + headerShift - 30;
   const productArea = { ...CONTENT, y: productsTop, height: productsBottom - productsTop };
   textBlock(ctx, title, { x: CONTENT.x, y: 262 + headerShift, width: CONTENT.width - 140, height: 34 }, { size: 27, weight: 700, lines: 1 });
@@ -269,10 +278,11 @@ export function drawA4Page(ctx, { selection = [], productImages = [], background
       textBlock(ctx, `Produto ${slot.index + 1}`, { x: slot.x + 10, y: slot.y + slot.height / 2 - 12, width: slot.width - 20, height: 30 }, { size: 20, color: MUTED, align: 'center', lines: 1 });
     } else productCard(ctx, selection[slot.index], productImages[slot.index], slot, theme, layout, warnings);
   }
-  if (footer) {
-    if (backgroundImage) rounded(ctx, footerArea.x - 8, footerArea.y - 6, footerArea.width + 16, footerArea.height + 12, 6, '#ffffff');
-    textBlock(ctx, footer, footerArea,
-      { size: 16, min: 13, weight: 400, lines: backgroundImage ? 3 : 2, color: MUTED, align: 'center' });
+  if (footer || includeStoreInfo) {
+    if (backgroundImage && footer) rounded(ctx, footerArea.x - 8, footerArea.y - 6, footerArea.width + 16, footerArea.height + 12, 6, '#ffffff');
+    if (footer) textBlock(ctx, footer, customFooterArea,
+      { size: includeStoreInfo ? 12 : 16, min: 10, weight: 400, lines: includeStoreInfo ? 1 : 3, color: MUTED, align: 'center' });
+    if (includeStoreInfo) drawStoreFooter(ctx, storeInfo, storeFooterArea);
   }
   ctx.restore();
   return { warnings };

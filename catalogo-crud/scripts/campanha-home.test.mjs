@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import vm from 'node:vm';
 import { readFile } from 'node:fs/promises';
-import { campaignArtworkUrl, loadArtworkSelection } from '../public/js/features/revista/artwork.js';
+import { campaignArtworkUrl, loadArtworkSelection } from '../public/js/features/campanha/artwork.js';
 
 const markup = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
-const source = await readFile(new URL('../public/js/features/revista/home.js', import.meta.url), 'utf8');
+const source = await readFile(new URL('../public/js/features/campanha/home.js', import.meta.url), 'utf8');
 class Element {
   children = []; listeners = {}; hidden = false; value = ''; textContent = ''; attributes = {};
   classList = { add() {} };
@@ -35,8 +35,8 @@ test('home keeps the campaign call to action and moves product browsing to its o
   await settle();
   assert.equal(f.get('campaign-action').hidden, false);
   assert.equal(f.get('campaign-month').textContent, 'outubro');
-  assert.match(markup, /id="home-campaign-action" href="\/revista\/ofertas"/);
-  assert.doesNotMatch(markup, /id="home-revista-(?:products|search|more)"/);
+  assert.match(markup, /id="home-campaign-action" href="\/campanha\/ofertas"/);
+  assert.doesNotMatch(markup, /id="home-campanha-(?:products|search|more)"/);
 });
 
 test('home preserves general hero without a current campaign and offers retry on network failure', async () => {
@@ -45,15 +45,15 @@ test('home preserves general hero without a current campaign and offers retry on
   await settle();
   assert.equal(empty.get('campaign-cover').hidden, true);
   assert.equal(empty.get('campaign-action').hidden, true);
-  assert.match(empty.get('revista-status').textContent, /Nenhuma revista vigente/);
-  assert.equal(failed.get('revista-retry').hidden, false);
+  assert.match(empty.get('campanha-status').textContent, /Nenhuma campanha vigente/);
+  assert.equal(failed.get('campanha-retry').hidden, false);
 });
 
 test('artwork selection loads authoritative campaign price and preserves ordinary catalogue links', async () => {
   const calls = [];
   const request = async url => { calls.push(url); return { product: { id: 1 }, priceCents: 3705 }; };
   assert.equal((await loadArtworkSelection('?productId=1&campaignId=5&price=0.01', request)).price, '37,05');
-  assert.equal(calls[0], '/api/revista/active/products/1?campaignId=5');
+  assert.equal(calls[0], '/api/campanhas/active/products/1?campaignId=5');
   assert.deepEqual(await loadArtworkSelection('?productId=1', async () => ({ id: 1 })), { product: { id: 1 } });
   assert.equal(await loadArtworkSelection('?productId=NaN', request), null);
   await assert.rejects(loadArtworkSelection('?productId=1&campaignId=5', async () => { throw new Error('Oferta vencida'); }), /vencida/);
@@ -76,7 +76,7 @@ test('shared Story and Feed controller preselects the product and fills its pric
   assert.equal(priceInput.value, '37,05');
 });
 
-test('Story and Feed select their saved magazine background, preserving wallpapers and handling removed backgrounds', async () => {
+test('Story and Feed select their saved campaign background, preserving wallpapers and handling removed backgrounds', async () => {
   const editor = await readFile(new URL('../public/js/features/stories/editor.js', import.meta.url), 'utf8');
   const start = editor.indexOf('async function preselectProductFromLocation(');
   const source = editor.slice(start, editor.indexOf('\nfunction renderProducts(', start));

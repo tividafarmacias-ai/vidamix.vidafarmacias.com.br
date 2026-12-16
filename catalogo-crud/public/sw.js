@@ -22,7 +22,7 @@ const PAGE_PATHS = new Set([
   '/artes/a4', '/a4.html',
   '/artes/precificador', '/precificador.html',
   '/artes-criadas', '/artes-criadas.html',
-  '/', '/login', '/login.html', '/catalogo', '/revista', '/revista.html', '/backgrounds', '/backgrounds.html', '/artes/stories', '/artes/feed', '/artes/indoor-h',
+  '/', '/login', '/login.html', '/catalogo', '/campanha', '/campanha.html', '/campanha/ofertas', '/campanha-ofertas.html', '/backgrounds', '/backgrounds.html', '/artes/stories', '/artes/feed', '/artes/indoor-h',
   '/index.html', '/catalogo.html', '/stories.html', '/feed.html', '/indoor-h.html',
   OFFLINE_URL,
 ]);

@@ -1,7 +1,7 @@
 import { readJsonBody, readMultipartFormData, sendError, sendJson, sendNoContent, sendRevalidatedJson } from '../http/response.mjs';
 import { createRouter } from '../http/router.mjs';
 import { defaultSecurityHeaders } from '../http/response.mjs';
-import { createRevistaTemplate, readRevistaWorkbook, normalizeRevistaBackgrounds } from '../modules/revista/revista-service.mjs';
+import { createCampanhaTemplate, readCampanhaWorkbook, normalizeCampanhaBackgrounds } from '../modules/campanha/campanha-service.mjs';
 import { badRequest } from '../http/errors.mjs';
 import { registerArtworkRoutes } from './artwork-routes.mjs';
 import { registerProductRequestRoutes } from './product-request-routes.mjs';
@@ -21,13 +21,22 @@ function getRequestedProductId(productService, value) {
   return productService.productId(value);
 }
 
-export function createApiRouter({ productService, productRequestService, storyBackgroundService, feedBackgroundService, indoorBackgroundService, backgroundManagers = {}, revistaService, artworkService }) {
+export function createApiRouter({ productService, productRequestService, storyBackgroundService, feedBackgroundService, indoorBackgroundService, backgroundManagers = {}, campanhaService, artworkService, storeProfileService }) {
   const router = createRouter();
   registerArtworkRoutes(router, artworkService);
   registerProductRequestRoutes(router, productRequestService);
+  router.get('/api/account/store', async ({ session, response }) => {
+    const store = await storeProfileService.get(session.user.id);
+    sendJson(response, 200, { store });
+  });
+  router.put('/api/account/store', async ({ request, session, response }) => {
+    const store = await storeProfileService.update(session.user.id, await readJsonBody(request, { maxBytes: 16384 }));
+    if (!store) return sendError(response, 404, 'Conta nÃ£o encontrada.');
+    sendJson(response, 200, { store });
+  });
   const backgroundServices = { stories: storyBackgroundService, feed: feedBackgroundService, 'indoor-h': indoorBackgroundService };
-  async function validateRevistaBackgrounds(value) {
-    const backgrounds = normalizeRevistaBackgrounds(value);
+  async function validateCampanhaBackgrounds(value) {
+    const backgrounds = normalizeCampanhaBackgrounds(value);
     await Promise.all(Object.entries(backgrounds).map(async ([format, file]) => {
       const options = await backgroundServices[format].listStoryBackgrounds();
       if (!options.some(option => option.arquivo === file)) {
@@ -37,58 +46,67 @@ export function createApiRouter({ productService, productRequestService, storyBa
     return backgrounds;
   }
 
-  router.get('/api/revista/template', async ({ response }) => {
-    const buffer = await createRevistaTemplate();
+  router.get('/api/campanhas/template', async ({ response }) => {
+    const buffer = await createCampanhaTemplate();
     response.writeHead(200, { ...defaultSecurityHeaders,
       'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      'Content-Disposition': 'attachment; filename="modelo-revista.xlsx"',
+      'Content-Disposition': 'attachment; filename="modelo-campanha.xlsx"',
       'Content-Length': buffer.length, 'Cache-Control': 'no-store' });
     response.end(buffer);
   });
-  router.get('/api/revista/campaigns', ({ response }) => sendJson(response, 200, { items: revistaService.list() }));
-  router.get('/api/revista/active', ({ response }) => sendJson(response, 200, { campaign: revistaService.active() }));
-  router.get('/api/revista/active/products/:id', ({ params, url, response }) => {
-    const campaign = revistaService.active();
-    const item = campaign?.id === Number(url.searchParams.get('campaignId'))
+  router.get('/api/campanhas', ({ response, session }) => sendJson(response, 200, { items: campanhaService.list(session.user) }));
+  router.get('/api/campanhas/active', ({ response, session }) => {
+    const campaigns = campanhaService.activeCampaigns(session.user);
+    sendJson(response, 200, { campaign: campaigns[0] || null, campaigns });
+  });
+  router.get('/api/campanhas/active/products/:id', ({ params, url, response, session }) => {
+    const campaign = campanhaService.activeCampaigns(session.user).find(item => item.id === Number(url.searchParams.get('campaignId')));
+    const item = campaign
       ? campaign.items.find(item => item.productId === Number(params.id) && item.available) : null;
     const product = item ? productService.getProduct(item.productId) : null;
-    if (!product) return sendError(response, 404, 'Esta oferta não está mais disponível na revista vigente. Volte à Central para escolher uma oferta atual.');
-    sendJson(response, 200, { product, priceCents: item.priceCents, campaignName: campaign.name, backgrounds: campaign.backgrounds });
+    if (!product) return sendError(response, 404, 'Esta oferta não está mais disponível. Volte à Central para escolher uma oferta atual.');
+    sendJson(response, 200, { product, priceCents: item.priceCents, oldPriceCents: item.oldPriceCents, campaignName: campaign.name, backgrounds: campaign.backgrounds });
   });
-  router.get('/api/revista/campaigns/:id', ({ params, response }) => {
-    const campaign = /^\d+$/.test(params.id) ? revistaService.get(Number(params.id)) : null;
+  router.get('/api/campanhas/:id', ({ params, response, session }) => {
+    const campaign = /^\d+$/.test(params.id) ? campanhaService.get(Number(params.id), session.user) : null;
     if (!campaign) return sendError(response, 404, 'Campanha não encontrada.');
     sendJson(response, 200, campaign);
   });
-  router.delete('/api/revista/campaigns/:id', ({ params, response }) => {
+  router.delete('/api/campanhas/:id', ({ params, response, session }) => {
     const id = /^\d+$/.test(params.id) ? Number(params.id) : 0;
-    if (!id || !revistaService.remove(id)) return sendError(response, 404, 'Campanha não encontrada.');
+    if (!id || !campanhaService.remove(id, session.user)) return sendError(response, 404, 'Campanha não encontrada.');
     sendJson(response, 200, { id, removed: true });
   });
-  router.put('/api/revista/campaigns/:id/backgrounds', async ({ params, request, response }) => {
+  router.put('/api/campanhas/:id/backgrounds', async ({ params, request, response }) => {
     const id = /^\d+$/.test(params.id) ? Number(params.id) : 0;
-    if (!id || !revistaService.get(id)) return sendError(response, 404, 'Campanha não encontrada.');
+    if (!id || !campanhaService.get(id)) return sendError(response, 404, 'Campanha não encontrada.');
     const body = await readJsonBody(request);
-    if (!body || !Object.hasOwn(body, 'backgrounds')) throw badRequest('Informe os backgrounds da revista.');
-    const backgrounds = await validateRevistaBackgrounds(body.backgrounds);
-    const campaign = revistaService.updateBackgrounds(id, backgrounds);
+    if (!body || !Object.hasOwn(body, 'backgrounds')) throw badRequest('Informe os backgrounds da campanha.');
+    const backgrounds = await validateCampanhaBackgrounds(body.backgrounds);
+    const campaign = campanhaService.updateBackgrounds(id, backgrounds);
     if (!campaign) return sendError(response, 404, 'Campanha não encontrada.');
     sendJson(response, 200, campaign);
   });
-  for (const action of ['validate', 'campaigns']) {
-    router.post(`/api/revista/${action}`, async ({ request, response }) => {
-      const { files, fields } = await readMultipartFormData(request, { maxBytes: 2_100_000, tooLargeMessage: 'A planilha deve ter até 2 MB.' });
-      const rows = await readRevistaWorkbook(files.find(file => file.fieldName === 'file'));
-      if (action === 'validate') return sendJson(response, 200, revistaService.validate(rows));
-      let backgrounds = {};
-      if (fields.backgrounds !== undefined) {
-        try { backgrounds = JSON.parse(fields.backgrounds); }
-        catch { throw badRequest('Informe os backgrounds da revista por formato.'); }
-      }
-      const result = revistaService.create(rows, fields.name, await validateRevistaBackgrounds(backgrounds));
-      sendJson(response, result.report ? 422 : result.existing ? 200 : 201, result);
-    });
-  }
+  router.post('/api/campanhas/validate', async ({ request, response }) => {
+    const { files } = await readMultipartFormData(request, { maxBytes: 2_100_000, tooLargeMessage: 'A planilha deve ter até 2 MB.' });
+    const rows = await readCampanhaWorkbook(files.find(file => file.fieldName === 'file'));
+    sendJson(response, 200, campanhaService.validate(rows));
+  });
+  router.post('/api/campanhas', async ({ request, response, session }) => {
+    if (session.user.role !== 'admin') {
+      const result = campanhaService.createPersonal(await readJsonBody(request), session.user);
+      return sendJson(response, 201, result);
+    }
+    const { files, fields } = await readMultipartFormData(request, { maxBytes: 2_100_000, tooLargeMessage: 'A planilha deve ter até 2 MB.' });
+    const rows = await readCampanhaWorkbook(files.find(file => file.fieldName === 'file'));
+    let backgrounds = {};
+    if (fields.backgrounds !== undefined) {
+      try { backgrounds = JSON.parse(fields.backgrounds); }
+      catch { throw badRequest('Informe os backgrounds da campanha por formato.'); }
+    }
+    const result = campanhaService.create(rows, fields.name, await validateCampanhaBackgrounds(backgrounds));
+    sendJson(response, result.report ? 422 : result.existing ? 200 : 201, result);
+  });
 
   router.get('/api/health', ({ response }) => {
     sendJson(response, 200, { status: 'ok' });

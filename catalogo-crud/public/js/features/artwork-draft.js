@@ -4,7 +4,7 @@ import { normalizePriceTagDraft } from './precificador/model.js';
 
 const PREFIX = 'vidamix:artwork-draft:v1:';
 const FORMATS = new Set(['stories', 'feed', 'indoor-h', 'a4', 'precificador']);
-const text = value => typeof value === 'string' ? value : '';
+const text = (value, limit = Number.MAX_SAFE_INTEGER) => typeof value === 'string' ? value.slice(0, limit) : '';
 const record = value => value && typeof value === 'object' && !Array.isArray(value);
 
 function product(value) {
@@ -36,7 +36,7 @@ function normalize(format, value) {
         duration: INDOOR_DURATION_TIERS.includes(entry.duration) ? entry.duration : DEFAULT_INDOOR_DURATION }];
     }).slice(0, selectionLimit);
     return { selection, background: background(value.background), campaignBatch, selectionLimit,
-      campaignBackgroundFile: text(value.campaignBackgroundFile) };
+      campaignBackgroundFile: text(value.campaignBackgroundFile), validityDate: text(value.validityDate, 10) };
   }
   const compositionMode = ['single', 'two-products', 'combo'].includes(value.compositionMode) ? value.compositionMode : 'single';
   return {
@@ -47,6 +47,7 @@ function normalize(format, value) {
     price: text(value.price), secondaryPrice: text(value.secondaryPrice),
     originalPrice: text(value.originalPrice), secondaryOriginalPrice: text(value.secondaryOriginalPrice),
     useOriginalPrice: value.useOriginalPrice === true, freeText: text(value.freeText),
+    validityDate: text(value.validityDate, 10),
   };
 }
 

@@ -1,13 +1,14 @@
 import { getBackgroundBadgeTheme } from '../stories/background-theme.js';
 import { rememberCreatedArtwork } from '../created-artworks.js';
 import { authFetch } from '../../auth-session.js';
-import { loadArtworkSelection } from '../revista/artwork.js';
-import { loadCampaignSelection } from '../revista/selection.js';
+import { loadArtworkSelection } from '../campanha/artwork.js';
+import { loadCampaignSelection } from '../campanha/selection.js';
 import { PRODUCT_LIMIT, INDOOR_DURATION_TIERS, addProduct, removeProduct, moveProduct, setProductDuration, canContinue } from './model.js';
 import { INDOOR_WIDTH, INDOOR_HEIGHT, INDOOR_INTRO_DURATION, getProductDurations, getIndoorDuration, getIndoorMotionRanges, drawIndoorFrame } from './renderer.js';
 import { bindPriceInput } from '../stories/price-input.js';
 import { createArtworkDraftStore, findDraftBackground } from '../artwork-draft.js';
 import { initEditorLibrary } from '../editor-library.js';
+import { drawStoreFooter, hasStoreInfo } from '../store-footer.js';
 
 const byId = (id) => document.getElementById(`indoor-${id}`);
 const ui = Object.fromEntries([
@@ -15,22 +16,24 @@ const ui = Object.fromEntries([
   'backgrounds', 'reload-backgrounds', 'canvas', 'preview-loading',
   'play', 'time', 'time-label', 'scenes', 'download', 'export-status', 'export-progress',
   'cancel-export', 'download-link', 'retry-preview', 'duration', 'sequence',
-  'products-toggle', 'products-content', 'products-panel', 'products-summary',
-  'background-toggle', 'background-content', 'background-panel', 'background-summary',
+  'products-toggle', 'products-content', 'products-panel', 'products-summary', 'include-store-info',
+  'background-toggle', 'background-content', 'background-panel', 'background-summary', 'validity-date',
 ].map((id) => [id, byId(id)]));
 const context = ui.canvas.getContext('2d');
+let storeInfo = null;
 const state = {
   selection: [], products: [], page: 0, total: 0, hasMore: false,
   productRequest: null, productError: false, backgrounds: [], background: null,
   backgroundsLoading: false, backgroundsLoaded: false, snapshot: null, previewVersion: 0,
   campaignBackgroundFile: '', campaignBackgroundError: '',
-  campaignBatch: false, selectionLimit: PRODUCT_LIMIT,
+  campaignBatch: false, selectionLimit: PRODUCT_LIMIT, validityDate: '',
   seconds: 0, playing: false, frame: 0, exportController: null, downloadUrl: null,
 };
 const images = new Map();
 const draftStore = createArtworkDraftStore('indoor-h', { search: window.location?.search });
 const restoredDraft = draftStore.load();
 if (restoredDraft) Object.assign(state, restoredDraft);
+ui['validity-date'].value = state.validityDate || '';
 let draftReady = Boolean(restoredDraft) || !['productId', 'campaignId', 'selection']
   .some(key => new URLSearchParams(window.location?.search).has(key));
 let searchTimer;
@@ -100,6 +103,7 @@ function selectionStatus() {
 
 function syncControls() {
   const busy = Boolean(state.exportController);
+  ui['include-store-info'].disabled = busy || !hasStoreInfo(storeInfo);
   const complete = selectionComplete();
   const hasWallpaper = Boolean(state.background?.wallpaper_url);
   const durations = getProductDurations(state.selection);
@@ -300,6 +304,14 @@ async function fetchJson(url, signal) {
   return response.json();
 }
 
+async function loadStoreProfile() {
+  try {
+    const { store } = await fetchJson('/api/account/store', AbortSignal.timeout(15000));
+    storeInfo = store;
+  } catch { storeInfo = null; }
+  syncControls();
+}
+
 async function loadProducts(append = false) {
   state.productRequest?.abort();
   const controller = new AbortController();
@@ -384,7 +396,7 @@ async function loadBackgrounds() {
     }
     if (state.campaignBackgroundFile && !state.background) {
       state.background = state.backgrounds.find(item => item.arquivo === state.campaignBackgroundFile) || null;
-      state.campaignBackgroundError = state.background ? '' : 'O background vinculado à revista não está mais disponível. Escolha outro fundo para continuar.';
+      state.campaignBackgroundError = state.background ? '' : 'O background vinculado à campanha não está mais disponível. Escolha outro fundo para continuar.';
       if (state.background) state.campaignBackgroundFile = '';
       invalidatePreview();
     }
@@ -423,6 +435,7 @@ function loadImage(url) {
 function paint() {
   if (!state.snapshot) return;
   const carousel = drawIndoorFrame(context, state.snapshot, state.seconds);
+  if (ui['include-store-info'].checked) drawStoreFooter(context, storeInfo);
   ui.time.value = String(state.seconds);
   ui['time-label'].textContent = `${state.seconds.toFixed(1).replace('.', ',')} / ${getIndoorDuration(Boolean(state.snapshot.wallpaper), state.snapshot.products)} s`;
   [...ui.scenes.children].forEach((node) => node.setAttribute('aria-pressed', String(Number(node.dataset.productIndex) === carousel.index)));
@@ -470,7 +483,8 @@ async function preparePreview() {
       ...selected.map((entry) => loadImage(entry.product.imagem_local_url)),
     ]);
     if (state.previewVersion !== version) return;
-    state.snapshot = { background, wallpaper, badgeTheme: getBackgroundBadgeTheme(background, { width: 128, height: 72 }), products: selected.map((entry, index) => ({ ...entry, image: loaded[index] })) };
+    state.snapshot = { background, wallpaper, validityDate: state.validityDate,
+      badgeTheme: getBackgroundBadgeTheme(background, { width: 128, height: 72 }), products: selected.map((entry, index) => ({ ...entry, image: loaded[index] })) };
     state.seconds = Math.min(state.seconds, getIndoorDuration(Boolean(wallpaper), selected) - 1 / 30);
     const intro = wallpaper ? INDOOR_INTRO_DURATION : 0;
     if (wallpaper) {
@@ -517,6 +531,7 @@ async function download() {
   pause();
   clearDownload();
   const snapshot = state.snapshot;
+  const includeStoreFooter = ui['include-store-info'].checked;
   const controller = new AbortController();
   state.exportController = controller;
   const canvas = document.createElement('canvas');
@@ -535,7 +550,11 @@ async function download() {
     const blob = await exportStoryVideo({
       canvas, signal: controller.signal, duration: getIndoorDuration(Boolean(snapshot.wallpaper), snapshot.products),
       motionRanges: getIndoorMotionRanges({ hasWallpaper: Boolean(snapshot.wallpaper), products: snapshot.products }),
-      renderFrame: (seconds) => drawIndoorFrame(exportContext, snapshot, seconds),
+      renderFrame: (seconds) => {
+        const frame = drawIndoorFrame(exportContext, snapshot, seconds);
+        if (includeStoreFooter) drawStoreFooter(exportContext, storeInfo);
+        return frame;
+      },
       onProgress: (fraction) => {
         const percentage = Math.round(fraction * 100);
         ui['export-progress'].value = percentage;
@@ -570,6 +589,7 @@ for (const name of ['products', 'background']) {
 
 ui['reload-backgrounds'].addEventListener('click', () => void loadBackgrounds());
 ui['retry-preview'].addEventListener('click', () => void preparePreview());
+ui['include-store-info'].addEventListener('change', paint);
 ui.search.addEventListener('input', () => {
   clearTimeout(searchTimer);
   state.productRequest?.abort();
@@ -583,6 +603,10 @@ ui.search.addEventListener('input', () => {
   searchTimer = setTimeout(() => void loadProducts(), 200);
 });
 ui['load-more'].addEventListener('click', () => void loadProducts(state.page > 0));
+ui['validity-date'].addEventListener('input', () => {
+  state.validityDate = ui['validity-date'].value;
+  invalidatePreview();
+});
 ui.play.addEventListener('click', () => state.playing ? pause() : play());
 ui.time.addEventListener('input', () => {
   pause();
@@ -617,14 +641,14 @@ async function initializeProducts() {
       const batch = await loadCampaignSelection(window.location.search, url => fetchJson(url, AbortSignal.timeout(15000)));
       state.campaignBatch = true;
       state.selectionLimit = Math.max(PRODUCT_LIMIT, batch.items.length);
-      const next = batch.items.map(item => ({ product: item.product, price: item.price, originalPrice: '', duration: INDOOR_DURATION_TIERS[0] }));
+      const next = batch.items.map(item => ({ product: item.product, price: item.price, originalPrice: item.originalPrice || '', duration: INDOOR_DURATION_TIERS[0] }));
       state.campaignBackgroundFile = batch.campaign.backgrounds?.['indoor-h'] || '';
       draftReady = true;
       updateSelection(next);
 
       ui.canvas.setAttribute('aria-label', 'Prévia do vídeo dos produtos selecionados para TV');
-      const back = element('a', 'indoor-button secondary', '← Voltar à seleção da revista');
-      back.href = '/revista/ofertas';
+      const back = element('a', 'indoor-button secondary', '← Voltar à seleção da campanha');
+      back.href = '/campanha/ofertas';
       ui['export-status'].after(back);
       if (state.campaignBackgroundFile) await loadBackgrounds();
       return;
@@ -639,6 +663,7 @@ async function initializeProducts() {
     const next = addProduct(state.selection, selection.product);
     if (next === state.selection) return;
     next[next.length - 1].price = selection.price || '';
+    next[next.length - 1].originalPrice = selection.oldPrice || '';
     state.campaignBackgroundFile = selection.backgrounds?.['indoor-h'] || '';
     draftReady = true;
     updateSelection(next);
@@ -648,3 +673,4 @@ async function initializeProducts() {
 }
 void initializeProducts();
 void loadBackgrounds();
+void loadStoreProfile();

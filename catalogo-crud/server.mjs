@@ -4,6 +4,7 @@ import { loadConfig, loadProjectEnvironment, validateLoginConfig } from './src/c
 import { initializeCatalogDatabase } from './src/database/catalog-database.mjs';
 import { createMysqlUserRepository } from './src/modules/auth/mysql-users.mjs';
 import { createAuthService } from './src/modules/auth/auth-service.mjs';
+import { createStoreProfileService } from './src/modules/auth/store-profile-service.mjs';
 
 loadProjectEnvironment();
 const config = loadConfig();
@@ -17,7 +18,8 @@ catch {
 }
 const database = await initializeCatalogDatabase(config);
 const authService = createAuthService({ users, database, config });
-const requestHandler = createApplication({ config, database, authService });
+const storeProfileService = createStoreProfileService({ users });
+const requestHandler = createApplication({ config, database, authService, storeProfileService });
 const server = createServer(requestHandler);
 
 let shuttingDown = false;

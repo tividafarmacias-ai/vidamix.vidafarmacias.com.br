@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#f5f8fc" />
+    <title>Campanha | VidaMix Studio</title>
+    <script src="/js/theme.js"></script>
+    <link rel="manifest" href="/manifest.json?v=2" />
+    <link rel="icon" type="image/png" href="/pwa-icons/icon-192.png" />
+    <link rel="stylesheet" href="/pwa.css" />
+    <link rel="stylesheet" href="/brand.css" />
+    <link rel="stylesheet" href="/campanha.css" />
+    <link rel="stylesheet" href="/app-shell.css" />
+    <link rel="stylesheet" href="/theme.css" />
+    <script src="/js/pwa.js" defer></script>
+    <script type="module" src="/js/app-shell.js"></script>
+  </head>
+  <body>
+    <header class="site-header" data-app-header>
+      <div class="site-header-inner">
+        <a class="site-brand" href="/" aria-label="VidaMix Studio — Central de criação">
+          <img class="site-brand-logo" src="/branding/vida-horizontal.png" width="923" height="302" alt="Vida Farmácias" />
+        </a>
+      </div>
+    </header>
+    <main class="campanha-main">
+      <div class="campanha-heading">
+        <div><p class="campanha-kicker">Campanhas mensais</p><h1>Campanha</h1><p>Organize os produtos e preços da sua próxima campanha.</p></div>
+        <a class="campanha-button admin-only" href="/api/campanhas/template" download="modelo-campanha.xlsx">↓ Baixar modelo XLSX</a>
+      </div>
+      <section class="campanha-panel normal-only" id="normal-builder" aria-labelledby="builder-title">
+        <div class="builder-intro"><div><p class="campanha-kicker">Sua campanha</p><h2 id="builder-title">Escolha produtos do catálogo</h2><p>Adicione até 50 produtos. Use a câmera para bipar o código de barras ou busque pelo nome e EAN.</p></div><a class="campanha-button secondary" href="/campanha/ofertas">Ver campanhas disponíveis</a></div>
+        <div class="campaign-builder-layout">
+          <section class="campaign-catalog-panel" aria-label="Buscar produtos no catálogo">
+            <label for="catalog-search">Buscar produto</label>
+            <div class="catalog-search-row"><input id="catalog-search" type="search" placeholder="Nome, fabricante ou código de barras" autocomplete="off" /><button class="campanha-button secondary" type="button" id="barcode-open">Bipar código</button></div>
+            <div id="barcode-panel" class="barcode-panel" hidden><video id="barcode-video" playsinline muted></video><div><button class="campanha-button secondary" id="barcode-close" type="button">Fechar câmera</button><p id="barcode-status" role="status" aria-live="polite">Aponte a câmera para o código de barras.</p></div></div>
+            <p class="campanha-help" id="catalog-status" role="status" aria-live="polite">Carregando catálogo…</p>
+            <div id="catalog-results" class="catalog-result-list"></div>
+          </section>
+          <aside class="campaign-selected-panel" aria-labelledby="selected-title">
+            <div class="selected-heading"><div><p class="campanha-kicker">Etapa 2</p><h3 id="selected-title">Sua seleção</h3></div><strong id="selected-count">0 / 50</strong></div>
+            <label for="personal-campaign-name">Nome da campanha <small>(opcional)</small></label><input id="personal-campaign-name" maxlength="120" placeholder="Ex.: Ofertas da semana" autocomplete="off" />
+            <p class="campanha-help">Informe o preço final e, se houver desconto, o preço antigo para exibir “De / Por”.</p>
+            <div id="selected-products" class="selected-product-list"><p class="campanha-empty">Os produtos escolhidos aparecerão aqui.</p></div>
+            <button class="campanha-button" id="create-personal-campaign" type="button" disabled>Criar campanha</button>
+            <p id="builder-status" class="campanha-help" role="status" aria-live="polite"></p>
+          </aside>
+        </div>
+      </section>
+      <section class="campanha-panel normal-only" id="personal-campaign" hidden></section>
+      <div id="admin-campaign-manager" class="admin-only">
+      <div class="campanha-workflow">
+        <section class="campanha-panel" aria-labelledby="import-title">
+          <form id="campanha-import-form">
+            <label for="campanha-name">Nome da campanha <small>(opcional)</small></label>
+            <input id="campanha-name" maxlength="120" placeholder="Ex.: Ofertas de outubro" autocomplete="off" />
+            <fieldset class="campanha-background-fieldset">
+              <legend>Backgrounds da campanha <small>(opcional)</small></legend>
+              <p class="campanha-help">Escolha o fundo de cada formato. Os anúncios criados pelos produtos desta campanha já abrirão com o fundo vinculado.</p>
+              <div id="campanha-import-backgrounds" class="campanha-background-grid"></div>
+            </fieldset>
+            <label for="campanha-file">Planilha preenchida</label>
+            <input id="campanha-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required aria-describedby="campanha-file-hint" />
+            <p class="campanha-help" id="campanha-file-hint">XLSX de até 2 MB e 2.000 produtos. Mantenha o EAN como texto para preservar zeros à esquerda. Os preços serão importados com apenas as duas primeiras casas decimais, sem arredondamento.</p>
+            <button class="campanha-button" id="campanha-validate" type="submit">Importar e conferir produtos</button>
+          </form>
+          <p id="campanha-status" role="status" aria-live="polite">Selecione a planilha para começar.</p>
+          <p id="campanha-background-status" class="campanha-help" role="status" aria-live="polite"></p>
+          <button id="campanha-reload-backgrounds" class="campanha-button secondary" type="button">Atualizar fundos</button>
+        </section>
+        <section class="campanha-panel campanha-review" aria-labelledby="review-title">
+          <p class="campanha-kicker">02 · Conferir e criar</p><h2 id="review-title">Conferência do catálogo</h2>
+          <p id="campanha-review-empty" class="campanha-empty">Os produtos encontrados e eventuais pendências aparecerão aqui após a importação.</p>
+          <div id="campanha-report" hidden>
+            <p id="campanha-summary" class="campanha-summary"></p>
+            <div id="campanha-errors-panel" class="campanha-alert" hidden><h3>Linhas com erro — serão ignoradas</h3><p>Você pode criar a campanha com os itens válidos ou corrigir estas linhas e importar novamente.</p><ul id="campanha-errors"></ul></div>
+            <div id="campanha-missing-panel" class="campanha-alert" hidden><h3>EANs não encontrados no catálogo</h3><p>Estes códigos não entrarão na campanha. Você pode continuar com os produtos encontrados ou cadastrar os ausentes e importar novamente.</p><div class="campanha-table-wrap"><table><thead><tr><th>Linha</th><th>EAN</th></tr></thead><tbody id="campanha-missing"></tbody></table></div><a href="/catalogo" target="_blank" rel="noopener">Abrir catálogo ↗</a></div>
+            <details id="campanha-matched-panel"><summary>Produtos válidos para a campanha</summary><div class="campanha-table-wrap"><table><thead><tr><th>EAN</th><th>Produto</th><th>De</th><th>Por</th></tr></thead><tbody id="campanha-matched"></tbody></table></div></details>
+            <p id="campanha-create-hint" class="campanha-help"></p>
+            <button id="campanha-create" class="campanha-button" type="button" disabled>Criar campanha</button>
+          </div>
+        </section>
+      </div>
+      <section class="campanha-panel campanha-campaigns" aria-labelledby="campaigns-title">
+        <div class="campanha-section-heading"><div><p class="campanha-kicker">Sua organização</p><h2 id="campaigns-title">Campanhas criadas</h2></div><button id="campanha-refresh" class="campanha-button secondary" type="button">Atualizar</button></div>
+        <p id="campanha-list-status" role="status" aria-live="polite">Carregando campanhas…</p>
+        <div id="campanha-campaigns" class="campanha-campaign-list"></div>
+      </section>
+      <section id="campanha-campaign-detail" class="campanha-panel campanha-campaigns" hidden aria-labelledby="campanha-detail-title">
+        <h2 id="campanha-detail-title" tabindex="-1"></h2><p id="campanha-detail-month"></p>
+        <form id="campanha-background-form">
+          <fieldset class="campanha-background-fieldset">
+            <legend>Backgrounds da campanha</legend>
+            <p class="campanha-help">Defina ou altere os fundos usados nos novos anúncios desta campanha. Selecione “Sem vínculo” para escolher o fundo no editor.</p>
+            <div id="campanha-detail-backgrounds" class="campanha-background-grid"></div>
+          </fieldset>
+          <button id="campanha-save-backgrounds" class="campanha-button" type="submit" disabled>Salvar backgrounds</button>
+          <p id="campanha-detail-status" class="campanha-help" role="status" aria-live="polite"></p>
+        </form>
+        <div class="campanha-table-wrap"><table><thead><tr><th>EAN</th><th>Produto</th><th>De</th><th>Por</th></tr></thead><tbody id="campanha-detail-items"></tbody></table></div>
+      </section>
+      </div>
+    </main>
+    <script type="module" src="/js/features/campanha/editor.js"></script>
+    <script type="module" src="/js/features/campanha/user-builder.js"></script>
+  </body>
+</html>

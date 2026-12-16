@@ -9,9 +9,11 @@ import { PRODUCT_LIMIT as PRICE_TAG_LIMIT, addProduct as addPriceTag, getPriceTa
 import { createOfferControls } from '../precificador/offer-controls.js';
 import { drawPriceTagPage } from '../precificador/renderer.js';
 import { createA4Pdf } from './pdf.js';
+import { createOfferValidityText } from '../offer-validity.js';
 import { withPrintDensity } from './png.js';
 import { initA4Sidebar } from './sidebar.js';
 import { initPrintPreviewZoom } from './preview-zoom.js';
+import { hasStoreInfo } from '../store-footer.js';
 
 const isPriceTag = document.body.dataset.printFormat === 'precificador';
 const backgroundSources = isPriceTag ? ['feed', 'stories'] : ['feed'];
@@ -21,13 +23,13 @@ const addProduct = isPriceTag ? addPriceTag : addA4Product;
 const drawPage = isPriceTag ? drawPriceTagPage : drawA4Page;
 const nameLabel = isPriceTag ? 'Nome na etiqueta' : 'Nome na página';
 const byId = id => document.getElementById(`a4-${id}`);
-const ui = Object.fromEntries(['main', 'layouts', 'title', 'footer', 'backgrounds', 'background-status', 'background-mode',
+const ui = Object.fromEntries(['main', 'layouts', 'title', 'footer', 'validity-date', 'backgrounds', 'background-status', 'background-mode',
   'no-background', 'source-feed', 'source-stories', 'reload-backgrounds', 'search', 'results', 'results-summary',
   'load-more', 'selected', 'selection-count', 'canvas', 'preview-loading', 'retry-preview', 'text-warning',
-  'status', 'pdf', 'png', 'print', 'print-image', 'download-link', 'include-images', 'image-warning', 'orientation'].map(id => [id, byId(id)]));
+  'status', 'pdf', 'png', 'print', 'print-image', 'download-link', 'include-images', 'include-store-info', 'image-warning', 'orientation'].map(id => [id, byId(id)]));
 const draft = createArtworkDraftStore(format, { search: location.search });
 const restored = draft.load();
-const state = { selection: [], layout: 'vitrine', title: isPriceTag ? 'OFERTA' : 'Ofertas da semana', footer: '',
+const state = { selection: [], layout: 'vitrine', title: isPriceTag ? 'OFERTA' : 'Ofertas da semana', footer: '', validityDate: '',
   includeImages: false, orientation: isPriceTag ? 'landscape' : 'portrait', background: null, backgroundMode: 'bands', ...restored,
   products: [], page: 0, total: 0, hasMore: false, productRequest: null, productError: false,
   backgrounds: { feed: [], stories: [] }, backgroundLoading: new Set(), backgroundErrors: {},
@@ -35,6 +37,7 @@ const state = { selection: [], layout: 'vitrine', title: isPriceTag ? 'OFERTA' :
   busy: false, downloadUrl: null, printVersion: -1 };
 const images = new Map();
 const context = ui.canvas.getContext('2d');
+let storeInfo = null;
 const sidebar = initA4Sidebar();
 const previewZoom = initPrintPreviewZoom();
 let previewTimer, searchTimer;
@@ -79,6 +82,7 @@ function syncControls() {
   ui.pdf.textContent = state.busy ? 'Preparando…' : 'Baixar PDF';
   ui.main.setAttribute('aria-busy', String(state.busy));
   for (const node of ui.main.querySelectorAll('input, textarea, select, button')) node.disabled = state.busy;
+  ui['include-store-info'].disabled = state.busy || !hasStoreInfo(storeInfo);
   ui['background-mode'].disabled = state.busy || !state.background;
   ui['load-more'].disabled = state.busy || Boolean(state.productRequest);
   ui['reload-backgrounds'].disabled = state.busy || state.backgroundLoading.has(state.source);
@@ -153,8 +157,12 @@ async function preparePreview() {
       Promise.all(imageUrls.map(url => url ? loadImage(url) : null)), fontsReady,
     ]);
     if (version !== state.version) return;
+    const validityText = createOfferValidityText(state.validityDate);
+    const footer = isPriceTag ? state.footer.trim()
+      : [state.footer.trim(), validityText].filter(Boolean).join(' · ');
     const snapshot = { selection, productImages, backgroundImage, theme: backgroundImage ? getBackgroundBadgeTheme(backgroundImage) : undefined,
-      layout: state.layout, title: state.title, footer: state.footer, backgroundMode: state.backgroundMode, includeImages, orientation: state.orientation };
+      layout: state.layout, title: state.title, footer, validityText, backgroundMode: state.backgroundMode, includeImages, orientation: state.orientation,
+      storeInfo: ui['include-store-info'].checked ? storeInfo : null };
     const { warnings } = drawPage(context, { ...snapshot, placeholders: !selection.length });
     state.snapshot = selection.length ? snapshot : null;
     ui['preview-loading'].hidden = true;
@@ -282,6 +290,11 @@ async function fetchJson(url, signal = AbortSignal.timeout(20000)) {
   if (!response.ok) throw new Error(response.status === 401 ? 'Sua sessão expirou. Entre novamente.' : 'Não foi possível carregar os dados. Tente novamente.');
   return response.json();
 }
+async function loadStoreProfile() {
+  try { storeInfo = (await fetchJson('/api/account/store')).store; }
+  catch { storeInfo = null; }
+  syncControls();
+}
 async function loadProducts(append = false) {
   state.productRequest?.abort();
   const controller = new AbortController(); state.productRequest = controller; state.productError = false;
@@ -385,7 +398,7 @@ async function exportPage(type) {
   finally { if (canvas) { canvas.width = 0; canvas.height = 0; } state.busy = false; syncControls(); }
 }
 
-ui.title.value = state.title; ui.footer.value = state.footer; ui['background-mode'].value = state.backgroundMode;
+ui.title.value = state.title; ui.footer.value = state.footer; ui['validity-date'].value = state.validityDate || ''; ui['background-mode'].value = state.backgroundMode;
 if (ui.orientation) {
   ui.orientation.value = state.orientation;
   ui.orientation.addEventListener('change', () => {
@@ -398,9 +411,11 @@ if (ui['include-images']) {
   ui['include-images'].checked = state.includeImages;
   ui['include-images'].addEventListener('change', () => { state.includeImages = ui['include-images'].checked; invalidatePreview(); });
 }
+ui['include-store-info'].addEventListener('change', invalidatePreview);
 for (const [node, field] of [[ui.title, 'title'], [ui.footer, 'footer'], [ui['background-mode'], 'backgroundMode']]) {
   node.addEventListener('input', () => { state[field] = node.value; invalidatePreview(); });
 }
+ui['validity-date'].addEventListener('input', () => { state.validityDate = ui['validity-date'].value; invalidatePreview(); });
 ui.search.addEventListener('input', () => {
   clearTimeout(searchTimer); state.productRequest?.abort(); searchTimer = setTimeout(() => void loadProducts(), 250);
 });
@@ -421,7 +436,7 @@ window.addEventListener('beforeprint', () => {
 window.addEventListener('pagehide', saveDraft);
 
 renderLayouts(); renderSelected(); renderResults(); invalidatePreview();
-void loadProducts(); for (const source of backgroundSources) void loadBackgrounds(source);
+void loadProducts(); void loadStoreProfile(); for (const source of backgroundSources) void loadBackgrounds(source);
 async function loadInitialProduct() {
   if (restored) return;
   const id = new URLSearchParams(location.search).get('productId');

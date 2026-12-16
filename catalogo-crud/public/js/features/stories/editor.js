@@ -2,9 +2,10 @@ import { getBackgroundBadgeTheme } from './background-theme.js';
 import { rememberCreatedArtwork } from '../created-artworks.js';
 import { getDiscountLabel } from '../discount.js';
 import { authFetch } from '../../auth-session.js';
-import { loadArtworkSelection } from '../revista/artwork.js';
-import { initCampaignBatchEditor } from '../revista/batch-editor.js';
+import { loadArtworkSelection } from '../campanha/artwork.js';
+import { initCampaignBatchEditor } from '../campanha/batch-editor.js';
 import { createArtworkDraftStore, findDraftBackground } from '../artwork-draft.js';
+import { createOfferValidityText } from '../offer-validity.js';
 import {
   DEFAULT_FREE_TEXT_WIDTH,
   DESCRIPTION_CARD_PADDING,
@@ -22,6 +23,7 @@ import { bindPriceInput } from './price-input.js';
 import { drawStoryVideoFrame, getStoryVideoDuration, getStoryVideoMotionRanges } from './video-animation.js';
 import { initStoriesMobileEditor } from './mobile-editor.js';
 import { initStoriesSidebar } from './sidebar.js';
+import { drawStoreFooter, hasStoreInfo } from '../store-footer.js';
 
 const format = getArtworkFormat(document.body.dataset.artworkFormat);
 const {
@@ -41,6 +43,7 @@ let mobileEditor;
 let sidebar;
 let artworkReady = false;
 let previewTask = null;
+let storeInfo = null;
 
 const COMPOSITION_MODES = new Set(['single', 'two-products', 'combo']);
 
@@ -49,6 +52,10 @@ function createElement(tagName, className, textContent) {
   if (className) element.className = className;
   if (textContent !== undefined && textContent !== null) element.textContent = textContent;
   return element;
+}
+
+function getFreeTextContent() {
+  return [state.freeText.trim(), createOfferValidityText(state.validityDate)].filter(Boolean).join(' · ');
 }
 
 function saveEditorDraft() {
@@ -62,7 +69,8 @@ function restoreEditorDraft() {
     syncCompositionModeControls();
     syncPriceInputs();
     elements.freeText.value = state.freeText;
-    if (state.freeText) resetFreeTextTransform();
+    elements.validityDate.value = state.validityDate || '';
+    if (getFreeTextContent()) resetFreeTextTransform();
     syncProductPanel();
     setPanelCollapsed(backgroundPanel, state.backgroundChosen);
   }
@@ -83,6 +91,19 @@ function setStatus(message, isError = false) {
   elements.status.textContent = message;
   elements.status.classList.toggle('is-error', isError);
   mobileEditor?.sync();
+}
+
+function isMobileExportPanelOpen() {
+  return document.body.classList.contains('is-mobile-editor')
+    && document.body.dataset.mobilePanel === 'export';
+}
+
+function setShareOptionsOpen(open, { focusFirst = false, restoreFocus = false } = {}) {
+  const isOpen = Boolean(open && (isMobileExportPanelOpen() || !elements.share.disabled));
+  elements.shareOptions.hidden = !isOpen;
+  elements.share.setAttribute('aria-expanded', String(isOpen));
+  if (focusFirst && isOpen) elements.download.focus({ preventScroll: true });
+  else if (restoreFocus) elements.share.focus({ preventScroll: true });
 }
 
 function setPanelCollapsed({ section, content, toggle, selection, name, isComplete, summary }, collapsed) {
@@ -260,7 +281,10 @@ function updateAvailability() {
       && pricesReady,
   );
   const exporting = state.pngExporting || Boolean(state.videoExportController);
+  if (elements.includeStoreInfo) elements.includeStoreInfo.disabled = exporting || !hasStoreInfo(storeInfo);
   artworkReady = ready;
+  elements.share.disabled = !ready || exporting;
+  if (elements.share.disabled && !isMobileExportPanelOpen()) setShareOptionsOpen(false);
   elements.download.disabled = !ready || exporting;
   elements.downloadVideo.disabled = !ready || exporting;
   if (!state.videoExportController) {
@@ -663,7 +687,7 @@ function wrapTrackedText(context, text, maxWidth, letterSpacing) {
 }
 
 function getFreeTextLayout(transform = state.freeTextTransform) {
-  const text = state.freeText.trim().toUpperCase();
+  const text = getFreeTextContent().toUpperCase();
   if (!transform || !text) return null;
 
   const { minimum, maximum } = getFreeTextWidthLimits();
@@ -694,7 +718,7 @@ function getFreeTextLayout(transform = state.freeTextTransform) {
 
 function getFreeTextBox(transform = state.freeTextTransform) {
   const layout = getFreeTextLayout(transform);
-  if (!layout) return null;
+  if (!layout || !getFreeTextContent()) return null;
   return {
     x: layout.x,
     y: layout.y,
@@ -704,7 +728,7 @@ function getFreeTextBox(transform = state.freeTextTransform) {
 }
 
 function clampFreeTextTransform(transform) {
-  if (!state.freeText.trim()) return null;
+  if (!getFreeTextContent()) return null;
   const { minimum, maximum } = getFreeTextWidthLimits();
   const width = clamp(transform.width, minimum, maximum);
   const layout = getFreeTextLayout({ x: 0, y: 0, width });
@@ -735,7 +759,7 @@ function resetFreeTextTransform() {
 }
 
 function setFreeTextWidth(width, centerX, centerY) {
-  if (!state.freeTextTransform || !state.freeText.trim()) return;
+  if (!state.freeTextTransform || !getFreeTextContent()) return;
   const currentBox = getFreeTextBox();
   const nextCenterX = centerX ?? currentBox.x + (currentBox.width / 2);
   const nextCenterY = centerY ?? currentBox.y + (currentBox.height / 2);
@@ -1244,6 +1268,7 @@ function drawComposition(context) {
 
   if (!state.backgroundImage) {
     drawPlaceholder(context);
+    if (elements.includeStoreInfo?.checked) drawStoreFooter(context, storeInfo);
     context.restore();
     return;
   }
@@ -1256,6 +1281,8 @@ function drawComposition(context) {
     layer.draw(context);
     context.restore();
   });
+
+  if (elements.includeStoreInfo?.checked) drawStoreFooter(context, storeInfo);
 
   context.restore();
 }
@@ -1442,7 +1469,7 @@ function syncProductEditor() {
   const secondaryDetailsVisible = Boolean(
     isTwoProductsMode() && secondaryDetailsBox && state.secondaryProduct,
   );
-  const freeTextVisible = Boolean(freeTextBox && state.freeText.trim());
+  const freeTextVisible = Boolean(freeTextBox && getFreeTextContent());
   const anchorVisible = productVisible
     && detailsVisible
     && (!isTwoProductsMode() || (secondaryProductVisible && secondaryDetailsVisible));
@@ -1950,19 +1977,21 @@ async function preselectProductFromLocation() {
   try {
     const selection = await loadArtworkSelection(window.location.search, requestJson);
     if (!selection) return false;
-    const { product, price } = selection;
+    const { product, price, oldPrice } = selection;
     state.campaignSelectionError = '';
     state.selectedProduct = product;
     state.secondaryProduct = null;
     if (price !== undefined) {
       state.price = price;
+      state.originalPrice = oldPrice || '';
+      state.useOriginalPrice = Boolean(oldPrice);
       syncPriceInputs();
     }
     const backgroundFile = selection.backgrounds?.[format.downloadPrefix === 'feed' ? 'feed' : 'stories'];
     if (backgroundFile) {
       state.selectedBackground = state.backgrounds.find(background => background.arquivo === backgroundFile) || null;
       state.backgroundChosen = Boolean(state.selectedBackground);
-      state.campaignBackgroundError = state.selectedBackground ? '' : 'O background vinculado à revista não está mais disponível. Escolha outro fundo para continuar.';
+      state.campaignBackgroundError = state.selectedBackground ? '' : 'O background vinculado à campanha não está mais disponível. Escolha outro fundo para continuar.';
       renderBackgrounds();
       setPanelCollapsed(backgroundPanel, state.backgroundChosen);
     }
@@ -2650,7 +2679,8 @@ function captureVideoSnapshot(canvases) {
     draw(context);
     return { ...layer, canvas };
   });
-  return { width: STORY_WIDTH, height: STORY_HEIGHT, background: background.canvas, layers };
+  return { width: STORY_WIDTH, height: STORY_HEIGHT, background: background.canvas, layers,
+    storeInfo: elements.includeStoreInfo?.checked ? storeInfo : null };
 }
 
 async function downloadStoryVideo() {
@@ -2927,6 +2957,10 @@ function bindEvents() {
     schedulePreview();
     updateAvailability();
   });
+  elements.includeStoreInfo?.addEventListener('change', () => {
+    schedulePreview();
+    updateAvailability();
+  });
   [[elements.price, 'price'], [elements.secondaryPrice, 'secondaryPrice'],
     [elements.originalPrice, 'originalPrice'], [elements.secondaryOriginalPrice, 'secondaryOriginalPrice']].forEach(([input, key]) => {
     bindPriceInput(input, (value) => {
@@ -2939,7 +2973,7 @@ function bindEvents() {
 
   elements.freeText.addEventListener('input', () => {
     state.freeText = elements.freeText.value.trim();
-    if (!state.freeText) {
+    if (!getFreeTextContent()) {
       state.freeTextTransform = null;
       state.defaultFreeTextWidth = null;
       if (state.activeEditor === 'free-text') state.activeEditor = null;
@@ -2956,6 +2990,24 @@ function bindEvents() {
     state.freeTextTransform = clampFreeTextTransform(state.freeTextTransform);
     syncProductEditor();
     schedulePreview();
+  });
+
+  elements.validityDate.addEventListener('input', () => {
+    state.validityDate = elements.validityDate.value;
+    if (!getFreeTextContent()) {
+      state.freeTextTransform = null;
+      state.defaultFreeTextWidth = null;
+      if (state.activeEditor === 'free-text') state.activeEditor = null;
+      syncProductEditor();
+      schedulePreview();
+      return;
+    }
+    if (!state.freeTextTransform && getFreeTextContent()) resetFreeTextTransform();
+    else {
+      if (state.freeTextTransform) state.freeTextTransform = clampFreeTextTransform(state.freeTextTransform);
+      syncProductEditor();
+      schedulePreview();
+    }
   });
 
   elements.anchorToggle.addEventListener('change', () => {
@@ -3030,6 +3082,24 @@ function bindEvents() {
       }
     });
   });
+  elements.share.addEventListener('click', () => {
+    setShareOptionsOpen(elements.shareOptions.hidden, { focusFirst: elements.shareOptions.hidden });
+  });
+  elements.shareOptions.addEventListener('click', (event) => {
+    if (!isMobileExportPanelOpen() && event.target.closest?.('button')) {
+      setShareOptionsOpen(false, { restoreFocus: true });
+    }
+  });
+  document.addEventListener('pointerdown', (event) => {
+    if (isMobileExportPanelOpen()) return;
+    if (!elements.share.closest('.stories-export-actions')?.contains(event.target)) setShareOptionsOpen(false);
+  });
+  document.addEventListener('keydown', (event) => {
+    if (isMobileExportPanelOpen() || event.key !== 'Escape' || elements.shareOptions.hidden) return;
+    event.preventDefault();
+    event.stopPropagation();
+    setShareOptionsOpen(false, { restoreFocus: true });
+  });
   elements.download.addEventListener('click', downloadStory);
   elements.downloadVideo.addEventListener('click', downloadStoryVideo);
   elements.cancelVideo.addEventListener('click', () => {
@@ -3056,8 +3126,9 @@ export async function initStoriesEditor() {
   mobileEditor = initStoriesMobileEditor({
     getProgress: getMobileProgress,
     onLayoutChange: (_mobile, focused) => sidebar?.syncViewport(focused),
-    onStepChange: () => {
+    onStepChange: (step) => {
       finishGesture();
+      setShareOptionsOpen(step === 'export');
       syncProductEditor();
     },
   });
@@ -3068,7 +3139,16 @@ export async function initStoriesEditor() {
   setThirdsGridVisible(state.thirdsGridVisible);
   drawPreviewNow();
   try {
-    await Promise.all([loadBackgrounds(), loadProducts()]);
+    await Promise.all([loadBackgrounds(), loadProducts(), (async () => {
+      try {
+        const data = await requestJson('/api/account/store');
+        storeInfo = data.store;
+      } catch { storeInfo = null; }
+      if (elements.includeStoreInfo) {
+        elements.includeStoreInfo.disabled = !hasStoreInfo(storeInfo);
+        if (elements.includeStoreInfo.disabled) elements.includeStoreInfo.checked = false;
+      }
+    })()]);
     const batchMode = await initCampaignBatchEditor({
       format: format.downloadPrefix === 'feed' ? 'feed' : 'stories',
       request: (url, options = {}) => requestJson(url, { signal: options.signal
@@ -3081,7 +3161,7 @@ export async function initStoriesEditor() {
         if (file) {
           state.selectedBackground = state.backgrounds.find(background => background.arquivo === file) || null;
           state.backgroundChosen = Boolean(state.selectedBackground);
-          state.campaignBackgroundError = state.selectedBackground ? '' : 'O fundo da revista não está disponível. Escolha outro fundo antes de exportar.';
+          state.campaignBackgroundError = state.selectedBackground ? '' : 'O fundo da campanha não está disponível. Escolha outro fundo antes de exportar.';
           renderBackgrounds();
         }
         await prepareBatchItem(items[0]);
@@ -3113,8 +3193,9 @@ async function prepareBatchItem(item) {
   state.selectedProduct = item.product;
   state.secondaryProduct = null;
   state.price = item.price;
-  state.originalPrice = state.secondaryPrice = state.secondaryOriginalPrice = '';
-  state.useOriginalPrice = false;
+  state.originalPrice = item.originalPrice || '';
+  state.secondaryPrice = state.secondaryOriginalPrice = '';
+  state.useOriginalPrice = Boolean(item.originalPrice);
   state.campaignSelectionError = '';
   resetProductCompositionState();
   syncPriceInputs();

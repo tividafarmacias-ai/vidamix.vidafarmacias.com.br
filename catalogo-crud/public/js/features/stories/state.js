@@ -19,6 +19,7 @@ export function createStoriesEditorState() {
     originalPrice: '',
     secondaryOriginalPrice: '',
     freeText: '',
+    validityDate: '',
     backgroundRequest: null,
     productRequestId: 0,
     productSearchController: null,

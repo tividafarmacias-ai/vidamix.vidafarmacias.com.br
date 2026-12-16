@@ -48,11 +48,11 @@ function fixture({ session = response(401, {}), login = response(200, { user: { 
 test('defaults and permitted destinations follow the authenticated role', () => {
   assert.equal(loginDestination(null, 'admin', origin), '/');
   assert.equal(loginDestination(null, 'cliente', origin), '/');
-  assert.equal(loginDestination('/revista', 'admin', origin), '/revista');
+  assert.equal(loginDestination('/campanha', 'admin', origin), '/campanha');
   assert.equal(loginDestination('/backgrounds', 'cliente', origin), '/');
   assert.equal(loginDestination('/', 'cliente', origin), '/');
   assert.equal(loginDestination('/index.html', 'cliente', origin), '/');
-  assert.equal(loginDestination('/revista', 'cliente', origin), '/revista');
+  assert.equal(loginDestination('/campanha', 'cliente', origin), '/campanha');
   for (const role of ['admin', 'cliente']) {
     assert.equal(loginDestination('/artes/stories?product=123#preview', role, origin), '/artes/stories?product=123#preview');
     assert.equal(loginDestination('/feed.html', role, origin), '/artes/feed');
@@ -74,9 +74,9 @@ test('next never redirects to external URLs, APIs or unrecognized destinations',
 });
 
 test('a valid session redirects immediately to an allowed destination', async () => {
-  const f = fixture({ session: response(200, { user: { role: 'admin' } }), next: '/revista' });
+  const f = fixture({ session: response(200, { user: { role: 'admin' } }), next: '/campanha' });
   await f.ready;
-  assert.deepEqual(f.redirects, ['/revista']);
+  assert.deepEqual(f.redirects, ['/campanha']);
   assert.equal(f.calls[0].options.cache, 'no-store');
   assert.equal(f.calls[0].options.credentials, 'same-origin');
 });

@@ -1,6 +1,6 @@
-import { authFetch } from '../../auth-session.js';
+import { authFetch, sessionReady } from '../../auth-session.js';
 
-const byId = id => document.getElementById(`revista-${id}`);
+const byId = id => document.getElementById(`campanha-${id}`);
 const money = cents => Number.isSafeInteger(cents) ? (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : '—';
 let report = null;
 let validatedFile = null;
@@ -72,10 +72,10 @@ function renderBackgroundPickers(scope, selection = {}) {
 for (const scope of ['import', 'detail']) {
   backgroundPickers[scope] = {};
   for (const { key, label } of backgroundFormats) {
-    const wrapper = node('div', undefined, 'revista-background-picker');
-    const select = node('select'); select.id = `revista-${scope}-background-${key}`;
+    const wrapper = node('div', undefined, 'campanha-background-picker');
+    const select = node('select'); select.id = `campanha-${scope}-background-${key}`;
     const caption = node('label', label); caption.htmlFor = select.id;
-    const preview = node('img', undefined, 'revista-background-preview'); preview.alt = `Background para ${label}`;
+    const preview = node('img', undefined, 'campanha-background-preview'); preview.alt = `Background para ${label}`;
     preview.loading = 'lazy'; preview.hidden = true;
     backgroundPickers[scope][key] = { select, preview };
     select.addEventListener('change', () => renderBackgroundPickers(scope, selectedBackgrounds(scope)));
@@ -94,7 +94,7 @@ async function loadBackgroundOptions() {
     for (const { key, items } of results) backgroundOptions[key] = items;
     backgroundsReady = true;
     for (const scope of ['import', 'detail']) renderBackgroundPickers(scope, selectedBackgrounds(scope));
-    status('Fundos disponíveis para vincular à revista.', false, 'background-status');
+    status('Fundos disponíveis para vincular à campanha.', false, 'background-status');
   } catch (error) { status(`${error.message} Clique em Atualizar fundos para tentar novamente.`, true, 'background-status'); }
   finally { backgroundsLoading = false; syncBackgroundControls(); }
 }
@@ -107,14 +107,14 @@ byId('background-form').addEventListener('submit', async event => {
   syncBackgroundControls();
   status('Salvando backgrounds…', false, 'detail-status');
   try {
-    const campaign = await request(`/api/revista/campaigns/${campaignId}/backgrounds`, {
+    const campaign = await request(`/api/campanhas/${campaignId}/backgrounds`, {
       method: 'PUT', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ backgrounds: selectedBackgrounds('detail') }),
     });
     if (detailCampaign?.id === campaignId) {
       detailCampaign = campaign;
       renderBackgroundPickers('detail', campaign.backgrounds);
-      status('Backgrounds salvos. Os novos anúncios desta revista usarão os fundos selecionados.', false, 'detail-status');
+      status('Backgrounds salvos. Os novos anúncios desta campanha usarão os fundos selecionados.', false, 'detail-status');
     }
   } catch (error) { if (detailCampaign?.id === campaignId) status(error.message, true, 'detail-status'); }
   finally { savingBackgrounds = false; syncBackgroundControls(); }
@@ -123,7 +123,7 @@ function productRows(target, items) {
   const fragment = document.createDocumentFragment();
   for (const item of items) {
     const row = node('tr');
-    row.append(node('td', item.ean), node('td', item.name), node('td', money(item.priceCents)));
+    row.append(node('td', item.ean), node('td', item.name), node('td', item.oldPriceCents ? money(item.oldPriceCents) : '—'), node('td', money(item.priceCents)));
     fragment.append(row);
   }
   target.replaceChildren(fragment);
@@ -162,7 +162,7 @@ byId('import-form').addEventListener('submit', async event => {
   setBusy(true); status('Lendo a planilha e conferindo os EANs no catálogo…');
   try {
     const body = new FormData(); body.append('file', file);
-    showReport(await request('/api/revista/validate', { method: 'POST', body }));
+    showReport(await request('/api/campanhas/validate', { method: 'POST', body }));
     validatedFile = file;
     status(report.valid ? `Conferência concluída. ${report.items.length} produtos prontos para criar a campanha.` : 'Conferência concluída. Veja as pendências ao lado.', !report.valid);
   } catch (error) { status(error.message, true); }
@@ -174,7 +174,7 @@ byId('create').addEventListener('click', async () => {
   try {
     const body = new FormData(); body.append('file', validatedFile); body.append('name', byId('name').value.trim());
     body.append('backgrounds', JSON.stringify(selectedBackgrounds('import')));
-    const data = await request('/api/revista/campaigns', { method: 'POST', body });
+    const data = await request('/api/campanhas', { method: 'POST', body });
     if (data.report) { showReport(data.report); status('O catálogo mudou. Confira as pendências antes de criar.', true); return; }
     resetReport();
     const skippedMessage = data.skippedCount ? ` ${data.skippedCount} ${data.skippedCount === 1 ? 'linha foi ignorada' : 'linhas foram ignoradas'} por erro ou ausência no catálogo.` : '';
@@ -199,24 +199,24 @@ async function loadCampaigns() {
   byId('refresh').disabled = true;
   status('Carregando campanhas…', false, 'list-status');
   try {
-    const { items } = await request('/api/revista/campaigns');
+    const { items } = await request('/api/campanhas');
     byId('campaigns').replaceChildren(...items.map(campaign => {
-      const card = node('article', undefined, 'revista-campaign');
-      const actions = node('div', undefined, 'revista-campaign-actions');
-      const open = node('button', 'Produtos e fundos', 'revista-button secondary'); open.type = 'button';
+      const card = node('article', undefined, 'campanha-campaign');
+      const actions = node('div', undefined, 'campanha-campaign-actions');
+      const open = node('button', 'Produtos e fundos', 'campanha-button secondary'); open.type = 'button';
       open.addEventListener('click', async () => {
         open.disabled = true;
-        try { showCampaign(await request(`/api/revista/campaigns/${campaign.id}`)); }
+        try { showCampaign(await request(`/api/campanhas/${campaign.id}`)); }
         catch (error) { status(error.message, true, 'list-status'); }
         finally { open.disabled = false; }
       });
-      const remove = node('button', 'Remover', 'revista-button danger'); remove.type = 'button';
+      const remove = node('button', 'Remover', 'campanha-button danger'); remove.type = 'button';
       remove.setAttribute('aria-label', `Remover campanha ${campaign.name}`);
       remove.addEventListener('click', async () => {
         if (!window.confirm(`Remover a campanha “${campaign.name}” e todos os seus produtos?`)) return;
         remove.disabled = open.disabled = true;
         try {
-          await request(`/api/revista/campaigns/${campaign.id}`, { method: 'DELETE' });
+          await request(`/api/campanhas/${campaign.id}`, { method: 'DELETE' });
           if (detailCampaign?.id === campaign.id) {
             detailCampaign = null;
             byId('campaign-detail').hidden = true;
@@ -238,5 +238,8 @@ async function loadCampaigns() {
   finally { byId('refresh').disabled = false; }
 }
 byId('refresh').addEventListener('click', loadCampaigns);
-void loadBackgroundOptions();
-void loadCampaigns();
+await sessionReady;
+if (document.documentElement.dataset.userRole === 'admin') {
+  void loadBackgroundOptions();
+  void loadCampaigns();
+}

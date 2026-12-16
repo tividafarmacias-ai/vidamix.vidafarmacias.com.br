@@ -1,3 +1,5 @@
+import { drawStoreFooter } from '../store-footer.js';
+
 export const STORY_VIDEO_DURATION_SECONDS = 15;
 export const STORY_WALLPAPER_DURATION_SECONDS = 3;
 
@@ -87,6 +89,7 @@ export function drawStoryVideoFrame(context, snapshot, seconds) {
         // Fade into the background during the last half-second of the opening.
         context.globalAlpha = 1 - smoothStep((time - (STORY_WALLPAPER_DURATION_SECONDS - WALLPAPER_FADE_DURATION)) / WALLPAPER_FADE_DURATION);
         context.drawImage(snapshot.wallpaper, 0, 0);
+        if (snapshot.storeInfo) drawStoreFooter(context, snapshot.storeInfo);
         return;
       }
       seconds = time - STORY_WALLPAPER_DURATION_SECONDS;
@@ -112,6 +115,7 @@ export function drawStoryVideoFrame(context, snapshot, seconds) {
         context.restore();
       }
     }
+    if (snapshot.storeInfo) drawStoreFooter(context, snapshot.storeInfo);
   } finally {
     context.restore();
   }

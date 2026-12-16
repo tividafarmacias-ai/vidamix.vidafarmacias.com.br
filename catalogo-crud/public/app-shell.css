@@ -7,7 +7,8 @@
 /* Keep the header brand exclusive to the home screen, including during startup. */
 html:not([data-app-screen="home"]) .site-header .site-brand { display: none !important; }
 html:not([data-user-role="admin"]) .admin-only { display: none !important; }
-html:not([data-auth-state="authenticated"]) :is(.studio-main, .catalogue-app, .backgrounds-main, .revista-main, .stories-shell, .stories-topbar, .indoor-main) { visibility: hidden; }
+html:not([data-user-role="cliente"]) .normal-only { display: none !important; }
+html:not([data-auth-state="authenticated"]) :is(.studio-main, .catalogue-app, .backgrounds-main, .campanha-main, .stories-shell, .stories-topbar, .indoor-main) { visibility: hidden; }
 .app-session-error { position: fixed; z-index: 55; top: calc(var(--app-header-height) + 24px); left: 50%; width: min(460px, calc(100% - 32px)); transform: translateX(-50%); padding: 24px; border: 1px solid var(--glass-line); border-radius: 20px; background: var(--color-panel, #fff); color: var(--color-ink, #18334d); box-shadow: var(--glass-shadow); }
 .app-session-error a { color: var(--brand-blue-dark, #17569b); }
 html { scroll-padding-top: calc(var(--app-header-height) + 16px); }

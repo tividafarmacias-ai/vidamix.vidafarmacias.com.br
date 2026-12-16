@@ -148,7 +148,7 @@ test('authentication fails closed without a service; login resources and PWA met
   const app = await fixture(t);
   const origin = await app.start(null);
   for (const route of ['/', '/catalogo', '/catalogo.html', '/artes/stories', '/feed.html',
-    '/artes/indoor-h', '/revista', '/revista/ofertas', '/revista-ofertas.html', '/backgrounds.html']) {
+    '/artes/indoor-h', '/campanha', '/campanha/ofertas', '/campanha-ofertas.html', '/backgrounds.html']) {
     const response = await fetch(origin + route, { redirect: 'manual' });
     assert.equal(response.status, 302, route);
     const destination = new URL(response.headers.get('location'), origin);
@@ -213,17 +213,17 @@ test('client can read products and create all allowed formats, including physica
   assert.equal(session.body.user.role, 'cliente', 'a submitted role cannot elevate the stored account');
   const headers = { Cookie: session.cookie };
   for (const route of ['/', '/index.html', '/catalogo', '/catalogo/', '/catalogo.html', '/artes/stories', '/stories.html',
-    '/artes/feed/', '/feed.html', '/artes/indoor-h', '/indoor-h.html', '/revista/ofertas', '/revista-ofertas.html',
-    '/revista', '/revista/', '/revista.html', '/REVISTA.HTML', '/%72evista.html', '/revista%2ehtml']) {
+    '/artes/feed/', '/feed.html', '/artes/indoor-h', '/indoor-h.html', '/campanha/ofertas', '/campanha-ofertas.html',
+    '/campanha', '/campanha/', '/campanha.html', '/CAMPANHA.HTML', '/%63ampanha.html', '/campanha%2ehtml']) {
     const response = await app.request(route, { headers });
     assert.equal(response.status, 200, route);
     assert.match(response.headers.get('content-type'), /^text\/html/);
   }
   for (const route of ['/api/products', '/api/products/1', '/api/products/by-ean/7891234567890',
     '/api/categories', '/api/summary', '/api/story-backgrounds', '/api/feed-backgrounds',
-    '/api/indoor-backgrounds', '/api/health', '/api/revista/active', '/api/revista/campaigns', '/assets/imagens/produto.png',
+    '/api/indoor-backgrounds', '/api/health', '/api/campanhas/active', '/api/campanhas', '/assets/imagens/produto.png',
     '/story-backgrounds/campanha.png', '/feed-backgrounds/campanha.png', '/indoor-backgrounds/campanha.png',
-    '/js/features/revista/artwork.js']) {
+    '/js/features/campanha/artwork.js']) {
     assert.equal((await app.request(route, { headers })).status, 200, route);
   }
 });
@@ -233,7 +233,7 @@ test('client is denied administrative pages, aliases and every API mutation befo
   const session = await app.login('cliente@example.test');
   const headers = { Cookie: session.cookie };
   for (const route of ['/backgrounds', '/backgrounds/', '/backgrounds.html', '/BACKGROUNDS.HTML',
-    '/%62ackgrounds.html', '/backgrounds.html/', '/revista.html%20', '/revista.html.']) {
+    '/%62ackgrounds.html', '/backgrounds.html/', '/campanha.html%20', '/campanha.html.']) {
     const response = await app.request(route, { headers });
     assert.ok([400, 403, 404].includes(response.status), `${route}: ${response.status} must not expose an admin page`);
   }
@@ -242,8 +242,8 @@ test('client is denied administrative pages, aliases and every API mutation befo
     ['POST', '/api/products/1/image'], ['POST', '/api/backgrounds/stories'],
     ['POST', '/api/backgrounds/feed'], ['POST', '/api/backgrounds/indoor-h'],
     ['DELETE', '/api/backgrounds/stories/campanha.png'],
-    ['GET', '/api/revista/template'], ['POST', '/api/revista/validate'],
-    ['POST', '/api/revista/campaigns'], ['DELETE', '/api/revista/campaigns/1'],
+    ['GET', '/api/campanhas/template'], ['POST', '/api/campanhas/validate'],
+    ['POST', '/api/campanhas'], ['DELETE', '/api/campanhas/1'],
   ]) {
     const response = await app.request(route, { method, headers });
     assert.equal(response.status, 403, `${method} ${route}`);
@@ -291,7 +291,7 @@ test('admin can visit every screen and complete product CRUD with a valid sessio
   const session = await app.login();
   const headers = app.headers(session);
   for (const route of ['/', '/catalogo', '/artes/stories', '/artes/feed', '/artes/indoor-h',
-    '/revista', '/revista.html', '/backgrounds', '/backgrounds.html', '/api/revista/campaigns', '/api/revista/template']) {
+    '/campanha', '/campanha.html', '/backgrounds', '/backgrounds.html', '/api/campanhas', '/api/campanhas/template']) {
     assert.equal((await app.request(route, { headers })).status, 200, route);
   }
   const created = await app.request('/api/products', { method: 'POST',

@@ -25,7 +25,7 @@ Stories, Feed, TV Indoor, A4 e Precificador mantêm rascunhos independentes no `
 do navegador, com produtos, preços e fundo. As alterações são salvas durante
 a edição e restauradas ao atualizar ou voltar ao formato. Também são mantidos
 a composição, os preços de/por, o texto livre e, na TV, a ordem e a duração dos itens.
-Links com outro produto ou seleção da revista iniciam uma nova seleção;
+Links com outro produto ou seleção da campanha iniciam uma nova seleção;
 atualizar o mesmo link preserva as edições. Os rascunhos ficam neste navegador
 e são perdidos se seus dados locais forem apagados.
 
@@ -38,7 +38,7 @@ e continua disponível ao trocar de navegador ou reiniciar a aplicação.
 A tabela é criada automaticamente na inicialização. Inclua o banco nos backups.
 
 Stories, Feed, TV Indoor, A4 e Precificador salvam ao exportar; baixar novamente pelo histórico
-não cria outra entrada. Lotes da revista salvam os últimos 5 PNGs individuais
+não cria outra entrada. Lotes da campanha salvam os últimos 5 PNGs individuais
 após concluir o ZIP. A sexta arte remove a mais antiga da mesma conta, em uma
 transação. Não há importação retroativa das exportações anteriores à feature.
 Cada arquivo pode ter até 100 MB; falhas de salvamento são informadas no editor
@@ -127,21 +127,28 @@ Validação: `npm run test:product-requests`, também incluído em `npm run veri
 ### Acesso ao sistema
 
 O acesso à aplicação exige login em `/login`, usando o e-mail e a senha já
-cadastrados na tabela MySQL `cliente`. O Studio consulta essa tabela sem alterar
-cadastros ou senhas. A conta precisa ter `ativo = 1`, `deleted = 0` ou `NULL`,
+cadastrados na tabela MySQL `cliente`. O Studio não altera credenciais. O usuário
+pode editar endereço, horários e redes sociais da própria loja em `/conta/loja`;
+esses cinco campos ficam na tabela `cliente` após aplicar
+`database/migrations/2026-12-16-store-profile.sql`. A conta precisa ter `ativo = 1`, `deleted = 0` ou `NULL`,
 e `role` igual a `admin` ou `cliente`; outros perfis são bloqueados. E-mails
 duplicados, depois de remover espaços nas extremidades e ignorar maiúsculas,
 não permitem login até serem corrigidos na base de origem.
 
 | Perfil | Permissões |
 | --- | --- |
-| `admin` | Todas as telas e funcionalidades, incluindo gestão do catálogo, revistas e backgrounds |
-| `cliente` | Criar artes de Stories e Feed, criar vídeos de TV Indoor e consultar o catálogo, sem adicionar, editar ou excluir produtos |
+| `admin` | Todas as telas e funcionalidades, incluindo gestão do catálogo, campanhas e backgrounds |
+| `cliente` | Criar artes de Stories, Feed, TV Indoor, A4 e Precificador, consultar o catálogo e editar os dados da própria loja; sem adicionar, editar ou excluir produtos |
 
 Após entrar, o administrador abre a central e o cliente abre `/catalogo`.
 O cliente que acessar `/` também é redirecionado ao catálogo. As permissões são
 verificadas no servidor para páginas, aliases `.html` e API; ocultar os botões
 na interface não é a única proteção.
+
+O usuário MySQL da aplicação precisa de permissões `SELECT` e `UPDATE` na tabela
+`cliente` para que o formulário da loja funcione. A migração SQL adiciona as
+colunas de perfil; execute-a uma vez antes de disponibilizar a atualização de
+dados da loja.
 
 As senhas legadas MD5-crypt (`$1$`) são verificadas de forma compatível, e bcrypt
 (`$2a$`, `$2b$`, `$2y$`) também é aceito. Senhas em texto puro ou formatos
@@ -345,7 +352,7 @@ como **Medicamento**, incluindo contagens e filtros, sem excluir produtos.
 
 As caixinhas de Tarjado e Genérico já estão incluídas em `assets/imagens/`.
 Todos os produtos desses grupos usam a caixinha correspondente no catálogo,
-na revista e nos editores, inclusive produtos antigos com foto própria. O indicador
+na campanha e nos editores, inclusive produtos antigos com foto própria. O indicador
 legado `generico` seleciona a caixa de Genérico; nomes no plural também são aceitos.
 Trocar de grupo troca a caixinha, sem sobrescrever a referência da foto individual.
 Em **Configurar imagens padrão**, é possível substituir a caixinha de um grupo.
@@ -364,8 +371,8 @@ Os testes deste fluxo fazem parte de `npm run test:catalogue`.
 | `/artes/stories` | Editor de artes para Stories |
 | `/artes/feed` | Editor de artes para Feed vertical (4:5) |
 | `/artes/indoor-h` | Carrossel de cinco produtos para TV Indoor horizontal (16:9) |
-| `/revista` | Gestão de revistas, exclusiva do administrador |
-| `/revista/ofertas` | Produtos da revista vigente, seleção e criação em lote |
+| `/campanha` | Importação e gestão para administradores; criação pelo catálogo para clientes |
+| `/campanha/ofertas` | Campanhas globais vigentes e campanha pessoal do cliente |
 | `/backgrounds` | Gestão de backgrounds, exclusiva do administrador |
 | `/api/auth/session` | Sessão atual e token CSRF |
 | `/api/auth/login` e `/api/auth/logout` | Entrada e saída via POST |
@@ -374,39 +381,47 @@ Os testes deste fluxo fazem parte de `npm run test:catalogue`.
 Os caminhos antigos de arquivos continuam funcionando como compatibilidade, mas
 novas telas devem ser registradas por rota semântica.
 
-Na tela **Revista**, os **Backgrounds da revista** permitem vincular um fundo já
+Na tela **Campanha**, os **Backgrounds da campanha** permitem vincular um fundo já
 cadastrado para cada formato (Story, Feed e TV Indoor), com prévia da imagem.
-Para alterar uma revista existente, abra **Produtos e fundos**, escolha os fundos
-e clique em **Salvar backgrounds**. Os anúncios abertos pelos produtos da revista
+Para alterar uma campanha existente, abra **Produtos e fundos**, escolha os fundos
+e clique em **Salvar backgrounds**. Os anúncios abertos pelos produtos da campanha
 vigente recebem o produto, o preço e o fundo daquele formato, incluindo
 o wallpaper associado quando houver. **Sem vínculo** mantém a escolha habitual
 no editor. Se um fundo vinculado for removido, o editor pede outra seleção e
 preserva o produto e o preço. A atualização do banco é automática e mantém as
-revistas existentes; reimportar uma planilha não altera seus vínculos salvos.
+campanhas existentes; reimportar uma planilha não altera seus vínculos salvos.
 
-A chamada da revista na Central abre **`/revista/ofertas`**. A lista de produtos
+A chamada da campanha na Central abre **`/campanha/ofertas`**. Administradores
+criam campanhas globais por planilha. Clientes escolhem produtos do catálogo,
+podem bipar o código de barras pela câmera e informam o preço final, com preço
+antigo opcional. O preço antigo alimenta os campos **De / Por** dos editores.
+Cada cliente pode manter uma campanha pessoal de até 50 produtos; ela aparece
+somente na conta que a criou. Remover a campanha libera a criação de outra.
+Campanhas globais do administrador continuam disponíveis para todos os clientes.
+
+A lista de produtos
 fica nessa tela, com busca, seleção individual, **Selecionar resultados** e
 **Limpar seleção**. Selecionar resultados inclui todos os produtos disponíveis
 da busca, inclusive os que ainda não aparecem na primeira página. A seleção
 permanece ao buscar, carregar mais produtos e voltar dos editores na mesma aba.
 
 **Exportar Feed em lote** e **Exportar Stories em lote** abrem o editor com o
-primeiro produto e o fundo vinculado à revista. Confira ou troque o fundo e clique
+primeiro produto e o fundo vinculado à campanha. Confira ou troque o fundo e clique
 em **Baixar lote em ZIP**. Cada produto gera um PNG individual, com o preço atual
-da revista e ajuste automático, em 1080 × 1350 (Feed) ou 1080 × 1920 (Stories).
+da campanha e ajuste automático, em 1080 × 1350 (Feed) ou 1080 × 1920 (Stories).
 O painel mostra o progresso, permite cancelar e oferece o download novamente.
 Lotes acima de 256 MB devem ser divididos em seleções menores. Falhas interrompem
 o lote sem apresentar um ZIP incompleto como concluído.
 
 **Criar vídeo Indoor** leva todos os selecionados ao editor, com seus preços e
-o fundo da revista. Nesse fluxo, o vídeo aceita a quantidade selecionada, inclusive
+o fundo da campanha. Nesse fluxo, o vídeo aceita a quantidade selecionada, inclusive
 um produto ou mais de cinco. É possível revisar a ordem, remover produtos e
 definir 10, 15 ou 20 segundos por oferta antes de conferir a prévia e baixar MP4.
 O fluxo comum do Indoor continua usando cinco produtos.
 
 Somente os IDs são guardados no navegador: preços, disponibilidade e vigência
 são conferidos no servidor ao abrir a seleção e antes de gerar o lote de PNGs.
-Uma seleção de uma revista que deixou de ser vigente pede nova escolha.
+Uma seleção de uma campanha que deixou de ser vigente pede nova escolha.
 
 ## Editor de Feed
 
@@ -453,7 +468,7 @@ reordene os itens, escolha o tempo de cada um e preencha os preços opcionais.
 A prévia atualiza automaticamente a cada alteração, mesmo durante uma seleção
 parcial. Os atalhos abaixo do vídeo permitem conferir a abertura e cada oferta.
 A exportação fica disponível quando os cinco produtos, o fundo e as imagens
-estiverem prontos; seleções vindas da revista mantêm sua quantidade de ofertas.
+estiverem prontos; seleções vindas da campanha mantêm sua quantidade de ofertas.
 
 Use **Baixar MP4** no topo e acompanhe a geração abaixo da prévia. O vídeo é
 criado no navegador; mantenha a página aberta até a conclusão. Depois, transfira

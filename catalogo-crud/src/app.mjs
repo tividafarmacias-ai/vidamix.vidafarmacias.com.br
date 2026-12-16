@@ -7,7 +7,7 @@ import { defaultSecurityHeaders, readJsonBody, sendError, sendJson, sendNoConten
 import { serveFile } from './http/static-files.mjs';
 import { createProductService } from './modules/products/product-service.mjs';
 import { createProductRequestService } from './modules/product-requests/product-request-service.mjs';
-import { createRevistaService } from './modules/revista/revista-service.mjs';
+import { createCampanhaService } from './modules/campanha/campanha-service.mjs';
 import { productImageUrl, productImagesDirectory, resolveProductImage } from './modules/products/product-images.mjs';
 import {
   createStoryBackgroundService,
@@ -32,10 +32,6 @@ const publicPwaFiles = new Set([
 const themeDownloadFiles = new Set([
   '/downloads/instrucoes-tecnicas-temas-ia.md',
 ]);
-const temporarilyHiddenCreationPages = new Set([
-  '/artes/a4', '/a4.html', '/artes/precificador', '/precificador.html',
-]);
-
 function isSafeStaticMethod(method) {
   return method === 'GET' || method === 'HEAD';
 }
@@ -46,7 +42,7 @@ function requestUrl(request) {
   return new URL(request.url || '/', 'http://localhost');
 }
 
-export function createApplication({ config, database, authService = null, logger = console }) {
+export function createApplication({ config, database, authService = null, storeProfileService = null, logger = console }) {
   const productService = createProductService({ database, imagesDirectory: config.imagesDirectory });
   const storyBackgroundService = createStoryBackgroundService({
     storyBackgroundsDirectory: config.storyBackgroundsDirectory,
@@ -69,7 +65,8 @@ export function createApplication({ config, database, authService = null, logger
   const apiRouter = createApiRouter({
     productRequestService: createProductRequestService({ database, productService, imagesDirectory: config.imagesDirectory }),
     artworkService: createArtworkService({ database }),
-    revistaService: createRevistaService({ database, imagesDirectory: config.imagesDirectory }),
+    campanhaService: createCampanhaService({ database, imagesDirectory: config.imagesDirectory }),
+    storeProfileService: storeProfileService || { get: async () => null, update: async () => null },
     productService, storyBackgroundService, feedBackgroundService, indoorBackgroundService, backgroundManagers,
   });
   const backgroundRoutes = [
@@ -116,11 +113,6 @@ export function createApplication({ config, database, authService = null, logger
         if (isSafeStaticMethod(request.method) && (pageFile || route === '/')) {
           redirect(`/login?next=${encodeURIComponent(pathname + url.search)}`);
         } else sendError(response, 401, 'Entre na sua conta para continuar.');
-        return;
-      }
-
-      if (isSafeStaticMethod(request.method) && temporarilyHiddenCreationPages.has(route)) {
-        redirect('/');
         return;
       }
 

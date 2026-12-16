@@ -7,7 +7,7 @@ import { getArtworkFormat } from '../public/js/features/stories/formats.js';
 import { getStoriesEditorElements } from '../public/js/features/stories/dom.js';
 import { createStoriesEditorState } from '../public/js/features/stories/state.js';
 import { bindPriceInput } from '../public/js/features/stories/price-input.js';
-import { loadArtworkSelection } from '../public/js/features/revista/artwork.js';
+import { loadArtworkSelection } from '../public/js/features/campanha/artwork.js';
 import { createArtworkDraftStore, findDraftBackground } from '../public/js/features/artwork-draft.js';
 import { memoryStorage } from './fixtures/artwork-draft.mjs';
 

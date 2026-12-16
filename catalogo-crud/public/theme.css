@@ -112,6 +112,7 @@
   color: var(--color-muted); border-color: var(--glass-line); background: var(--color-surface);
 }
 [data-theme="dark"] :is(.is-error, #story-mobile-status.is-error, .ean-scanner-status.is-error) { color: var(--danger) !important; }
+[data-theme="dark"] .a4-page .is-error { color: var(--danger) !important; }
 [data-theme="dark"] :is(#story-mobile-canvas-status, #story-mobile-status.is-error) { color: var(--danger); background: var(--color-red-soft); border-color: #774454; }
 
 /* Keep white labels readable on filled blue actions after changing text tokens. */

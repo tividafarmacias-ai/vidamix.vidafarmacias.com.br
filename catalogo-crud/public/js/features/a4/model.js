@@ -75,7 +75,7 @@ export function normalizeA4Draft(value) {
   }).slice(0, PRODUCT_LIMIT);
   const source = value.background?.source === 'stories' ? 'stories' : 'feed';
   return { selection, layout: LAYOUTS.some(item => item.id === value.layout) ? value.layout : 'vitrine',
-    title: text(value.title, 65), footer: text(value.footer, 160),
+    title: text(value.title, 65), footer: text(value.footer, 160), validityDate: text(value.validityDate, 10),
     backgroundMode: value.backgroundMode === 'soft' ? 'soft' : 'bands',
     background: value.background?.arquivo && source === 'feed' && !text(value.background.url, 2000).includes('/story-backgrounds/') ? { arquivo: text(value.background.arquivo, 240),
       source, nome: text(value.background.nome, 240), url: text(value.background.url, 2000) } : null };
