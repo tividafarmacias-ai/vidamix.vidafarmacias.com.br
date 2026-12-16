@@ -1,22 +1,13 @@
-# Imagens de tema para campanhas
+# Backgrounds por formato
 
-## Arquivos obrigatórios
+Os formatos são cadastrados separadamente. Um background de Stories ou Feed não precisa ter um correspondente nos demais formatos.
 
-Envie quatro imagens para cadastrar um tema completo:
+| Formato | Imagens necessárias | Proporção e resolução recomendada |
+| --- | --- | --- |
+| Stories | Um background vertical | 9:16 · 1080 × 1920 px |
+| Feed | Um background vertical | 4:5 · 1080 × 1350 px |
+| TV Indoor | Fundo das ofertas e capa de abertura | 16:9 · 1920 × 1080 px cada |
 
-| Campo no Estúdio | Proporção | Resolução recomendada | Uso |
-| --- | --- | --- | --- |
-| Stories | 9:16 vertical | 1080 × 1920 px | Fundo das artes e vídeos de Stories. |
-| Feed | 4:5 vertical | 1080 × 1350 px | Fundo das artes e vídeos de Feed. |
-| TV Indoor · fundo | 16:9 horizontal | 1920 × 1080 px | Fundo das cenas com os produtos. |
-| TV Indoor · capa | 16:9 horizontal | 1920 × 1080 px | Abertura do vídeo antes das ofertas. |
+Use PNG, JPG/JPEG ou WEBP com até 20 MB por imagem. Exporte cada arquivo na proporção indicada, sem moldura externa ou montagem de prévia. O fundo da TV Indoor recebe os produtos; a capa aparece na abertura do vídeo.
 
-Cada imagem pode estar em PNG, JPG/JPEG ou WEBP e ter até 20 MB. Use arquivos com pelo menos 600 × 1000 px para Stories, 600 × 750 px para Feed e 800 × 450 px para TV Indoor, sempre respeitando a proporção indicada.
-
-## Preparação
-
-- Exporte cada formato como uma imagem independente, sem moldura externa ou montagem de prévia.
-- Deixe textos, logotipos e elementos importantes dentro da área visível após o enquadramento na proporção indicada.
-- O fundo da TV Indoor recebe os produtos; a capa é exibida na abertura do vídeo.
-- O Estúdio ajusta as imagens para as dimensões padrão de cada formato ao salvá-las.
-- Não envie arquivos PDF ou vídeo.
+Na página de importação, selecione a aba do formato que deseja cadastrar. A TV Indoor exige o fundo e a capa no mesmo envio. Stories e Feed são enviados individualmente.

@@ -30,74 +30,62 @@
       <section class="backgrounds-heading" aria-labelledby="backgrounds-title">
         <div>
           <h1 id="backgrounds-title">Estúdio de temas</h1>
+          <p>Cadastre e gerencie os backgrounds de cada formato separadamente.</p>
         </div>
-        <a class="backgrounds-secondary-action" href="/">Voltar para a central →</a>
+        <div class="backgrounds-heading-actions">
+          <button class="background-guide-button" id="background-guide-open" type="button" aria-haspopup="dialog" aria-controls="background-guide-modal">Ver requisitos</button>
+          <a class="background-download-button" href="/downloads/instrucoes-tecnicas-temas-ia.md" download="instrucoes-tecnicas-temas-ia.md">Instruções</a>
+          <a class="backgrounds-secondary-action" href="/">Voltar para a central →</a>
+        </div>
       </section>
 
+      <nav class="background-tabs" aria-label="Formato do background" role="tablist">
+        <button id="background-tab-stories" type="button" role="tab" aria-selected="true" aria-controls="background-panel" data-format="stories">
+          Stories <span>1080 × 1920 · 9:16</span>
+        </button>
+        <button id="background-tab-feed" type="button" role="tab" aria-selected="false" aria-controls="background-panel" data-format="feed" tabindex="-1">
+          Feed <span>1080 × 1350 · 4:5</span>
+        </button>
+        <button id="background-tab-indoor" type="button" role="tab" aria-selected="false" aria-controls="background-panel" data-format="indoor-h" tabindex="-1">
+          TV Indoor <span>1920 × 1080 · 16:9</span>
+        </button>
+      </nav>
+
       <div class="backgrounds-layout">
-        <section class="background-upload-panel" aria-labelledby="upload-title">
+        <section class="background-upload-panel" id="background-panel" role="tabpanel" aria-labelledby="background-tab-stories">
           <div class="background-panel-heading">
             <div>
-              <p class="backgrounds-kicker">Novo tema</p>
-              <h2 id="upload-title">Cadastrar tema</h2>
+              <p class="backgrounds-kicker">Formato selecionado</p>
+              <h2 id="upload-title">Adicionar background</h2>
             </div>
-            <button class="background-guide-button" id="background-guide-open" type="button" aria-haspopup="dialog" aria-controls="background-guide-modal">
-              <span aria-hidden="true">ⓘ</span> Requisitos das imagens
-            </button>
+            <span class="background-format-badge" id="background-format-badge">Stories</span>
           </div>
-          <nav class="background-download-actions" aria-label="Arquivos técnicos para temas">
-            <a class="background-download-button" href="/downloads/instrucoes-tecnicas-temas-ia.md" download="instrucoes-tecnicas-temas-ia.md">
-              <span aria-hidden="true">↓</span> Instruções de imagens (.md)
-            </a>
-          </nav>
+          <p class="background-panel-help" id="upload-help">Envie uma imagem vertical exclusiva para Stories.</p>
 
           <form id="background-form" class="background-form" novalidate>
             <label class="background-field">
-              <span>Nome do tema <small>(opcional)</small></span>
-              <input id="background-name" name="nome" type="text" maxlength="80" placeholder="Ex.: Abraço de amor e cuidado" autocomplete="off" />
+              <span>Nome deste background <small>(opcional)</small></span>
+              <input id="background-name" name="nome" type="text" maxlength="80" placeholder="Ex.: Campanha de inverno" autocomplete="off" />
             </label>
 
             <label class="background-file-field">
-              <span>Stories · vertical 9:16</span>
-              <input id="background-file-stories" name="stories" type="file" accept="image/png,image/jpeg,image/webp" required />
-              <strong id="background-file-name-stories">Nenhum arquivo escolhido</strong>
-              <small>1080 × 1920 px · PNG, JPG ou WEBP · até 20 MB</small>
+              <span id="background-file-label">Imagem vertical de Stories</span>
+              <input id="background-file" name="background" type="file" accept="image/png,image/jpeg,image/webp" required />
+              <strong id="background-file-name">Nenhum arquivo escolhido</strong>
+              <small>PNG, JPG ou WEBP · até 20 MB</small>
             </label>
 
-            <label class="background-file-field">
-              <span>Feed · vertical 4:5</span>
-              <input id="background-file-feed" name="feed" type="file" accept="image/png,image/jpeg,image/webp" required />
-              <strong id="background-file-name-feed">Nenhum arquivo escolhido</strong>
-              <small>1080 × 1350 px · PNG, JPG ou WEBP · até 20 MB</small>
+            <label class="background-file-field" id="wallpaper-field" hidden>
+              <span>Imagem da capa de abertura</span>
+              <input id="wallpaper-file" name="wallpaper" type="file" accept="image/png,image/jpeg,image/webp" />
+              <strong id="wallpaper-file-name">Nenhum arquivo escolhido</strong>
+              <small>TV Indoor usa a capa antes de exibir as ofertas.</small>
             </label>
 
-            <label class="background-file-field">
-              <span>TV Indoor · fundo das ofertas</span>
-              <input id="background-file-indoor-background" name="indoorBackground" type="file" accept="image/png,image/jpeg,image/webp" required />
-              <strong id="background-file-name-indoor-background">Nenhum arquivo escolhido</strong>
-              <small>1920 × 1080 px · PNG, JPG ou WEBP · até 20 MB</small>
-            </label>
-
-            <label class="background-file-field">
-              <span>TV Indoor · capa de abertura</span>
-              <input id="background-file-indoor-cover" name="indoorCover" type="file" accept="image/png,image/jpeg,image/webp" required />
-              <strong id="background-file-name-indoor-cover">Nenhum arquivo escolhido</strong>
-              <small>1920 × 1080 px · PNG, JPG ou WEBP · até 20 MB</small>
-            </label>
-
-            <section class="background-import-preview" id="background-import-preview" hidden aria-labelledby="preview-title">
-              <div class="background-preview-heading">
-                <h3 id="preview-title">Prévia das quatro imagens</h3>
-              </div>
-              <div class="background-preview-grid">
-                <figure><canvas id="preview-stories" width="270" height="480"></canvas><figcaption>Stories · 9:16</figcaption></figure>
-                <figure><canvas id="preview-feed" width="320" height="400"></canvas><figcaption>Feed · 4:5</figcaption></figure>
-                <figure><canvas id="preview-indoor-background" width="480" height="270"></canvas><figcaption>TV Indoor · fundo</figcaption></figure>
-                <figure><canvas id="preview-indoor-cover" width="480" height="270"></canvas><figcaption>TV Indoor · capa</figcaption></figure>
-              </div>
-            </section>
-
-            <button class="background-primary-button" id="background-submit" type="submit" disabled>Salvar tema</button>
+            <p class="background-indoor-note" id="indoor-note" hidden>
+              TV Indoor exige duas imagens: o fundo das ofertas e a capa de abertura. Este cadastro é independente de Stories e Feed.
+            </p>
+            <button class="background-primary-button" id="background-submit" type="submit">Adicionar background</button>
             <p class="background-status" id="background-form-status" role="status" aria-live="polite"></p>
           </form>
         </section>
@@ -105,11 +93,12 @@
         <section class="background-library-panel" aria-labelledby="library-title">
           <div class="background-panel-heading library-heading">
             <div>
-              <h2 id="library-title">Temas salvos</h2>
+              <p class="backgrounds-kicker">Arquivos deste formato</p>
+              <h2 id="library-title">Biblioteca de Stories</h2>
             </div>
-            <span class="background-count" id="background-count">0 temas</span>
+            <span class="background-count" id="background-count">0 itens</span>
           </div>
-          <p class="background-status" id="background-list-status" role="status" aria-live="polite">Carregando temas…</p>
+          <p class="background-status" id="background-list-status" role="status" aria-live="polite">Carregando backgrounds…</p>
           <div class="background-grid" id="background-list" aria-busy="true"></div>
         </section>
       </div>
@@ -118,21 +107,20 @@
     <dialog class="background-guide-modal" id="background-guide-modal" aria-labelledby="background-guide-title">
       <div class="background-guide-modal-header">
         <div>
-          <p class="backgrounds-kicker">Quatro arquivos por tema</p>
-          <h2 id="background-guide-title">Requisitos das imagens</h2>
+          <p class="backgrounds-kicker">Importação por formato</p>
+          <h2 id="background-guide-title">Resoluções recomendadas</h2>
         </div>
         <button class="background-guide-close" id="background-guide-close" type="button" aria-label="Fechar requisitos">×</button>
       </div>
       <div class="background-guide-modal-body">
         <div class="background-guide-cards">
-          <article><strong>Stories</strong><span>Imagem vertical 9:16. Recomendado: 1080 × 1920 px.</span></article>
-          <article><strong>Feed</strong><span>Imagem vertical 4:5. Recomendado: 1080 × 1350 px.</span></article>
-          <article><strong>TV Indoor · fundo</strong><span>Imagem horizontal 16:9 que recebe os produtos. Recomendado: 1920 × 1080 px.</span></article>
-          <article><strong>TV Indoor · capa</strong><span>Imagem horizontal 16:9 usada na abertura do vídeo. Recomendado: 1920 × 1080 px.</span></article>
+          <article><strong>Stories</strong><span>Uma imagem vertical 9:16 · 1080 × 1920 px.</span></article>
+          <article><strong>Feed</strong><span>Uma imagem vertical 4:5 · 1080 × 1350 px.</span></article>
+          <article><strong>TV Indoor</strong><span>Duas imagens horizontais 16:9 · 1920 × 1080 px: fundo das ofertas e capa de abertura.</span></article>
         </div>
       </div>
       <div class="background-guide-modal-footer">
-        <span>Envie as quatro imagens para salvar o tema completo.</span>
+        <span>Cada formato é cadastrado e gerenciado separadamente.</span>
         <button class="background-primary-button" id="background-guide-done" type="button">Entendi</button>
       </div>
     </dialog>

@@ -1,22 +1,45 @@
 import { authFetch } from './js/auth-session.js';
 
-const IMAGE_FIELDS = [
-  { key: 'stories', input: '#background-file-stories', name: '#background-file-name-stories', canvas: '#preview-stories', label: 'Stories', width: 1080, height: 1920, minWidth: 600, minHeight: 1000, tolerance: 0.012 },
-  { key: 'feed', input: '#background-file-feed', name: '#background-file-name-feed', canvas: '#preview-feed', label: 'Feed', width: 1080, height: 1350, minWidth: 600, minHeight: 750, tolerance: 0.012 },
-  { key: 'indoorBackground', input: '#background-file-indoor-background', name: '#background-file-name-indoor-background', canvas: '#preview-indoor-background', label: 'fundo da TV Indoor', width: 1920, height: 1080, minWidth: 800, minHeight: 450, tolerance: 0.025 },
-  { key: 'indoorCover', input: '#background-file-indoor-cover', name: '#background-file-name-indoor-cover', canvas: '#preview-indoor-cover', label: 'capa da TV Indoor', width: 1920, height: 1080, minWidth: 800, minHeight: 450, tolerance: 0.025 },
-].map((field) => ({
-  ...field,
-  input: document.querySelector(field.input),
-  name: document.querySelector(field.name),
-  canvas: document.querySelector(field.canvas),
-}));
+const FORMATS = Object.freeze({
+  stories: {
+    label: 'Stories',
+    endpoint: '/api/story-backgrounds',
+    upload: '/api/backgrounds/stories',
+    fileLabel: 'Imagem vertical de Stories',
+    help: 'Cadastre somente o background vertical de Stories. Este arquivo não depende do Feed ou da TV Indoor.',
+  },
+  feed: {
+    label: 'Feed',
+    endpoint: '/api/feed-backgrounds',
+    upload: '/api/backgrounds/feed',
+    fileLabel: 'Imagem vertical de Feed',
+    help: 'Cadastre somente o background 4:5 de Feed. Este arquivo não depende de Stories ou da TV Indoor.',
+  },
+  'indoor-h': {
+    label: 'TV Indoor',
+    endpoint: '/api/indoor-backgrounds',
+    upload: '/api/backgrounds/indoor-h',
+    fileLabel: 'Imagem do fundo das ofertas',
+    help: 'Cadastre o fundo das ofertas e a capa de abertura da TV Indoor. Este formato é independente de Stories e Feed.',
+  },
+});
 
 const elements = {
+  tabs: [...document.querySelectorAll('[data-format]')],
+  panel: document.querySelector('#background-panel'),
   form: document.querySelector('#background-form'),
-  preview: document.querySelector('#background-import-preview'),
+  formatBadge: document.querySelector('#background-format-badge'),
+  uploadHelp: document.querySelector('#upload-help'),
+  fileLabel: document.querySelector('#background-file-label'),
+  file: document.querySelector('#background-file'),
+  fileName: document.querySelector('#background-file-name'),
+  wallpaperField: document.querySelector('#wallpaper-field'),
+  wallpaperFile: document.querySelector('#wallpaper-file'),
+  wallpaperFileName: document.querySelector('#wallpaper-file-name'),
+  indoorNote: document.querySelector('#indoor-note'),
   submit: document.querySelector('#background-submit'),
   formStatus: document.querySelector('#background-form-status'),
+  libraryTitle: document.querySelector('#library-title'),
   count: document.querySelector('#background-count'),
   listStatus: document.querySelector('#background-list-status'),
   list: document.querySelector('#background-list'),
@@ -27,8 +50,9 @@ const elements = {
   guideDone: document.querySelector('#background-guide-done'),
 };
 
+let currentFormat = 'stories';
 let toastTimer;
-let previewRequest = 0;
+let listRequest = 0;
 
 function setStatus(element, message, error = false) {
   element.textContent = message;
@@ -50,63 +74,34 @@ async function requestJson(url, options) {
   return data;
 }
 
-async function decodeImage(file) {
-  if (typeof createImageBitmap === 'function') {
-    const image = await createImageBitmap(file);
-    return { image, release: () => image.close?.() };
-  }
-
-  const url = URL.createObjectURL(file);
-  const image = new Image();
-  image.decoding = 'async';
-  image.src = url;
-  try { await image.decode(); }
-  catch (error) { URL.revokeObjectURL(url); throw error; }
-  return { image, release: () => URL.revokeObjectURL(url) };
+function setSelectedFileName(input, output) {
+  output.textContent = input.files?.[0]?.name || 'Nenhum arquivo escolhido';
 }
 
-function validateImageSize(image, field) {
-  const ratio = field.width / field.height;
-  const imageRatio = image.width / image.height;
-  if (image.width < field.minWidth || image.height < field.minHeight
-    || Math.abs(imageRatio - ratio) > field.tolerance) {
-    throw new Error(`${field.label}: envie uma imagem ${field.width} × ${field.height} (${imageRatio < 1 ? 'vertical' : 'horizontal'}), com pelo menos ${field.minWidth} × ${field.minHeight} px.`);
-  }
-}
-
-async function renderPreviews() {
-  const requestId = ++previewRequest;
-  elements.submit.disabled = true;
-  elements.preview.hidden = true;
-  const missing = IMAGE_FIELDS.filter(({ input }) => !input.files?.[0]);
-  if (missing.length) {
-    setStatus(elements.formStatus, 'Selecione as quatro imagens para conferir as prévias.');
-    return;
-  }
-
-  try {
-    for (const field of IMAGE_FIELDS) {
-      const file = field.input.files[0];
-      if (file.size > 20 * 1024 * 1024) throw new Error(`${field.label}: o limite por imagem é 20 MB.`);
-      const { image, release } = await decodeImage(file);
-      try {
-        if (requestId !== previewRequest) return;
-        validateImageSize(image, field);
-        const context = field.canvas.getContext('2d');
-        context.clearRect(0, 0, field.canvas.width, field.canvas.height);
-        context.drawImage(image, 0, 0, field.canvas.width, field.canvas.height);
-      } finally {
-        release();
-      }
-    }
-    if (requestId !== previewRequest) return;
-    elements.preview.hidden = false;
-    elements.submit.disabled = false;
-    setStatus(elements.formStatus, 'Quatro imagens prontas. Confira a capa e os fundos antes de salvar.');
-  } catch (error) {
-    if (requestId !== previewRequest) return;
-    setStatus(elements.formStatus, error.message || 'Não foi possível preparar as prévias. Confira os arquivos.', true);
-  }
+function updateFormat(format) {
+  if (!FORMATS[format]) return;
+  currentFormat = format;
+  const config = FORMATS[format];
+  elements.tabs.forEach((tab) => {
+    const selected = tab.dataset.format === format;
+    tab.setAttribute('aria-selected', String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+  });
+  const selectedTab = elements.tabs.find((tab) => tab.dataset.format === format);
+  elements.panel.setAttribute('aria-labelledby', selectedTab.id);
+  elements.formatBadge.textContent = config.label;
+  elements.uploadHelp.textContent = config.help;
+  elements.libraryTitle.textContent = `Biblioteca de ${config.label}`;
+  elements.fileLabel.textContent = config.fileLabel;
+  const indoor = format === 'indoor-h';
+  elements.wallpaperField.hidden = !indoor;
+  elements.indoorNote.hidden = !indoor;
+  elements.wallpaperFile.required = indoor;
+  elements.form.reset();
+  elements.fileName.textContent = 'Nenhum arquivo escolhido';
+  elements.wallpaperFileName.textContent = 'Nenhum arquivo escolhido';
+  setStatus(elements.formStatus, '');
+  void loadBackgrounds();
 }
 
 function makeImage(url, alt) {
@@ -121,76 +116,92 @@ function makeImage(url, alt) {
 function renderCard(item) {
   const card = document.createElement('article');
   card.className = 'background-card';
+
   const previews = document.createElement('div');
-  previews.className = 'background-theme-previews';
-  const formats = [
-    ['Stories', item.stories_preview_url || item.preview_url, 'story'],
-    ['Feed', item.feed_preview_url, 'feed'],
-    ['TV Indoor · fundo', item.indoor_preview_url, 'indoor'],
-    ['TV Indoor · capa', item.indoor_cover_preview_url, 'indoor-cover'],
-  ].filter(([, url]) => url);
-  for (const [label, url, className] of formats) {
-    const figure = document.createElement('figure');
-    figure.className = `background-theme-preview background-theme-preview-${className}`;
-    figure.append(makeImage(url, `${item.nome} — ${label}`));
-    const caption = document.createElement('figcaption');
-    caption.textContent = label;
-    figure.append(caption);
-    previews.append(figure);
+  previews.className = `background-previews${item.wallpaper_url ? ' has-wallpaper' : ''}`;
+  const primary = document.createElement('figure');
+  primary.className = 'background-preview';
+  primary.append(makeImage(item.thumbnail_url || item.url, `${item.nome} — background`));
+  const primaryCaption = document.createElement('figcaption');
+  primaryCaption.textContent = currentFormat === 'indoor-h' ? 'Fundo das ofertas' : 'Background';
+  primary.append(primaryCaption);
+  previews.append(primary);
+
+  if (item.wallpaper_url) {
+    const wallpaper = document.createElement('figure');
+    wallpaper.className = 'background-preview';
+    wallpaper.append(makeImage(item.wallpaper_thumbnail_url || item.wallpaper_url, `${item.nome} — capa de abertura`));
+    const wallpaperCaption = document.createElement('figcaption');
+    wallpaperCaption.textContent = 'Capa de abertura';
+    wallpaper.append(wallpaperCaption);
+    previews.append(wallpaper);
   }
 
   const content = document.createElement('div');
   content.className = 'background-card-content';
   const title = document.createElement('h3');
-  title.textContent = item.nome || 'Tema sem nome';
+  title.textContent = item.nome || 'Background sem nome';
   const meta = document.createElement('p');
-  meta.textContent = 'Stories · Feed · TV Indoor (fundo e capa)';
+  meta.textContent = item.wallpaper_url ? 'Fundo e capa cadastrados neste formato' : 'Um background cadastrado neste formato';
   const remove = document.createElement('button');
   remove.className = 'background-remove-button';
   remove.type = 'button';
-  remove.textContent = 'Remover tema';
-  remove.addEventListener('click', () => removeTheme(item));
+  remove.textContent = 'Remover deste formato';
+  remove.addEventListener('click', () => removeBackground(item));
   content.append(title, meta, remove);
   card.append(previews, content);
   return card;
 }
 
-async function loadThemes() {
+async function loadBackgrounds() {
+  const format = currentFormat;
+  const requestId = ++listRequest;
   elements.list.replaceChildren();
   elements.list.setAttribute('aria-busy', 'true');
-  setStatus(elements.listStatus, 'Carregando temas…');
+  setStatus(elements.listStatus, `Carregando backgrounds de ${FORMATS[format].label}…`);
   try {
-    const response = await requestJson('/api/background-themes');
+    const response = await requestJson(FORMATS[format].endpoint);
+    if (requestId !== listRequest) return;
     const items = Array.isArray(response.items) ? response.items : [];
-    elements.count.textContent = `${items.length} ${items.length === 1 ? 'tema' : 'temas'}`;
+    elements.count.textContent = `${items.length} ${items.length === 1 ? 'item' : 'itens'}`;
     elements.list.replaceChildren(...items.map(renderCard));
-    setStatus(elements.listStatus, items.length ? '' : 'Nenhum tema salvo ainda.');
+    setStatus(elements.listStatus, items.length ? '' : `Ainda não há backgrounds cadastrados para ${FORMATS[format].label}.`);
   } catch (error) {
-    setStatus(elements.listStatus, error.message, true);
+    if (requestId === listRequest) setStatus(elements.listStatus, error.message, true);
   } finally {
-    elements.list.setAttribute('aria-busy', 'false');
+    if (requestId === listRequest) elements.list.setAttribute('aria-busy', 'false');
   }
 }
 
-async function removeTheme(item) {
-  if (!window.confirm(`Remover o tema “${item.nome || 'sem nome'}” e todas as imagens?`)) return;
+async function removeBackground(item) {
+  const format = currentFormat;
+  const itemName = item.nome || 'este background';
+  const suffix = item.wallpaper_url ? ' e a capa de abertura' : '';
+  if (!window.confirm(`Remover “${itemName}” de ${FORMATS[format].label}${suffix}?`)) return;
   try {
-    await requestJson(`/api/background-themes/${encodeURIComponent(item.arquivo)}`, { method: 'DELETE' });
-    showToast('Tema removido.');
-    await loadThemes();
+    await requestJson(`/api/backgrounds/${format}/${encodeURIComponent(item.id || item.arquivo)}`, { method: 'DELETE' });
+    showToast(`Background removido de ${FORMATS[format].label}.`);
+    await loadBackgrounds();
   } catch (error) {
     showToast(error.message, true);
   }
 }
 
-for (const field of IMAGE_FIELDS) {
-  field.input.addEventListener('change', () => {
-    field.name.textContent = field.input.files?.[0]?.name || 'Nenhum arquivo escolhido';
-    setStatus(elements.formStatus, '');
-    void renderPreviews();
+elements.tabs.forEach((tab, index) => {
+  tab.addEventListener('click', () => updateFormat(tab.dataset.format));
+  tab.addEventListener('keydown', (event) => {
+    const nextIndex = event.key === 'ArrowRight' ? (index + 1) % elements.tabs.length
+      : event.key === 'ArrowLeft' ? (index - 1 + elements.tabs.length) % elements.tabs.length
+        : event.key === 'Home' ? 0 : event.key === 'End' ? elements.tabs.length - 1 : -1;
+    if (nextIndex < 0) return;
+    event.preventDefault();
+    elements.tabs[nextIndex].focus();
+    updateFormat(elements.tabs[nextIndex].dataset.format);
   });
-}
+});
 
+elements.file.addEventListener('change', () => setSelectedFileName(elements.file, elements.fileName));
+elements.wallpaperFile.addEventListener('change', () => setSelectedFileName(elements.wallpaperFile, elements.wallpaperFileName));
 elements.guideOpen.addEventListener('click', () => elements.guideModal.showModal());
 elements.guideClose.addEventListener('click', () => elements.guideModal.close());
 elements.guideDone.addEventListener('click', () => elements.guideModal.close());
@@ -200,26 +211,30 @@ elements.guideModal.addEventListener('click', (event) => {
 
 elements.form.addEventListener('submit', async (event) => {
   event.preventDefault();
-  if (elements.submit.disabled || IMAGE_FIELDS.some(({ input }) => !input.files?.[0])) {
-    setStatus(elements.formStatus, 'Selecione e confira as quatro imagens antes de salvar.', true);
+  const indoor = currentFormat === 'indoor-h';
+  if (!elements.file.files?.length || (indoor && !elements.wallpaperFile.files?.length)) {
+    setStatus(elements.formStatus, indoor
+      ? 'Selecione o fundo e a capa da TV Indoor.'
+      : `Selecione uma imagem de ${FORMATS[currentFormat].label} para continuar.`, true);
     return;
   }
+
+  const format = currentFormat;
   elements.submit.disabled = true;
-  setStatus(elements.formStatus, 'Salvando Stories, Feed e as duas imagens da TV Indoor…');
+  setStatus(elements.formStatus, `Enviando background de ${FORMATS[format].label}…`);
   try {
-    await requestJson('/api/background-themes', { method: 'POST', body: new FormData(elements.form) });
+    await requestJson(FORMATS[format].upload, { method: 'POST', body: new FormData(elements.form) });
     elements.form.reset();
-    for (const field of IMAGE_FIELDS) field.name.textContent = 'Nenhum arquivo escolhido';
-    elements.preview.hidden = true;
-    previewRequest++;
-    setStatus(elements.formStatus, 'Tema salvo e disponível nos formatos compatíveis.');
-    showToast('Tema salvo para Stories, Feed e TV Indoor.');
-    await loadThemes();
+    elements.fileName.textContent = 'Nenhum arquivo escolhido';
+    elements.wallpaperFileName.textContent = 'Nenhum arquivo escolhido';
+    setStatus(elements.formStatus, `Background adicionado à biblioteca de ${FORMATS[format].label}.`);
+    showToast(`Background adicionado a ${FORMATS[format].label}.`);
+    if (format === currentFormat) await loadBackgrounds();
   } catch (error) {
     setStatus(elements.formStatus, error.message, true);
   } finally {
-    elements.submit.disabled = true;
+    elements.submit.disabled = false;
   }
 });
 
-void loadThemes();
+updateFormat(currentFormat);

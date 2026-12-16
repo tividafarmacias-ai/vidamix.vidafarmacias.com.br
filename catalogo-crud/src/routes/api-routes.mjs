@@ -5,7 +5,6 @@ import { createRevistaTemplate, readRevistaWorkbook, normalizeRevistaBackgrounds
 import { badRequest } from '../http/errors.mjs';
 import { registerArtworkRoutes } from './artwork-routes.mjs';
 import { registerProductRequestRoutes } from './product-request-routes.mjs';
-import { isGeneratedBackgroundTheme } from '../modules/stories/background-theme-manager.mjs';
 
 const backgroundFormatMap = Object.freeze({
   stories: 'stories',
@@ -22,7 +21,7 @@ function getRequestedProductId(productService, value) {
   return productService.productId(value);
 }
 
-export function createApiRouter({ productService, productRequestService, storyBackgroundService, feedBackgroundService, indoorBackgroundService, backgroundManagers = {}, backgroundThemeManager = null, revistaService, artworkService }) {
+export function createApiRouter({ productService, productRequestService, storyBackgroundService, feedBackgroundService, indoorBackgroundService, backgroundManagers = {}, revistaService, artworkService }) {
   const router = createRouter();
   registerArtworkRoutes(router, artworkService);
   registerProductRequestRoutes(router, productRequestService);
@@ -133,68 +132,6 @@ export function createApiRouter({ productService, productRequestService, storyBa
 
   router.get('/api/indoor-backgrounds', async ({ request, response }) => {
     sendRevalidatedJson(request, response, { items: await indoorBackgroundService.listStoryBackgrounds() });
-  });
-
-  router.get('/api/background-themes', async ({ response }) => {
-    const [stories, indoor] = await Promise.all([
-      storyBackgroundService.listStoryBackgrounds(),
-      indoorBackgroundService.listStoryBackgrounds(),
-    ]);
-    const indoorByFile = new Map(indoor.map((item) => [item.arquivo, item]));
-    const items = stories
-      .filter((item) => isGeneratedBackgroundTheme(item.arquivo))
-      .map((item) => {
-        const file = encodeURIComponent(item.arquivo);
-        const indoorTheme = indoorByFile.get(item.arquivo);
-        return {
-          ...item,
-          stories_preview_url: item.preview_url,
-          feed_preview_url: `/feed-backgrounds/${file}?variant=render-v1`,
-          indoor_preview_url: `/indoor-backgrounds/${file}?variant=render-v1`,
-          indoor_cover_preview_url: indoorTheme?.wallpaper_preview_url || null,
-        };
-      });
-    sendJson(response, 200, { items });
-  });
-
-  router.post('/api/background-themes', async ({ request, response }) => {
-    if (!backgroundThemeManager) return sendError(response, 404, 'Gerenciador de temas indisponível.');
-    try {
-      const { files, fields } = await readMultipartFormData(request, {
-        maxBytes: 81_000_000,
-        tooLargeMessage: 'O conjunto de imagens do tema excede 80 MB.',
-      });
-      const uploads = Object.fromEntries(['stories', 'feed', 'indoorBackground', 'indoorCover'].map((fieldName) => [
-        fieldName,
-        files.filter((file) => file.fieldName === fieldName),
-      ]));
-      if (Object.values(uploads).some((filesForField) => filesForField.length !== 1)) {
-        return sendError(response, 400, 'Envie uma imagem para Stories, uma para Feed e duas para TV Indoor (fundo e capa).');
-      }
-      const result = await backgroundThemeManager.add({
-        name: fields.nome,
-        stories: uploads.stories[0],
-        feed: uploads.feed[0],
-        indoorBackground: uploads.indoorBackground[0],
-        indoorCover: uploads.indoorCover[0],
-      });
-      sendJson(response, 201, result);
-    } catch (error) {
-      sendError(response, 400, error.message || 'Não foi possível gerar o tema.');
-    }
-  });
-
-  router.delete('/api/background-themes/:id', async ({ params, response }) => {
-    if (!backgroundThemeManager) return sendError(response, 404, 'Gerenciador de temas indisponível.');
-    try {
-      if (!await backgroundThemeManager.remove(params.id)) {
-        sendError(response, 404, 'Tema não encontrado.');
-        return;
-      }
-      sendJson(response, 200, { removed: true });
-    } catch (error) {
-      sendError(response, 400, error.message || 'Não foi possível remover o tema.');
-    }
   });
 
   router.post('/api/backgrounds/:format', async ({ params, request, response }) => {
