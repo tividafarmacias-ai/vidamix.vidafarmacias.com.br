@@ -24,6 +24,19 @@ const FORMATS = Object.freeze({
   },
 });
 
+const EXTENSION_BY_CONTENT_TYPE = Object.freeze({
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/jpg': 'jpg',
+  'image/webp': 'webp',
+});
+const CONTENT_TYPE_BY_EXTENSION = Object.freeze({
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+});
+
 const elements = {
   tabs: [...document.querySelectorAll('[data-format]')],
   panel: document.querySelector('#background-panel'),
@@ -76,6 +89,25 @@ async function requestJson(url, options) {
 
 function setSelectedFileName(input, output) {
   output.textContent = input.files?.[0]?.name || 'Nenhum arquivo escolhido';
+}
+
+function setUploadFile(formData, fieldName, input, baseName) {
+  const file = input.files?.[0];
+  if (!file) return;
+
+  const contentType = String(file.type || '').toLowerCase();
+  const extensionFromType = EXTENSION_BY_CONTENT_TYPE[contentType];
+  if (contentType && contentType !== 'application/octet-stream' && !extensionFromType) return;
+
+  const extensionFromName = String(file.name || '').match(/\.([^.]+)$/)?.[1]?.toLowerCase();
+  const extension = extensionFromType || (CONTENT_TYPE_BY_EXTENSION[extensionFromName] ? extensionFromName : '');
+  if (!extension) return;
+
+  const normalizedType = contentType === 'application/octet-stream' || !contentType
+    ? CONTENT_TYPE_BY_EXTENSION[extension]
+    : contentType === 'image/jpg' ? 'image/jpeg' : contentType;
+  const uploadFile = contentType === normalizedType ? file : new Blob([file], { type: normalizedType });
+  formData.set(fieldName, uploadFile, `${baseName}.${extension}`);
 }
 
 function updateFormat(format) {
@@ -223,7 +255,10 @@ elements.form.addEventListener('submit', async (event) => {
   elements.submit.disabled = true;
   setStatus(elements.formStatus, `Enviando background de ${FORMATS[format].label}…`);
   try {
-    await requestJson(FORMATS[format].upload, { method: 'POST', body: new FormData(elements.form) });
+    const formData = new FormData(elements.form);
+    setUploadFile(formData, 'background', elements.file, 'background');
+    setUploadFile(formData, 'wallpaper', elements.wallpaperFile, 'wallpaper');
+    await requestJson(FORMATS[format].upload, { method: 'POST', body: formData });
     elements.form.reset();
     elements.fileName.textContent = 'Nenhum arquivo escolhido';
     elements.wallpaperFileName.textContent = 'Nenhum arquivo escolhido';

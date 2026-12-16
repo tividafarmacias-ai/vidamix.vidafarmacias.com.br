@@ -7,6 +7,12 @@ import {
 } from './background-service.mjs';
 
 const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
+const EXTENSION_BY_CONTENT_TYPE = Object.freeze({
+  'image/png': '.png',
+  'image/jpeg': '.jpg',
+  'image/jpg': '.jpg',
+  'image/webp': '.webp',
+});
 
 function slugify(value) {
   const slug = String(value || '')
@@ -20,11 +26,14 @@ function slugify(value) {
 }
 
 function fileExtension(file) {
-  const extension = path.extname(String(file?.filename || '')).toLowerCase();
+  const filename = String(file?.filename || '');
+  const contentType = String(file?.contentType || '').toLowerCase();
+  let extension = path.extname(filename).toLowerCase();
+  if (!extension) extension = EXTENSION_BY_CONTENT_TYPE[contentType] || '';
   if (!['.png', '.jpg', '.jpeg', '.webp'].includes(extension)) {
     throw new Error('Use imagens PNG, JPG, JPEG ou WEBP.');
   }
-  if (!['image/png', 'image/jpeg', 'image/jpg', 'image/webp'].includes(String(file?.contentType || '').toLowerCase())) {
+  if (!Object.hasOwn(EXTENSION_BY_CONTENT_TYPE, contentType)) {
     throw new Error('O arquivo enviado não parece ser uma imagem suportada.');
   }
   if (!file.buffer?.length || file.buffer.length > MAX_IMAGE_BYTES) {
