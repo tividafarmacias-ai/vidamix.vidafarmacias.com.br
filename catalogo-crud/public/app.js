@@ -144,15 +144,7 @@ function renderProductCard(product) {
   feedLink.href = `/artes/feed?productId=${encodeURIComponent(String(product.id))}`;
   feedLink.setAttribute('aria-label', `Criar Feed para ${product.nome}`);
   feedLink.append(createElement('span', 'product-story-action-icon', '→'));
-  const a4Link = createElement('a', 'product-story-action', 'A4');
-  a4Link.href = `/artes/a4?productId=${encodeURIComponent(String(product.id))}`;
-  a4Link.setAttribute('aria-label', `Criar página A4 com ${product.nome}`);
-  a4Link.append(createElement('span', 'product-story-action-icon', '→'));
-  const priceTagLink = createElement('a', 'product-story-action product-price-tag-action', 'Precificador');
-  priceTagLink.href = `/artes/precificador?productId=${encodeURIComponent(String(product.id))}`;
-  priceTagLink.setAttribute('aria-label', `Criar precificador de ${product.nome}`);
-  priceTagLink.append(createElement('span', 'product-story-action-icon', '→'));
-  actions.append(openButton, storyLink, feedLink, a4Link, priceTagLink);
+  actions.append(openButton, storyLink, feedLink);
 
   content.append(meta, title, subtitle, footer, actions);
   card.append(image, content);

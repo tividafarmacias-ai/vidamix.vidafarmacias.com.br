@@ -17,6 +17,13 @@ const HEADER_CORRIDORS = [0.16, 0.22, 0.78, 0.84];
 const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
 const THEME_FILE = /^(.+)--tema-v1--([a-f0-9-]{36})\.png$/i;
 
+const THEME_IMAGE_FORMATS = {
+  stories: { label: 'Stories', width: 1080, height: 1920, minimumWidth: 600, minimumHeight: 1000, ratio: 9 / 16, tolerance: 0.012 },
+  feed: { label: 'Feed', width: 1080, height: 1350, minimumWidth: 600, minimumHeight: 750, ratio: 4 / 5, tolerance: 0.012 },
+  indoorBackground: { label: 'fundo da TV Indoor', width: 1920, height: 1080, minimumWidth: 800, minimumHeight: 450, ratio: 16 / 9, tolerance: 0.025 },
+  indoorCover: { label: 'capa da TV Indoor', width: 1920, height: 1080, minimumWidth: 800, minimumHeight: 450, ratio: 16 / 9, tolerance: 0.025 },
+};
+
 function getMasterHeight(width, height) {
   if (!width || !height || width < 600 || height < 800) return 0;
   const ratio = width / height;
@@ -35,18 +42,38 @@ function slugify(value) {
     .slice(0, 80) || 'tema';
 }
 
-function validateMaster(file) {
+function validateMaster(file, label = 'imagem mestre') {
   const extension = path.extname(String(file?.filename || '')).toLowerCase();
   if (!['.png', '.jpg', '.jpeg', '.webp'].includes(extension)) {
-    throw new Error('Use uma imagem mestre PNG, JPG, JPEG ou WEBP.');
+    throw new Error(`Use uma imagem PNG, JPG, JPEG ou WEBP para ${label}.`);
   }
   if (!['image/png', 'image/jpeg', 'image/jpg', 'image/webp'].includes(String(file?.contentType || '').toLowerCase())) {
-    throw new Error('O arquivo enviado não parece ser uma imagem suportada.');
+    throw new Error(`O arquivo enviado para ${label} não parece ser uma imagem suportada.`);
   }
   if (!file.buffer?.length || file.buffer.length > MAX_IMAGE_BYTES) {
-    throw new Error('A imagem mestre deve ter entre 1 byte e 20 MB.');
+    throw new Error(`A imagem de ${label} deve ter entre 1 byte e 20 MB.`);
   }
   return extension;
+}
+
+async function validateThemeImage(file, format) {
+  const extension = validateMaster(file, format.label);
+  let metadata;
+  try {
+    metadata = await sharp(file.buffer, { limitInputPixels: 64_000_000 }).rotate().metadata();
+  } catch {
+    throw new Error(`Não foi possível ler a imagem de ${format.label}.`);
+  }
+  const { width, height } = metadata.autoOrient || metadata;
+  if (!width || !height || width < format.minimumWidth || height < format.minimumHeight
+    || Math.abs(width / height - format.ratio) > format.tolerance) {
+    throw new Error(`A imagem de ${format.label} precisa seguir ${format.width} × ${format.height}, com pelo menos ${format.minimumWidth} × ${format.minimumHeight} px.`);
+  }
+  return { extension, buffer: file.buffer };
+}
+
+async function normalizeThemeImage(buffer, format) {
+  return sharp(buffer).rotate().resize(format.width, format.height, { fit: 'fill' }).png().toBuffer();
 }
 
 function boundaries(width, ratios) {
@@ -338,43 +365,43 @@ export function isGeneratedBackgroundTheme(fileName) {
 export function createBackgroundThemeManager({ directories, masterDirectory }) {
   const formatDirectories = [directories.stories, directories.feed, directories['indoor-h']];
 
-  async function add({ name, master }) {
-    if (!master) throw new Error('Selecione a imagem mestre do tema.');
-    const extension = validateMaster(master);
-    let metadata;
-    try {
-      metadata = await sharp(master.buffer, { limitInputPixels: 64_000_000 }).rotate().metadata();
-    } catch (error) {
-      throw new Error('Não foi possível ler a imagem mestre. Verifique se o arquivo está íntegro.');
-    }
-    const { width, height } = metadata.autoOrient || metadata;
-    const masterHeight = getMasterHeight(width, height);
-    if (!masterHeight) throw new Error('A imagem mestre deve seguir o formato 3:4 ou 4:5 (por exemplo, 1080 × 1440 ou 1080 × 1350 px).');
+  async function add({ name, stories, feed, indoorBackground, indoorCover }) {
+    const sourceFiles = { stories, feed, indoorBackground, indoorCover };
+    const sources = Object.fromEntries(await Promise.all(Object.entries(sourceFiles).map(async ([key, file]) => {
+      if (!file) throw new Error(`Selecione a imagem de ${THEME_IMAGE_FORMATS[key].label}.`);
+      return [key, await validateThemeImage(file, THEME_IMAGE_FORMATS[key])];
+    })));
 
-    const safeName = slugify(name || path.basename(master.filename, extension));
+    const safeName = slugify(name || path.basename(stories.filename, sources.stories.extension));
     const id = randomUUID();
     const filename = `${safeName}--tema-v1--${id}.png`;
-    const wallpaperName = filename.replace(/\.png$/i, '-wallpaper.png');
-    const masterFilename = `${safeName}--${id}${extension}`;
+    const indoorCoverFilename = filename.replace(/\.png$/i, '-wallpaper.png');
+    const masterPrefix = `${safeName}--${id}`;
+    const sourceEntries = Object.entries(sources).map(([key, source]) => ({
+      filePath: path.join(masterDirectory, `${masterPrefix}--${key}${source.extension}`),
+      buffer: source.buffer,
+    }));
+
     let variants;
     try {
-      variants = await Promise.all([
-        createStoryVariant(master.buffer, masterHeight),
-        createFeedVariant(master.buffer, masterHeight),
-        createIndoorVariant(master.buffer, masterHeight),
-      ]);
-    } catch (error) {
-      throw new Error('Não foi possível gerar os formatos do tema. Verifique a imagem mestre.');
+      variants = await Promise.all(Object.entries(sources).map(([key, source]) =>
+        normalizeThemeImage(source.buffer, THEME_IMAGE_FORMATS[key])));
+    } catch {
+      throw new Error('Não foi possível preparar as imagens do tema. Confira os quatro arquivos.');
     }
+
     await writeAtomically([
-      { filePath: path.join(masterDirectory, masterFilename), buffer: master.buffer },
+      ...sourceEntries,
       { filePath: path.join(directories.stories, filename), buffer: variants[0] },
-      { filePath: path.join(directories.stories, wallpaperName), buffer: variants[0] },
       { filePath: path.join(directories.feed, filename), buffer: variants[1] },
       { filePath: path.join(directories['indoor-h'], filename), buffer: variants[2] },
-      { filePath: path.join(directories['indoor-h'], wallpaperName), buffer: variants[2] },
+      { filePath: path.join(directories['indoor-h'], indoorCoverFilename), buffer: variants[3] },
     ]);
-    return { arquivo: filename, master_arquivo: masterFilename, message: 'Tema gerado nos três formatos.' };
+    return {
+      arquivo: filename,
+      imagens_mestre: sourceEntries.map(({ filePath }) => path.basename(filePath)),
+      message: 'Tema salvo para Stories, Feed e TV Indoor.',
+    };
   }
 
   async function remove(fileName) {
@@ -386,11 +413,13 @@ export function createBackgroundThemeManager({ directories, masterDirectory }) {
       if (error.code === 'ENOENT') return [];
       throw error;
     });
-    const master = masterCandidates.find((entry) => entry.includes(`--${match[2]}.`));
     const paths = formatDirectories.map((directory) => path.join(directory, basename));
     const wallpaperName = basename.replace(/\.([^.]+)$/i, '-wallpaper.$1');
     paths.push(path.join(directories.stories, wallpaperName), path.join(directories['indoor-h'], wallpaperName));
-    if (master) paths.push(path.join(masterDirectory, master));
+    const masterPrefix = `${match[1]}--${match[2]}`;
+    paths.push(...masterCandidates
+      .filter((entry) => entry.startsWith(`${masterPrefix}.`) || entry.startsWith(`${masterPrefix}--`))
+      .map((entry) => path.join(masterDirectory, entry)));
     const results = await Promise.all(paths.map(async (filePath) => {
       try { await fs.unlink(filePath); return true; }
       catch (error) { if (error.code === 'ENOENT') return false; throw error; }
@@ -406,7 +435,33 @@ export function createBackgroundThemeManager({ directories, masterDirectory }) {
       if (error.code === 'ENOENT') return [];
       throw error;
     });
-    const masterFilename = candidates.find((entry) => entry.startsWith(`${match[1]}--${match[2]}.`));
+    const masterPrefix = `${match[1]}--${match[2]}`;
+    const sourceFilenames = Object.keys(THEME_IMAGE_FORMATS).map((key) =>
+      candidates.find((entry) => entry.startsWith(`${masterPrefix}--${key}.`)));
+    if (sourceFilenames.some(Boolean)) {
+      if (sourceFilenames.some((entry) => !entry)) {
+        throw new Error('As quatro imagens mestre deste tema não foram encontradas.');
+      }
+      const sources = Object.fromEntries(await Promise.all(Object.keys(THEME_IMAGE_FORMATS).map(async (key, index) => {
+        const masterFilename = sourceFilenames[index];
+        const extension = path.extname(masterFilename).toLowerCase();
+        const contentType = extension === '.png' ? 'image/png' : extension === '.webp' ? 'image/webp' : 'image/jpeg';
+        const file = { filename: masterFilename, contentType, buffer: await fs.readFile(path.join(masterDirectory, masterFilename)) };
+        return [key, await validateThemeImage(file, THEME_IMAGE_FORMATS[key])];
+      })));
+      const variants = await Promise.all(Object.keys(THEME_IMAGE_FORMATS).map((key) =>
+        normalizeThemeImage(sources[key].buffer, THEME_IMAGE_FORMATS[key])));
+      const wallpaperName = basename.replace(/\.png$/i, '-wallpaper.png');
+      await writeAtomically([
+        { filePath: path.join(directories.stories, basename), buffer: variants[0] },
+        { filePath: path.join(directories.feed, basename), buffer: variants[1] },
+        { filePath: path.join(directories['indoor-h'], basename), buffer: variants[2] },
+        { filePath: path.join(directories['indoor-h'], wallpaperName), buffer: variants[3] },
+      ]);
+      return { arquivo: basename, regenerated: true };
+    }
+
+    const masterFilename = candidates.find((entry) => entry.startsWith(`${masterPrefix}.`));
     if (!masterFilename) throw new Error('A imagem mestre original deste tema não foi encontrada.');
     const extension = path.extname(masterFilename).toLowerCase();
     const contentType = extension === '.png' ? 'image/png' : extension === '.webp' ? 'image/webp' : 'image/jpeg';

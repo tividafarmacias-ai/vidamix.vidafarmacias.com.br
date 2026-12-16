@@ -79,7 +79,7 @@
 
         <section class="format-section" id="formatos" aria-label="Formatos disponíveis">
           <div class="section-heading">
-            <p>Escolha o formato da sua campanha: redes sociais, televisão da loja ou impressão.</p>
+            <p>Escolha o formato da sua campanha: Stories, Feed ou TV Indoor.</p>
           </div>
 
           <div class="format-grid format-grid-available" data-tour="home-formats">
@@ -103,13 +103,13 @@
               <ul class="format-features" aria-label="Recursos de TV Indoor"><li>Abertura com wallpaper</li><li>5 produtos em sequência</li><li>Tempo por produto: 10, 15 ou 20 s</li><li>Preços De e Por opcionais</li></ul>
               <div class="format-card-footer"><span>1920 × 1080 · 16:9</span><a href="/artes/indoor-h">Criar vídeo para TV <b aria-hidden="true">→</b></a></div>
             </article>
-            <article class="format-card format-card-a4 is-ready" aria-label="Impressão A4, disponível agora">
+            <article class="format-card format-card-a4 is-ready" aria-label="Impressão A4, disponível agora" hidden>
               <div class="format-card-topline"><span class="format-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7m-7 4h7"/></svg></span><span class="format-status is-available">Disponível agora</span></div>
               <div><h3>Impressão A4</h3><p>Encarte de ofertas para levar suas campanhas ao papel.</p></div>
               <ul class="format-features" aria-label="Recursos de impressão A4"><li>Até 20 produtos</li><li>4 layouts de página</li><li>Fundos de Feed</li><li>PDF e PNG em alta resolução</li></ul>
               <div class="format-card-footer"><span>210 × 297 mm · 300 dpi</span><a href="/artes/a4">Criar página A4 <b aria-hidden="true">→</b></a></div>
             </article>
-            <article class="format-card format-card-precificador is-ready" aria-label="Precificador, disponível agora">
+            <article class="format-card format-card-precificador is-ready" aria-label="Precificador, disponível agora" hidden>
               <div class="format-card-topline"><span class="format-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M12 3v18M3 9h18M3 15h18"/></svg></span><span class="format-status is-available">Disponível agora</span></div>
               <div><h3>Precificador</h3><p>Etiquetas de preço para imprimir, recortar e colocar no PDV.</p></div>
               <ul class="format-features" aria-label="Recursos do precificador"><li>Até 6 etiquetas por folha A4</li><li>Texto com foto opcional</li><li>Fundos de Feed e Stories</li><li>PDF, PNG e guias de recorte</li></ul>
@@ -136,8 +136,6 @@
           <select id="ean-format" name="format">
             <option value="stories">Stories · 1080 × 1920</option>
             <option value="feed">Feed · 1080 × 1350</option>
-            <option value="a4">Impressão A4 · 210 × 297 mm</option>
-            <option value="precificador">Precificador · Até 6 etiquetas em A4</option>
           </select>
           <button class="ean-camera-button" id="ean-camera-start" type="button" aria-controls="ean-camera-panel" aria-expanded="false">
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 4h8l2 3h3v13H3V7h3z" stroke-linejoin="round"/><circle cx="12" cy="13" r="4"/></svg>

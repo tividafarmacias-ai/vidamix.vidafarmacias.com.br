@@ -1,4 +1,4 @@
-export const TOUR_VERSION = 2;
+export const TOUR_VERSION = 3;
 
 export const tours = {
   home: {
@@ -10,7 +10,7 @@ export const tours = {
         target: '[data-tour="home-formats"]',
         eyebrow: 'Explore as possibilidades',
         title: 'Escolha o formato da campanha',
-        description: 'Escolha Stories e Feed para redes sociais, TV Indoor para vídeos ou Impressão A4 para encartes. Precificador monta até 6 etiquetas com guias de recorte para o PDV.',
+        description: 'Escolha Stories e Feed para redes sociais ou TV Indoor para os videos da sua campanha.',
         placement: 'bottom',
       },
     ],

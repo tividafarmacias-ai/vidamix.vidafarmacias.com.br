@@ -120,7 +120,7 @@ async function openArtworkForEan(ean) {
   lookupController = controller;
   if (eanSubmit) eanSubmit.disabled = true;
   cameraStart.disabled = true;
-  const format = ['feed', 'a4', 'precificador'].includes(eanFormat?.value) ? eanFormat.value : 'stories';
+  const format = eanFormat?.value === 'feed' ? 'feed' : 'stories';
   setEanStatus('Localizando produto…');
 
   try {

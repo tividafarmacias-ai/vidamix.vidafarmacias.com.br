@@ -21,11 +21,13 @@ const headerDestinations = [
   { screen: 'requests', href: '/solicitacoes-produtos', label: 'Solicitações', icon: '<path d="M9 4H5v17h14V4h-4M9 3h6v4H9zM8 12h8m-8 4h5"/>' },
 ];
 
-const creationScreens = ['stories', 'feed', 'indoor', 'a4', 'precificador'];
+const creationScreens = ['stories', 'feed', 'indoor'];
+const temporarilyHiddenFormats = new Set(['a4', 'precificador']);
 
 export function getHeaderDestinations(role) {
-  if (role === 'admin') return headerDestinations;
-  if (role === 'cliente') return headerDestinations.filter(({ screen }) => ['home', 'catalogue', 'revista', 'stories', 'feed', 'indoor', 'a4', 'precificador', 'artworks', 'requests'].includes(screen));
+  const visibleDestinations = headerDestinations.filter(({ screen }) => !temporarilyHiddenFormats.has(screen));
+  if (role === 'admin') return visibleDestinations;
+  if (role === 'cliente') return visibleDestinations.filter(({ screen }) => ['home', 'catalogue', 'revista', 'stories', 'feed', 'indoor', 'artworks', 'requests'].includes(screen));
   return [];
 }
 

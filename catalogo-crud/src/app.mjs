@@ -34,6 +34,9 @@ const themeDownloadFiles = new Set([
   '/downloads/gabarito-tema-mestre-3x4.png',
   '/downloads/instrucoes-tecnicas-temas-ia.md',
 ]);
+const temporarilyHiddenCreationPages = new Set([
+  '/artes/a4', '/a4.html', '/artes/precificador', '/precificador.html',
+]);
 
 function isSafeStaticMethod(method) {
   return method === 'GET' || method === 'HEAD';
@@ -124,6 +127,11 @@ export function createApplication({ config, database, authService = null, logger
         if (isSafeStaticMethod(request.method) && (pageFile || route === '/')) {
           redirect(`/login?next=${encodeURIComponent(pathname + url.search)}`);
         } else sendError(response, 401, 'Entre na sua conta para continuar.');
+        return;
+      }
+
+      if (isSafeStaticMethod(request.method) && temporarilyHiddenCreationPages.has(route)) {
+        redirect('/');
         return;
       }
 

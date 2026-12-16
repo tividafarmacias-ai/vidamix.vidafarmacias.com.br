@@ -439,3 +439,5 @@ dialog.ean-scanner-overlay::backdrop { background: rgba(24, 44, 70, .45); backdr
   .hero-campaign-stamp > span { font-size: 7px; }
   .hero-campaign-footer { bottom: 11px; font-size: 9px; }
 }
+
+.format-card[hidden] { display: none !important; }
