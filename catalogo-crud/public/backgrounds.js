@@ -93,7 +93,10 @@ function setSelectedFileName(input, output) {
 
 function setUploadFile(formData, fieldName, input, baseName) {
   const file = input.files?.[0];
-  if (!file) return;
+  if (!file) {
+    formData.delete(fieldName);
+    return;
+  }
 
   const contentType = String(file.type || '').toLowerCase();
   const extensionFromType = EXTENSION_BY_CONTENT_TYPE[contentType];

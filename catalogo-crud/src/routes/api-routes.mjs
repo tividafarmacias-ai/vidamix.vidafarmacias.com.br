@@ -146,8 +146,9 @@ export function createApiRouter({ productService, productRequestService, storyBa
         maxBytes: 45_000_000,
         tooLargeMessage: 'O upload de backgrounds excede 45 MB.',
       });
-      const background = files.find((file) => file.fieldName === 'background');
-      const wallpaper = files.find((file) => file.fieldName === 'wallpaper');
+      const nonEmptyFile = (file) => Boolean(file.filename && file.buffer?.length);
+      const background = files.find((file) => file.fieldName === 'background' && nonEmptyFile(file));
+      const wallpaper = files.find((file) => file.fieldName === 'wallpaper' && nonEmptyFile(file));
       const result = await manager.add({ name: fields.nome, background, wallpaper });
       sendJson(response, 201, { ...result, message: 'Background adicionado com sucesso.' });
     } catch (error) {
