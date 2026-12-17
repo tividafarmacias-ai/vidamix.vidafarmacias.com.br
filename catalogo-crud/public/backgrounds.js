@@ -17,10 +17,27 @@ const FORMATS = Object.freeze({
   },
   'indoor-h': {
     label: 'TV Indoor',
+    libraryLabel: 'Biblioteca da TV Indoor',
     endpoint: '/api/indoor-backgrounds',
     upload: '/api/backgrounds/indoor-h',
+    uploadTitle: 'Adicionar background',
+    submitLabel: 'Adicionar background',
+    itemLabel: 'background',
+    itemPlural: 'backgrounds',
     fileLabel: 'Imagem do fundo das ofertas',
     help: 'Cadastre o fundo das ofertas e a capa de abertura da TV Indoor. Este formato é independente de Stories e Feed.',
+  },
+  precificador: {
+    label: 'Precificador',
+    libraryLabel: 'Biblioteca de temas de Precificador',
+    endpoint: '/api/precificador-backgrounds',
+    upload: '/api/backgrounds/precificador',
+    uploadTitle: 'Adicionar tema de Precificador',
+    submitLabel: 'Adicionar tema',
+    itemLabel: 'tema',
+    itemPlural: 'temas',
+    fileLabel: 'Arte de fundo de uma etiqueta',
+    help: 'Importe um tema criado para a etiqueta de preço. Ele é independente de Feed, Stories e TV Indoor; mantenha áreas livres para os textos e preços.',
   },
 });
 
@@ -42,6 +59,7 @@ const elements = {
   panel: document.querySelector('#background-panel'),
   form: document.querySelector('#background-form'),
   formatBadge: document.querySelector('#background-format-badge'),
+  uploadTitle: document.querySelector('#upload-title'),
   uploadHelp: document.querySelector('#upload-help'),
   fileLabel: document.querySelector('#background-file-label'),
   file: document.querySelector('#background-file'),
@@ -125,8 +143,10 @@ function updateFormat(format) {
   const selectedTab = elements.tabs.find((tab) => tab.dataset.format === format);
   elements.panel.setAttribute('aria-labelledby', selectedTab.id);
   elements.formatBadge.textContent = config.label;
+  elements.uploadTitle.textContent = config.uploadTitle || 'Adicionar background';
+  elements.submit.textContent = config.submitLabel || 'Adicionar background';
   elements.uploadHelp.textContent = config.help;
-  elements.libraryTitle.textContent = `Biblioteca de ${config.label}`;
+  elements.libraryTitle.textContent = config.libraryLabel || `Biblioteca de ${config.label}`;
   elements.fileLabel.textContent = config.fileLabel;
   const indoor = format === 'indoor-h';
   elements.wallpaperField.hidden = !indoor;
@@ -155,10 +175,11 @@ function renderCard(item) {
   const previews = document.createElement('div');
   previews.className = `background-previews${item.wallpaper_url ? ' has-wallpaper' : ''}`;
   const primary = document.createElement('figure');
-  primary.className = 'background-preview';
+  primary.className = `background-preview${currentFormat === 'precificador' ? ' is-price-tag-theme' : ''}`;
   primary.append(makeImage(item.thumbnail_url || item.url, `${item.nome} — background`));
   const primaryCaption = document.createElement('figcaption');
-  primaryCaption.textContent = currentFormat === 'indoor-h' ? 'Fundo das ofertas' : 'Background';
+  primaryCaption.textContent = currentFormat === 'indoor-h' ? 'Fundo das ofertas'
+    : currentFormat === 'precificador' ? 'Tema da etiqueta' : 'Background';
   primary.append(primaryCaption);
   previews.append(primary);
 
@@ -177,7 +198,8 @@ function renderCard(item) {
   const title = document.createElement('h3');
   title.textContent = item.nome || 'Background sem nome';
   const meta = document.createElement('p');
-  meta.textContent = item.wallpaper_url ? 'Fundo e capa cadastrados neste formato' : 'Um background cadastrado neste formato';
+  meta.textContent = item.wallpaper_url ? 'Fundo e capa cadastrados neste formato'
+    : currentFormat === 'precificador' ? 'Tema independente para etiquetas de preço' : 'Um background cadastrado neste formato';
   const remove = document.createElement('button');
   remove.className = 'background-remove-button';
   remove.type = 'button';
@@ -193,14 +215,14 @@ async function loadBackgrounds() {
   const requestId = ++listRequest;
   elements.list.replaceChildren();
   elements.list.setAttribute('aria-busy', 'true');
-  setStatus(elements.listStatus, `Carregando backgrounds de ${FORMATS[format].label}…`);
+  setStatus(elements.listStatus, `Carregando ${FORMATS[format].itemPlural || 'backgrounds'} de ${FORMATS[format].label}…`);
   try {
     const response = await requestJson(FORMATS[format].endpoint);
     if (requestId !== listRequest) return;
     const items = Array.isArray(response.items) ? response.items : [];
     elements.count.textContent = `${items.length} ${items.length === 1 ? 'item' : 'itens'}`;
     elements.list.replaceChildren(...items.map(renderCard));
-    setStatus(elements.listStatus, items.length ? '' : `Ainda não há backgrounds cadastrados para ${FORMATS[format].label}.`);
+    setStatus(elements.listStatus, items.length ? '' : `Ainda não há ${FORMATS[format].itemPlural || 'backgrounds'} cadastrados para ${FORMATS[format].label}.`);
   } catch (error) {
     if (requestId === listRequest) setStatus(elements.listStatus, error.message, true);
   } finally {
@@ -212,10 +234,12 @@ async function removeBackground(item) {
   const format = currentFormat;
   const itemName = item.nome || 'este background';
   const suffix = item.wallpaper_url ? ' e a capa de abertura' : '';
-  if (!window.confirm(`Remover “${itemName}” de ${FORMATS[format].label}${suffix}?`)) return;
+  const itemLabel = FORMATS[format].itemLabel || 'background';
+  const removeLabel = `${itemLabel[0].toLocaleUpperCase('pt-BR')}${itemLabel.slice(1)}`;
+  if (!window.confirm(`Remover ${itemLabel} “${itemName}” de ${FORMATS[format].label}${suffix}?`)) return;
   try {
     await requestJson(`/api/backgrounds/${format}/${encodeURIComponent(item.id || item.arquivo)}`, { method: 'DELETE' });
-    showToast(`Background removido de ${FORMATS[format].label}.`);
+    showToast(`${removeLabel} removido de ${FORMATS[format].label}.`);
     await loadBackgrounds();
   } catch (error) {
     showToast(error.message, true);
@@ -256,7 +280,7 @@ elements.form.addEventListener('submit', async (event) => {
 
   const format = currentFormat;
   elements.submit.disabled = true;
-  setStatus(elements.formStatus, `Enviando background de ${FORMATS[format].label}…`);
+  setStatus(elements.formStatus, `Enviando ${FORMATS[format].itemLabel || 'background'} de ${FORMATS[format].label}…`);
   try {
     const formData = new FormData(elements.form);
     setUploadFile(formData, 'background', elements.file, 'background');
@@ -265,8 +289,10 @@ elements.form.addEventListener('submit', async (event) => {
     elements.form.reset();
     elements.fileName.textContent = 'Nenhum arquivo escolhido';
     elements.wallpaperFileName.textContent = 'Nenhum arquivo escolhido';
-    setStatus(elements.formStatus, `Background adicionado à biblioteca de ${FORMATS[format].label}.`);
-    showToast(`Background adicionado a ${FORMATS[format].label}.`);
+    const itemLabel = FORMATS[format].itemLabel || 'background';
+    const capitalizedItem = `${itemLabel[0].toLocaleUpperCase('pt-BR')}${itemLabel.slice(1)}`;
+    setStatus(elements.formStatus, `${capitalizedItem} adicionado à biblioteca de ${FORMATS[format].label}.`);
+    showToast(`${capitalizedItem} adicionado a ${FORMATS[format].label}.`);
     if (format === currentFormat) await loadBackgrounds();
   } catch (error) {
     setStatus(elements.formStatus, error.message, true);

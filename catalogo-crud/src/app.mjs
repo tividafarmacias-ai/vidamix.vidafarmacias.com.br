@@ -57,22 +57,29 @@ export function createApplication({ config, database, authService = null, storeP
     format: 'indoor-h',
     urlPrefix: '/indoor-backgrounds',
   });
+  const precificadorBackgroundService = createStoryBackgroundService({
+    storyBackgroundsDirectory: config.precificadorBackgroundsDirectory,
+    format: 'precificador',
+    urlPrefix: '/precificador-backgrounds',
+  });
   const backgroundManagers = {
     stories: createBackgroundManager({ directory: config.storyBackgroundsDirectory, format: 'stories' }),
     feed: createBackgroundManager({ directory: config.feedBackgroundsDirectory, format: 'feed' }),
     'indoor-h': createBackgroundManager({ directory: config.indoorBackgroundsDirectory, format: 'indoor-h' }),
+    precificador: createBackgroundManager({ directory: config.precificadorBackgroundsDirectory, format: 'precificador' }),
   };
   const apiRouter = createApiRouter({
     productRequestService: createProductRequestService({ database, productService, imagesDirectory: config.imagesDirectory }),
     artworkService: createArtworkService({ database }),
     campanhaService: createCampanhaService({ database, imagesDirectory: config.imagesDirectory }),
     storeProfileService: storeProfileService || { get: async () => null, update: async () => null },
-    productService, storyBackgroundService, feedBackgroundService, indoorBackgroundService, backgroundManagers,
+    productService, storyBackgroundService, feedBackgroundService, indoorBackgroundService, precificadorBackgroundService, backgroundManagers,
   });
   const backgroundRoutes = [
     ['/story-backgrounds/', config.storyBackgroundsDirectory, 'stories'],
     ['/feed-backgrounds/', config.feedBackgroundsDirectory, 'feed'],
     ['/indoor-backgrounds/', config.indoorBackgroundsDirectory, 'indoor-h'],
+    ['/precificador-backgrounds/', config.precificadorBackgroundsDirectory, 'precificador'],
   ];
 
   return async function requestHandler(request, response) {

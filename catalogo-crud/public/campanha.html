@@ -26,16 +26,21 @@
     </header>
     <main class="campanha-main">
       <div class="campanha-heading">
-        <div><p class="campanha-kicker">Campanhas mensais</p><h1>Campanha</h1><p>Organize os produtos e preços da sua próxima campanha.</p></div>
+        <div><h1>Campanha</h1><p>Organize os produtos e preços da sua próxima campanha.</p></div>
         <a class="campanha-button admin-only" href="/api/campanhas/template" download="modelo-campanha.xlsx">↓ Baixar modelo XLSX</a>
       </div>
       <section class="campanha-panel normal-only" id="normal-builder" aria-labelledby="builder-title">
-        <div class="builder-intro"><div><p class="campanha-kicker">Sua campanha</p><h2 id="builder-title">Escolha produtos do catálogo</h2><p>Adicione até 50 produtos. Use a câmera para bipar o código de barras ou busque pelo nome e EAN.</p></div><a class="campanha-button secondary" href="/campanha/ofertas">Ver campanhas disponíveis</a></div>
+        <div class="builder-intro"><div><h2 id="builder-title">Escolha produtos do catálogo</h2><p>Adicione até 50 produtos. Busque pelo nome e EAN ou use um leitor de código de barras.</p></div><a class="campanha-button secondary" href="/campanha/ofertas">Ver campanhas disponíveis</a></div>
         <div class="campaign-builder-layout">
           <section class="campaign-catalog-panel" aria-label="Buscar produtos no catálogo">
             <label for="catalog-search">Buscar produto</label>
-            <div class="catalog-search-row"><input id="catalog-search" type="search" placeholder="Nome, fabricante ou código de barras" autocomplete="off" /><button class="campanha-button secondary" type="button" id="barcode-open">Bipar código</button></div>
-            <div id="barcode-panel" class="barcode-panel" hidden><video id="barcode-video" playsinline muted></video><div><button class="campanha-button secondary" id="barcode-close" type="button">Fechar câmera</button><p id="barcode-status" role="status" aria-live="polite">Aponte a câmera para o código de barras.</p></div></div>
+            <div class="catalog-search-row"><input id="catalog-search" type="search" placeholder="Nome, fabricante ou código de barras" autocomplete="off" /><button class="campanha-button secondary" type="button" id="barcode-open">Bipar produtos</button></div>
+            <div id="barcode-panel" class="barcode-panel" hidden>
+              <div><strong>Modo bipagem ativo</strong><p>Leia o produto. O leitor envia o EAN e pressiona Enter para confirmar ou avançar.</p></div>
+              <form id="barcode-form" class="barcode-reader-form"><label for="barcode-input">EAN lido</label><input id="barcode-input" type="text" inputmode="numeric" autocomplete="off" placeholder="Aguardando leitura…" /><button class="barcode-reader-submit" type="submit" tabindex="-1" aria-hidden="true">Confirmar EAN</button></form>
+              <button class="campanha-button secondary" id="barcode-close" type="button">Encerrar bipagem</button>
+              <p id="barcode-status" role="status" aria-live="polite">Pronto para ler o próximo produto.</p>
+            </div>
             <p class="campanha-help" id="catalog-status" role="status" aria-live="polite">Carregando catálogo…</p>
             <div id="catalog-results" class="catalog-result-list"></div>
           </section>

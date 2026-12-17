@@ -85,6 +85,10 @@ export function loadConfig(env = process.env) {
       env.INDOOR_BACKGROUNDS_ROOT,
       path.join(projectDirectory, 'camas-indoor-h'),
     ),
+    precificadorBackgroundsDirectory: resolveConfiguredPath(
+      env.PRECIFICADOR_BACKGROUNDS_ROOT,
+      path.join(projectDirectory, 'camas-precificador'),
+    ),
     sourceCatalogPath: resolveConfiguredPath(
       env.CATALOG_SOURCE,
       path.join(projectDirectory, '..', 'produtos.json'),

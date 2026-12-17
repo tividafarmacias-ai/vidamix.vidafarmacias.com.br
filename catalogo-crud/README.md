@@ -88,8 +88,13 @@ com Leve maior que Pague. O **Total da oferta** é opcional e se refere a todas 
 unidades levadas; sem ele, a etiqueta destaca apenas a chamada Pague / Leve.
 O total é independente dos preços De/Por, que são preservados ao alternar o tipo.
 Tipos e quantidades são salvos no rascunho; quantidades inválidas bloqueiam a exportação.
-Os fundos existentes de Feed e Stories são reutilizados pelo cabeçalho proporcional
-em cada etiqueta, com opção de fundo suave e visual econômico sem campanha.
+O Precificador usa temas próprios, armazenados em `camas-precificador/`; fundos
+de Feed e Stories não são importados nem adaptados para as etiquetas. Importe-os
+em **Estúdio de temas → Precificador** (`/backgrounds`). O tema é encaixado
+inteiro, sem recorte automático; mantenha áreas livres para nome, preços e validade.
+Para usar ambas as orientações, cadastre temas separados: 1400 × 630 px para
+paisagem ou 960 × 920 px para retrato. Configure `PRECIFICADOR_BACKGROUNDS_ROOT`
+para usar outra pasta persistente.
 
 O formato compartilha a exportação A4 em PDF/PNG a 300 dpi, impressão em escala
 de 100% e histórico de artes, com rascunho próprio que mantém a orientação e a opção de imagens.

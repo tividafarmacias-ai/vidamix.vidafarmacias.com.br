@@ -63,6 +63,7 @@ Imagens:            ../imagens-produtos
 Backgrounds Stories: ./camas-stories
 Backgrounds Feed:    ./camas-feed
 Backgrounds Indoor:  ./camas-indoor-h
+Temas Precificador:  ./camas-precificador
 ```
 
 Os fundos de TV Indoor horizontal usam `camas-indoor-h`. Se estiverem em outra
@@ -71,6 +72,10 @@ ser absoluto ou relativo à pasta da aplicação. A pasta pode ficar vazia duran
 a preparação dos fundos; a API continuará respondendo com uma lista vazia.
 Para exportar um vídeo Indoor, copie os fundos para essa pasta e selecione um
 fundo no editor, além dos cinco produtos.
+
+Os temas do Precificador ficam isolados em `camas-precificador`. Configure
+`PRECIFICADOR_BACKGROUNDS_ROOT` para usar uma pasta persistente diferente; os
+temas são importados em `/backgrounds`, na aba **Precificador**.
 
 ## Troca das imagens de produtos para WebP
 

@@ -24,11 +24,14 @@
     <header class="site-header site-header-editor" data-app-header>
       <div class="site-header-inner">
         <a class="site-brand" href="/" aria-label="VidaMix Studio — Central de criação"><img class="site-brand-logo" src="/branding/vida-horizontal.png" width="923" height="302" alt="Vida Farmácias" /></a>
-        <div class="a4-heading"><h1>Impressão A4</h1><span>210 × 297 mm · Retrato</span></div>
-        <div class="a4-export-actions" aria-label="Exportar página">
-          <button id="a4-print" class="a4-button secondary" type="button" disabled>Imprimir</button>
-          <button id="a4-png" class="a4-button secondary" type="button" disabled>PNG</button>
-          <button id="a4-pdf" class="a4-button" type="button" disabled>Baixar PDF</button>
+        <div class="a4-heading"><h1>Impressão A4</h1><span>Retrato</span></div>
+        <div class="a4-export-actions">
+          <button id="a4-share-button" class="a4-button" type="button" aria-controls="a4-share-menu" aria-expanded="false" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="m8.7 10.7 6.6-4.4m-6.6 7 6.6 4.4" /></svg><span>Compartilhar</span></button>
+          <div id="a4-share-menu" class="art-share-menu" role="group" aria-label="Opções de compartilhamento" hidden>
+            <button id="a4-print" class="art-share-option a4-button secondary" type="button" disabled>Imprimir</button>
+            <button id="a4-png" class="art-share-option a4-button secondary" type="button" disabled>Baixar imagem PNG</button>
+            <button id="a4-pdf" class="art-share-option a4-button secondary" type="button" disabled>Baixar PDF</button>
+          </div>
         </div>
       </div>
     </header>
@@ -93,7 +96,7 @@
       <aside class="a4-products-panel a4-panel" id="a4-product-settings" aria-labelledby="a4-products-heading">
         <div class="a4-panel-heading"><span class="a4-step">R$</span><h2 id="a4-products-heading">Produtos e preços</h2></div>
         <label class="a4-field" for="a4-validity-date">Validade da oferta<input id="a4-validity-date" type="date" aria-describedby="a4-validity-hint" /></label>
-        <p class="a4-help" id="a4-validity-hint">A data adiciona à arte: “Ofertas válidas até o dia dd/mm ou enquanto durarem os estoques”.</p>
+        <p class="a4-help" id="a4-validity-hint">A data adiciona ao rodapé: “Ofertas válidas até o dia dd/mm ou enquanto durarem os estoques”.</p>
         <div class="a4-selected-heading"><h3 id="a4-selected-heading" tabindex="-1">Na sua página</h3><strong id="a4-selection-count">0 / 20</strong></div>
         <p class="a4-help">Use as setas para ordenar e definir os destaques. Os preços são opcionais.</p>
         <label class="store-footer-option" for="a4-include-store-info"><input id="a4-include-store-info" type="checkbox" disabled /><span><strong>Incluir dados da loja</strong><small>Endereço, horários e redes sociais no rodapé.</small></span></label>

@@ -10,6 +10,7 @@ const backgroundFormatMap = Object.freeze({
   stories: 'stories',
   feed: 'feed',
   'indoor-h': 'indoor-h',
+  precificador: 'precificador',
 });
 
 function getBackgroundManager(managers, format) {
@@ -21,7 +22,7 @@ function getRequestedProductId(productService, value) {
   return productService.productId(value);
 }
 
-export function createApiRouter({ productService, productRequestService, storyBackgroundService, feedBackgroundService, indoorBackgroundService, backgroundManagers = {}, campanhaService, artworkService, storeProfileService }) {
+export function createApiRouter({ productService, productRequestService, storyBackgroundService, feedBackgroundService, indoorBackgroundService, precificadorBackgroundService, backgroundManagers = {}, campanhaService, artworkService, storeProfileService }) {
   const router = createRouter();
   registerArtworkRoutes(router, artworkService);
   registerProductRequestRoutes(router, productRequestService);
@@ -150,6 +151,10 @@ export function createApiRouter({ productService, productRequestService, storyBa
 
   router.get('/api/indoor-backgrounds', async ({ request, response }) => {
     sendRevalidatedJson(request, response, { items: await indoorBackgroundService.listStoryBackgrounds() });
+  });
+
+  router.get('/api/precificador-backgrounds', async ({ request, response }) => {
+    sendRevalidatedJson(request, response, { items: await precificadorBackgroundService.listStoryBackgrounds() });
   });
 
   router.post('/api/backgrounds/:format', async ({ params, request, response }) => {

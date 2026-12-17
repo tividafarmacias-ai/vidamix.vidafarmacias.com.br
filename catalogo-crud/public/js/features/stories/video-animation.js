@@ -89,7 +89,7 @@ export function drawStoryVideoFrame(context, snapshot, seconds) {
         // Fade into the background during the last half-second of the opening.
         context.globalAlpha = 1 - smoothStep((time - (STORY_WALLPAPER_DURATION_SECONDS - WALLPAPER_FADE_DURATION)) / WALLPAPER_FADE_DURATION);
         context.drawImage(snapshot.wallpaper, 0, 0);
-        if (snapshot.storeInfo) drawStoreFooter(context, snapshot.storeInfo);
+        if (snapshot.storeInfo || snapshot.validityText) drawStoreFooter(context, snapshot.storeInfo, null, snapshot.storeTheme, snapshot.validityText);
         return;
       }
       seconds = time - STORY_WALLPAPER_DURATION_SECONDS;
@@ -115,7 +115,7 @@ export function drawStoryVideoFrame(context, snapshot, seconds) {
         context.restore();
       }
     }
-    if (snapshot.storeInfo) drawStoreFooter(context, snapshot.storeInfo);
+    if (snapshot.storeInfo || snapshot.validityText) drawStoreFooter(context, snapshot.storeInfo, null, snapshot.storeTheme, snapshot.validityText);
   } finally {
     context.restore();
   }

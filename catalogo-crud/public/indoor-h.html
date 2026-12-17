@@ -31,8 +31,23 @@
           <img class="site-brand-logo" src="/branding/vida-horizontal.png" width="923" height="302" alt="Vida Farmácias" />
         </a>
         <section class="indoor-heading" aria-label="Ferramentas da arte">
-          <div class="story-mobile-context"><h1>TV Indoor</h1><span>16:9 · Horizontal</span></div>
-          <button id="indoor-download" class="indoor-button" type="button" disabled>Baixar MP4</button>
+          <div class="story-mobile-context"><h1>TV Indoor</h1><span>Horizontal</span></div>
+          <div class="indoor-share-actions">
+            <button id="indoor-share-button" class="indoor-button" type="button" aria-controls="indoor-share-menu" aria-expanded="false" disabled>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="m8.7 10.7 6.6-4.4m-6.6 7 6.6 4.4" /></svg>
+              Compartilhar
+            </button>
+            <div id="indoor-share-menu" class="art-share-menu" role="group" aria-label="Opções de compartilhamento" hidden>
+              <button id="indoor-download" class="art-share-option indoor-share-option" type="button" disabled>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" /><path d="m10 8 6 4-6 4V8Z" /></svg>
+                <span id="indoor-download-label">Baixar MP4</span>
+              </button>
+              <button id="indoor-download-image" class="art-share-option indoor-share-option" type="button" disabled>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" /><circle cx="8" cy="8" r="1.5" /><path d="m3 16 5-5 4 4 4-6 5 7" /></svg>
+                Baixar imagem PNG
+              </button>
+            </div>
+          </div>
         </section>
       </div>
     </header>
@@ -89,6 +104,7 @@
               <progress id="indoor-export-progress" max="100" value="0" aria-label="Progresso da exportação" hidden></progress>
               <button id="indoor-cancel-export" class="indoor-button secondary" type="button" hidden>Cancelar exportação</button>
               <a id="indoor-download-link" class="indoor-button secondary" hidden>Baixar vídeo novamente</a>
+              <a id="indoor-download-image-link" class="indoor-button secondary" hidden>Baixar imagem novamente</a>
               <button id="indoor-retry-preview" class="indoor-button secondary" type="button" hidden>Tentar carregar imagens novamente</button>
             </div>
           </div>
@@ -99,7 +115,7 @@
           <label class="store-footer-option" for="indoor-include-store-info"><input id="indoor-include-store-info" type="checkbox" disabled /><span><strong>Incluir dados da loja</strong><small>Endereço, horários e redes sociais no rodapé.</small></span></label>
           <a class="store-footer-settings-link" href="/conta/loja">Configurar dados da loja</a>
           <label class="indoor-validity-date" for="indoor-validity-date">Validade da oferta<input id="indoor-validity-date" type="date" aria-describedby="indoor-validity-hint" /></label>
-          <p class="indoor-help" id="indoor-validity-hint">A data adiciona ao vídeo: “Ofertas válidas até o dia dd/mm ou enquanto durarem os estoques”.</p>
+          <p class="indoor-help" id="indoor-validity-hint">A data adiciona ao rodapé do vídeo: “Ofertas válidas até o dia dd/mm ou enquanto durarem os estoques”.</p>
           <ol id="indoor-selected" class="indoor-selected"></ol>
         </aside>
       </div>

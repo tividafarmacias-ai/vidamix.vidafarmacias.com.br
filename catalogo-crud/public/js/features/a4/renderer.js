@@ -279,10 +279,10 @@ export function drawA4Page(ctx, { selection = [], productImages = [], background
     } else productCard(ctx, selection[slot.index], productImages[slot.index], slot, theme, layout, warnings);
   }
   if (footer || includeStoreInfo) {
-    if (backgroundImage && footer) rounded(ctx, footerArea.x - 8, footerArea.y - 6, footerArea.width + 16, footerArea.height + 12, 6, '#ffffff');
+    if (backgroundImage && footer) rounded(ctx, customFooterArea.x - 8, customFooterArea.y - 6, customFooterArea.width + 16, customFooterArea.height + 12, 6, '#ffffff');
     if (footer) textBlock(ctx, footer, customFooterArea,
       { size: includeStoreInfo ? 12 : 16, min: 10, weight: 400, lines: includeStoreInfo ? 1 : 3, color: MUTED, align: 'center' });
-    if (includeStoreInfo) drawStoreFooter(ctx, storeInfo, storeFooterArea);
+    if (includeStoreInfo) drawStoreFooter(ctx, storeInfo, storeFooterArea, theme);
   }
   ctx.restore();
   return { warnings };

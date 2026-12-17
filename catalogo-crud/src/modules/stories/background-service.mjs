@@ -12,7 +12,8 @@ function makeStoryBackgroundUrl(backgroundFile, urlPrefix) {
 function storyBackgroundLabel(backgroundFile, format) {
   const formatSuffix = format === 'indoor-h'
     ? /(?:[_\s-]+indoor(?:[_\s-]+h(?:orizontal)?)?|[_\s-]+df\s*-\s*prec\s+tv)$/i
-    : format === 'feed' ? /(?:[_\s-]+feed)$/i : /(?:[_\s-]+stories?)$/i;
+    : format === 'feed' ? /(?:[_\s-]+feed)$/i
+      : format === 'precificador' ? /(?:[_\s-]+precificadores?)$/i : /(?:[_\s-]+stories?)$/i;
   const name = path.basename(backgroundFile, path.extname(backgroundFile))
     .replace(/^gabarito\s+/i, '')
     .replace(/--tema-v1--[a-f0-9-]{16,}$/i, '')
@@ -26,6 +27,7 @@ function storyBackgroundLabel(backgroundFile, format) {
 
   if (!name) {
     if (format === 'indoor-h') return 'Background para Indoor';
+    if (format === 'precificador') return 'Tema para Precificador';
     return format === 'feed' ? 'Background para Feed' : 'Background para Story';
   }
 

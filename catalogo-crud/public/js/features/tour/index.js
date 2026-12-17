@@ -155,7 +155,7 @@ function initTour() {
     target = null;
     card.dataset.mode = mode;
     title.textContent = 'Tudo pronto. Agora é com você!';
-    description.textContent = 'Você já conhece os principais recursos desta tela. Para rever as dicas quando quiser, use o botão “Tour guiado”.';
+    description.textContent = 'Você já conhece os principais recursos desta tela. Para rever as dicas quando quiser, use o ícone do Tour guiado.';
     kicker.textContent = 'TOUR CONCLUÍDO';
     meta.textContent = 'Seu próximo projeto começa aqui.';
     next.textContent = 'Explorar';

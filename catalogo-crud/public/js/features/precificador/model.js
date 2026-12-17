@@ -60,10 +60,12 @@ export function normalizePriceTagDraft(value) {
     price: text(entry.price, 16), originalPrice: text(entry.originalPrice, 16), label: text(entry.label, 120),
     ...normalizePriceTagOffer(entry) }];
   }).slice(0, PRODUCT_LIMIT);
+  const background = value.background?.source === 'precificador' && value.background.arquivo ? {
+    arquivo: text(value.background.arquivo, 240), source: 'precificador',
+    nome: text(value.background.nome, 240), url: text(value.background.url, 2000),
+  } : null;
   return { selection, title: text(value.title, 65), footer: text(value.footer, 160), validityDate: text(value.validityDate, 10),
     orientation: value.orientation === 'portrait' ? 'portrait' : 'landscape',
     includeImages: value.includeImages === true, backgroundMode: value.backgroundMode === 'soft' ? 'soft' : 'bands',
-    background: value.background?.arquivo ? { arquivo: text(value.background.arquivo, 240),
-      source: value.background.source === 'stories' ? 'stories' : 'feed',
-      nome: text(value.background.nome, 240), url: text(value.background.url, 2000) } : null };
+    background };
 }

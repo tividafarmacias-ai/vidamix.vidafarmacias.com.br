@@ -14,9 +14,10 @@ import { withPrintDensity } from './png.js';
 import { initA4Sidebar } from './sidebar.js';
 import { initPrintPreviewZoom } from './preview-zoom.js';
 import { hasStoreInfo } from '../store-footer.js';
+import { bindOptionMenu } from '../../share-menu.js';
 
 const isPriceTag = document.body.dataset.printFormat === 'precificador';
-const backgroundSources = isPriceTag ? ['feed', 'stories'] : ['feed'];
+const backgroundSources = isPriceTag ? ['precificador'] : ['feed'];
 const format = isPriceTag ? 'precificador' : 'a4';
 const PRODUCT_LIMIT = isPriceTag ? PRICE_TAG_LIMIT : A4_PRODUCT_LIMIT;
 const addProduct = isPriceTag ? addPriceTag : addA4Product;
@@ -24,21 +25,22 @@ const drawPage = isPriceTag ? drawPriceTagPage : drawA4Page;
 const nameLabel = isPriceTag ? 'Nome na etiqueta' : 'Nome na página';
 const byId = id => document.getElementById(`a4-${id}`);
 const ui = Object.fromEntries(['main', 'layouts', 'title', 'footer', 'validity-date', 'backgrounds', 'background-status', 'background-mode',
-  'no-background', 'source-feed', 'source-stories', 'reload-backgrounds', 'search', 'results', 'results-summary',
-  'load-more', 'selected', 'selection-count', 'canvas', 'preview-loading', 'retry-preview', 'text-warning',
+  'background-help', 'background-mode-field', 'source-tabs', 'no-background', 'source-feed', 'source-stories', 'source-precificador', 'reload-backgrounds', 'search', 'results', 'results-summary',
+  'load-more', 'selected', 'selection-count', 'canvas', 'preview-loading', 'retry-preview', 'text-warning', 'share-button', 'share-menu',
   'status', 'pdf', 'png', 'print', 'print-image', 'download-link', 'include-images', 'include-store-info', 'image-warning', 'orientation'].map(id => [id, byId(id)]));
+const shareMenu = bindOptionMenu(ui['share-button'], ui['share-menu']);
 const draft = createArtworkDraftStore(format, { search: location.search });
 const restored = draft.load();
 const state = { selection: [], layout: 'vitrine', title: isPriceTag ? 'OFERTA' : 'Ofertas da semana', footer: '', validityDate: '',
   includeImages: false, orientation: isPriceTag ? 'landscape' : 'portrait', background: null, backgroundMode: 'bands', ...restored,
   products: [], page: 0, total: 0, hasMore: false, productRequest: null, productError: false,
-  backgrounds: { feed: [], stories: [] }, backgroundLoading: new Set(), backgroundErrors: {},
-  source: isPriceTag ? restored?.background?.source || 'feed' : 'feed', backgroundError: '', initialProductError: '', snapshot: null, version: 0,
+  backgrounds: { feed: [], stories: [], precificador: [] }, backgroundLoading: new Set(), backgroundErrors: {},
+  source: isPriceTag ? 'precificador' : 'feed', backgroundError: '', initialProductError: '', snapshot: null, version: 0,
   busy: false, downloadUrl: null, printVersion: -1 };
 const images = new Map();
 const context = ui.canvas.getContext('2d');
 let storeInfo = null;
-const sidebar = initA4Sidebar();
+const sidebar = initA4Sidebar(document, isPriceTag);
 const previewZoom = initPrintPreviewZoom();
 let previewTimer, searchTimer;
 let draftReady = Boolean(restored) || !new URLSearchParams(location.search).has('productId');
@@ -79,6 +81,8 @@ function syncControls() {
   const count = state.selection.length;
   ui['selection-count'].textContent = `${count} / ${PRODUCT_LIMIT}`;
   ui.pdf.disabled = ui.png.disabled = ui.print.disabled = state.busy || !state.snapshot || !count;
+  ui['share-button'].disabled = state.busy || !state.snapshot || !count;
+  if (ui['share-button'].disabled) shareMenu.close();
   ui.pdf.textContent = state.busy ? 'Preparando…' : 'Baixar PDF';
   ui.main.setAttribute('aria-busy', String(state.busy));
   for (const node of ui.main.querySelectorAll('input, textarea, select, button')) node.disabled = state.busy;
@@ -160,7 +164,7 @@ async function preparePreview() {
     const validityText = createOfferValidityText(state.validityDate);
     const footer = isPriceTag ? state.footer.trim()
       : [state.footer.trim(), validityText].filter(Boolean).join(' · ');
-    const snapshot = { selection, productImages, backgroundImage, theme: backgroundImage ? getBackgroundBadgeTheme(backgroundImage) : undefined,
+    const snapshot = { selection, productImages, backgroundImage, theme: backgroundImage && !isPriceTag ? getBackgroundBadgeTheme(backgroundImage) : undefined,
       layout: state.layout, title: state.title, footer, validityText, backgroundMode: state.backgroundMode, includeImages, orientation: state.orientation,
       storeInfo: ui['include-store-info'].checked ? storeInfo : null };
     const { warnings } = drawPage(context, { ...snapshot, placeholders: !selection.length });
@@ -319,7 +323,13 @@ async function loadProducts(append = false) {
 
 function renderBackgrounds() {
   ui.backgrounds.replaceChildren();
-  for (const source of backgroundSources) ui[`source-${source}`]?.setAttribute('aria-pressed', String(state.source === source));
+  for (const source of ['feed', 'stories', 'precificador']) {
+    const tab = ui[`source-${source}`];
+    if (!tab) continue;
+    tab.hidden = !backgroundSources.includes(source);
+    tab.setAttribute('aria-pressed', String(state.source === source));
+  }
+  if (ui['source-tabs']) ui['source-tabs'].hidden = backgroundSources.length < 2;
   ui['no-background'].setAttribute('aria-pressed', String(!state.background));
   for (const background of state.backgrounds[state.source]) {
     const choice = button('', () => {
@@ -327,31 +337,38 @@ function renderBackgrounds() {
       sidebar.close('background');
     }, 'a4-background');
     choice.setAttribute('aria-pressed', String(state.background?.url === background.url));
-    choice.setAttribute('aria-label', `Usar fundo ${background.nome} de ${background.source === 'feed' ? 'Feed' : 'Stories'}`);
+    const sourceName = background.source === 'precificador' ? 'Precificador' : background.source === 'feed' ? 'Feed' : 'Stories';
+    choice.setAttribute('aria-label', `Usar ${background.source === 'precificador' ? 'tema' : 'fundo'} ${background.nome} de ${sourceName}`);
     choice.append(thumbnail(background.thumbnail_url || background.url), element('span', '', background.nome)); ui.backgrounds.append(choice);
   }
   const loading = state.backgroundLoading.has(state.source), error = state.backgroundErrors[state.source];
   ui.backgrounds.setAttribute('aria-busy', String(loading));
-  ui['background-status'].textContent = loading ? 'Carregando fundos…' : error || (!state.backgrounds[state.source].length ? 'Nenhum fundo disponível neste formato.'
-    : state.background ? `Em uso: ${state.background.nome} · ${state.background.source === 'feed' ? 'Feed' : 'Stories'}` : 'Escolha um fundo ou use o visual econômico.');
+  ui['background-status'].textContent = loading ? `Carregando ${isPriceTag ? 'temas' : 'fundos'}…` : error || (!state.backgrounds[state.source].length
+    ? `Nenhum ${isPriceTag ? 'tema' : 'fundo'} disponível neste formato.`
+    : state.background ? `Em uso: ${state.background.nome} · ${state.background.source === 'precificador' ? 'Precificador' : state.background.source === 'feed' ? 'Feed' : 'Stories'}`
+      : isPriceTag ? 'Escolha um tema próprio ou use o visual econômico.' : 'Escolha um fundo ou use o visual econômico.');
   ui['background-status'].classList.toggle('is-error', Boolean(error));
   ui['reload-backgrounds'].hidden = !error; syncControls();
 }
+if (isPriceTag) byId('library-title').textContent = 'Temas próprios do Precificador';
+
 async function loadBackgrounds(source) {
   if (!backgroundSources.includes(source)) return;
   if (state.backgroundLoading.has(source)) return;
   state.backgroundLoading.add(source); state.backgroundErrors[source] = ''; renderBackgrounds();
   try {
-    const data = await fetchJson(source === 'feed' ? '/api/feed-backgrounds' : '/api/story-backgrounds');
+    const endpoint = source === 'precificador' ? '/api/precificador-backgrounds'
+      : source === 'feed' ? '/api/feed-backgrounds' : '/api/story-backgrounds';
+    const data = await fetchJson(endpoint);
     state.backgrounds[source] = data.items.map(item => ({ ...item, source }));
     if (state.background?.source === source) {
       const current = state.backgrounds[source].find(item => item.arquivo === state.background.arquivo);
-      state.backgroundError = current ? '' : 'O fundo salvo não está mais disponível. Escolha outro fundo ou o visual econômico.';
+      state.backgroundError = current ? '' : `${isPriceTag ? 'O tema' : 'O fundo'} salvo não está mais disponível. Escolha outro ${isPriceTag ? 'tema' : 'fundo'} ou o visual econômico.`;
       if (current) state.background = current;
     }
   } catch {
-    state.backgroundErrors[source] = 'Não foi possível carregar os fundos deste formato.';
-    if (state.background?.source === source) state.backgroundError = 'Não foi possível recuperar o fundo salvo. Atualize os fundos para continuar.';
+    state.backgroundErrors[source] = `Não foi possível carregar ${isPriceTag ? 'os temas' : 'os fundos'} deste formato.`;
+    if (state.background?.source === source) state.backgroundError = `Não foi possível recuperar ${isPriceTag ? 'o tema' : 'o fundo'} salvo. Atualize a lista para continuar.`;
   } finally {
     state.backgroundLoading.delete(source); renderBackgrounds();
     if (state.background?.source === source) invalidatePreview();
@@ -399,6 +416,12 @@ async function exportPage(type) {
 }
 
 ui.title.value = state.title; ui.footer.value = state.footer; ui['validity-date'].value = state.validityDate || ''; ui['background-mode'].value = state.backgroundMode;
+if (ui['background-mode-field']) ui['background-mode-field'].hidden = isPriceTag;
+ui['no-background'].textContent = isPriceTag ? 'Sem tema · Visual econômico' : 'Sem fundo · Visual econômico';
+ui['reload-backgrounds'].textContent = isPriceTag ? 'Tentar carregar temas novamente' : 'Tentar carregar fundos novamente';
+if (ui['background-help']) ui['background-help'].textContent = isPriceTag
+  ? 'Escolha um tema próprio de Precificador. A arte inteira é mantida na proporção original em cada etiqueta; temas de Feed e Stories não são usados aqui.'
+  : 'O cabeçalho do fundo de Feed aparece em cada etiqueta, sem esticar a arte. O centro fica claro para destacar o preço.';
 if (ui.orientation) {
   ui.orientation.value = state.orientation;
   ui.orientation.addEventListener('change', () => {

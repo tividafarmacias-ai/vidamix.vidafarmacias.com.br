@@ -33,5 +33,5 @@ export function canAccessApi(role, method, pathname) {
     || (/^\/api\/campanhas\/(?:active(?:\/products\/\d+)?|[1-9]\d*)$/.test(pathname) && method === 'GET')
     || (/^\/api\/campanhas\/[1-9]\d*$/.test(pathname) && method === 'DELETE'))) return true;
   if (role !== 'cliente' || !['GET', 'HEAD'].includes(method)) return false;
-  return /^\/api\/(?:health|summary|categories|story-backgrounds|feed-backgrounds|indoor-backgrounds|products(?:\/(?:\d+|by-ean\/[^/]+))?|campanhas(?:\/(?:active(?:\/products\/\d+)?|[1-9]\d*))?)$/.test(pathname);
+  return /^\/api\/(?:health|summary|categories|story-backgrounds|feed-backgrounds|indoor-backgrounds|precificador-backgrounds|products(?:\/(?:\d+|by-ean\/[^/]+))?|campanhas(?:\/(?:active(?:\/products\/\d+)?|[1-9]\d*))?)$/.test(pathname);
 }

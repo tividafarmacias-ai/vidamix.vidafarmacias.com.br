@@ -2,11 +2,13 @@ import { campaignArtworkUrl } from './artwork.js';
 import { saveCampaignSelection } from './selection.js';
 import { PRODUCT_LIMIT } from '../indoor/model.js';
 import { authFetch } from '../../auth-session.js';
+import { bindOptionMenu } from '../../share-menu.js';
 const byId = id => document.getElementById('offers-' + id);
 const money = cents => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const selected = new Set();
 const actions = [...document.querySelectorAll('[data-batch-format]')];
+const createMenu = bindOptionMenu(byId('create-button'), byId('create-menu'));
 let campaign = null;
 let campaigns = [];
 let visibleCount = 24;
@@ -87,6 +89,8 @@ function syncSelection() {
       button.title = overLimit ? `Selecione até ${PRODUCT_LIMIT} produtos para criar um vídeo Indoor.` : '';
     }
   });
+  byId('create-button').disabled = !selected.size;
+  if (!selected.size) createMenu.close();
   byId('clear').disabled = !selected.size;
   byId('select-all').disabled = !filteredItems().some(item => item.available && !selected.has(item.productId));
   try { sessionStorage.setItem('vidamix:campanha:checked:' + campaign.id, JSON.stringify([...selected])); } catch { /* Selection still works in memory. */ }

@@ -2227,6 +2227,7 @@ body.stories-page {
   justify-content: center;
   font-size: 0;
 }
+.stories-page .stories-header-actions .tour-launcher { width: 42px; min-width: 42px; padding: 0; gap: 0; }
 .stories-share-options {
   position: absolute;
   z-index: 30;

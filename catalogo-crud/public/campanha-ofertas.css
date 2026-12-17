@@ -4,7 +4,7 @@
 .offers-selection { position: sticky; top: calc(var(--app-header-height) + 12px); z-index: 30; margin-bottom: 22px; padding: 22px; border: 1px solid var(--glass-selected-line); border-radius: 18px; background: var(--color-panel); box-shadow: var(--glass-shadow); }
 .offers-selection strong { color: var(--azul); font-size: 1.1rem; }
 .offers-selection p { margin: 8px 0 16px; }
-.offers-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.offers-actions { position: relative; display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
 .campanha-offers-page button { min-height: 46px; padding: 10px 16px; border: 1px solid var(--glass-selected-line); border-radius: 10px; font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; color: var(--azul); background: var(--glass-surface-strong); }
 .offers-actions button { color: #fff; background: var(--azul); }
 .campanha-offers-page button:disabled { opacity: .5; cursor: not-allowed; }

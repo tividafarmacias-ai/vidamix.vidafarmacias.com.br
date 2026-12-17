@@ -4,67 +4,6 @@ import { getDiscountLabel } from '../discount.js';
 import { drawStoreFooter, hasStoreInfo } from '../store-footer.js';
 
 const INK = '#17232d';
-const headerCrops = new WeakMap();
-
-function headerCrop(image) {
-  if (headerCrops.has(image)) return headerCrops.get(image);
-  let height = image.naturalHeight * .26;
-  try {
-    // Find the start of the blank product panel, ignoring lettering and rounded corners.
-    const sample = document.createElement('canvas');
-    sample.width = 120; sample.height = Math.round(120 * image.naturalHeight / image.naturalWidth);
-    const context = sample.getContext('2d', { willReadFrequently: true });
-    context.drawImage(image, 0, 0, sample.width, sample.height);
-    const { data } = context.getImageData(0, 0, sample.width, sample.height);
-    let run = 0;
-    for (let row = Math.round(sample.height * .06); row < sample.height * .36; row++) {
-      let white = 0;
-      for (let col = 24; col < 96; col++) {
-        const offset = (row * sample.width + col) * 4;
-        if (data[offset] > 242 && data[offset + 1] > 242 && data[offset + 2] > 242 && data[offset + 3] > 240) white++;
-      }
-      run = white / 72 >= .96 ? run + 1 : 0;
-      if (run === 5) {
-        // Include a little of the transition into the white panel.
-        height = (row - 2) / sample.height * image.naturalHeight;
-        break;
-      }
-    }
-  } catch { /* Preserve the upper campaign strip when pixels cannot be sampled. */ }
-  headerCrops.set(image, height);
-  return height;
-}
-
-function campaignHeader(ctx, image, slot, maxHeight = 148) {
-  const sourceHeight = headerCrop(image);
-  const scale = Math.min(slot.width / image.naturalWidth, maxHeight / sourceHeight);
-  const width = image.naturalWidth * scale, height = sourceHeight * scale;
-  if (String(image.currentSrc || image.src || '').includes('--tema-v1--') && slot.width > width) {
-    const sourceWidth = image.naturalWidth;
-    const cuts = [0, .16, .22, .78, .84, 1].map((ratio) => Math.round(sourceWidth * ratio));
-    const expansion = slot.width - width;
-    const additions = [0, expansion / 2, 0, expansion / 2, 0];
-    let left = slot.x;
-    for (let index = 0; index < cuts.length - 1; index++) {
-      const segmentWidth = cuts[index + 1] - cuts[index];
-      const outputWidth = segmentWidth * scale + additions[index];
-      ctx.drawImage(image, cuts[index], 0, segmentWidth, sourceHeight,
-        left, slot.y, outputWidth, height);
-      left += outputWidth;
-    }
-    return height;
-  }
-  const side = (slot.width - width) / 2;
-  // Only extend the edge pixels; campaign lettering and logos keep their proportions.
-  if (side > 0) {
-    ctx.drawImage(image, 0, 0, 1, sourceHeight, slot.x, slot.y, side + 1, height);
-    ctx.drawImage(image, image.naturalWidth - 1, 0, 1, sourceHeight,
-      slot.x + side + width - 1, slot.y, side + 1, height);
-  }
-  ctx.drawImage(image, 0, 0, image.naturalWidth, sourceHeight,
-    slot.x + side, slot.y, width, height);
-  return height;
-}
 
 function badge(ctx, label, area, size = 20) {
   ctx.fillStyle = '#bd2034'; ctx.beginPath(); ctx.roundRect(area.x, area.y, area.width, area.height, 7); ctx.fill();
@@ -124,20 +63,16 @@ function price(ctx, entry, area, color) {
 }
 
 function label(ctx, entry, productImage, slot, options, warnings) {
-  const { backgroundImage, backgroundMode, theme, title, footer, validityText, includeImages, orientation, storeInfo } = options;
+  const { backgroundImage, theme, title, footer, validityText, includeImages, orientation, storeInfo } = options;
   const includeStoreInfo = hasStoreInfo(storeInfo);
   const landscape = orientation !== 'portrait';
   const { x, y, width, height } = slot;
   ctx.save(); ctx.beginPath(); ctx.rect(x, y, width, height); ctx.clip();
-  if (backgroundImage && backgroundMode === 'soft') {
-    ctx.save(); ctx.globalAlpha = .08;
-    contain(ctx, backgroundImage, x, y, width, height); ctx.restore();
-  }
-  const headerHeight = backgroundImage ? campaignHeader(ctx, backgroundImage, slot, landscape ? 92 : 148) : 0;
-  const headingY = y + (backgroundImage ? headerHeight + 9 : 22);
+  if (backgroundImage) contain(ctx, backgroundImage, x, y, width, height);
+  const headingY = y + 22;
   if (title) textBlock(ctx, title, { x: x + 22, y: headingY, width: width - 44, height: 29 },
-    { size: backgroundImage ? 18 : 23, min: 12, weight: 700, color: INK, lines: 1, align: 'center' });
-  const contentY = headingY + (title ? backgroundImage ? 30 : 39 : 8);
+    { size: 23, min: 12, weight: 700, color: INK, lines: 1, align: 'center' });
+  const contentY = headingY + (title ? 39 : 8);
   const bodyHeight = y + height - (includeStoreInfo ? 160 : validityText ? 78 : 52) - contentY;
   const priceY = landscape ? contentY + Math.max(0, (bodyHeight - 119) / 2)
     : y + height - (includeStoreInfo ? 280 : validityText ? 190 : 173);
@@ -149,10 +84,8 @@ function label(ctx, entry, productImage, slot, options, warnings) {
   if (imageWidth) contain(ctx, productImage, x + 20, contentY, imageWidth, nameArea.height);
   if (textBlock(ctx, name, nameArea, { size: landscape ? imageWidth ? 27 : 32 : imageWidth ? 29 : 35, min: 20, weight: 700,
     color: INK, align: imageWidth ? 'left' : 'center', lines: 4 })) warnings.push(entry.product.id);
-  // Keep the price dark on paper even if the selected campaign uses a pale accent.
-  const color = backgroundImage && theme.text === '#ffffff' ? theme.fill : INK;
   price(ctx, entry, { x: landscape ? x + width * .54 : x + 24, y: priceY,
-    width: landscape ? width * .46 - 24 : width - 48 }, color);
+    width: landscape ? width * .46 - 24 : width - 48 }, INK);
   const footerArea = includeStoreInfo
     ? { x: x + 24, y: y + height - 132, width: width - 48, height: 22 }
     : validityText
@@ -163,12 +96,12 @@ function label(ctx, entry, productImage, slot, options, warnings) {
   if (validityText) textBlock(ctx, validityText, { x: x + 16, y: y + height - (includeStoreInfo ? 104 : 31), width: width - 32, height: 22 },
     { size: 11, min: 9, weight: 500, color: '#52616e', align: 'center', lines: 1 });
   if (includeStoreInfo) drawStoreFooter(ctx, storeInfo,
-    { x: x + 24, y: y + height - 78, width: width - 48, height: 68 });
+    { x: x + 24, y: y + height - 78, width: width - 48, height: 68 }, theme);
   ctx.restore();
 }
 
 export function drawPriceTagPage(ctx, { selection = [], productImages = [], backgroundImage = null,
-  theme = { fill: INK, text: '#ffffff' }, title = 'OFERTA', footer = '', backgroundMode = 'bands',
+  theme = { fill: '#084f98', text: '#ffffff' }, title = 'OFERTA', footer = '',
   includeImages = false, placeholders = false, orientation = 'landscape', validityText = '', storeInfo = null } = {}) {
   for (const entry of selection) {
     const error = getPriceTagOfferError(entry);
@@ -183,7 +116,7 @@ export function drawPriceTagPage(ctx, { selection = [], productImages = [], back
       textBlock(ctx, `Precificador ${slot.index + 1}`, { x: slot.x + 20, y: slot.y + slot.height / 2 - 18,
         width: slot.width - 40, height: 40 }, { size: 25, color: '#87939c', align: 'center', lines: 1 });
     } else label(ctx, selection[slot.index], productImages[slot.index], slot,
-      { backgroundImage, backgroundMode, theme, title, footer, validityText, includeImages, orientation, storeInfo }, warnings);
+      { backgroundImage, theme, title, footer, validityText, includeImages, orientation, storeInfo }, warnings);
     ctx.save(); ctx.setLineDash([5, 5]); ctx.strokeStyle = '#929ba2'; ctx.lineWidth = 1;
     ctx.strokeRect(slot.x, slot.y, slot.width, slot.height); ctx.restore();
   }

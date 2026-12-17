@@ -50,7 +50,7 @@ a:focus-visible { outline: 3px solid var(--azul); outline-offset: 3px; }
 .studio-hero-help svg { flex: none; }
 .studio-hero-help { display: flex; width: 100%; max-width: 520px; gap: 16px; align-items: center; flex-wrap: wrap; margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--glass-line); }
 .studio-hero-help .studio-secondary-action { min-height: 44px; gap: 8px; font-size: .75rem; font-weight: 500; }
-.studio-hero-help .tour-launcher { min-height: 44px; padding: 0 12px; gap: 8px; font-size: .75rem; font-weight: 500; border-radius: 10px; }
+.studio-hero-help .tour-launcher { width: 42px; min-width: 42px; min-height: 44px; padding: 0; gap: 0; justify-content: center; font-size: 0; font-weight: 500; border-radius: 10px; }
 .studio-secondary-action:hover { color: var(--azul); text-decoration: underline; text-underline-offset: 3px; }
 
 .studio-hero.has-campaign { grid-template-columns: minmax(0, 1.12fr) minmax(360px, .88fr); min-height: 460px; overflow: hidden; border-color: #dce5ee; background: linear-gradient(115deg, #fffdf9 10%, #f6f9fc 52%, #e9f2ff); }
@@ -224,7 +224,7 @@ a:focus-visible { outline: 3px solid var(--azul); outline-offset: 3px; }
 }
 @media (max-width: 520px) {
   .studio-hero-help { gap: 8px; justify-content: space-between; }
-  .studio-hero-help .tour-launcher { padding-inline: 8px; }
+  .studio-hero-help .tour-launcher { padding: 0; }
   .format-grid { grid-template-columns: 1fr; }
   .format-card { min-height: 183px; }
   .format-card p { min-height: 0; }
@@ -318,7 +318,7 @@ dialog.ean-scanner-overlay::backdrop { background: rgba(24, 44, 70, .45); backdr
   .studio-hero-help { max-width: none; margin-top: 14px; padding-top: 0; border: 0; gap: 8px 12px; justify-content: space-between; }
   .studio-hero-help .pwa-install-button { flex: 1 0 100%; background: #fff; }
   .studio-hero-help .studio-secondary-action { font-weight: 600; }
-  .studio-hero-help .tour-launcher { padding-inline: 8px; }
+  .studio-hero-help .tour-launcher { padding: 0; }
   .format-section { padding-top: 25px; }
   .section-heading { margin-bottom: 12px; }
   .section-heading .studio-kicker { margin-bottom: 3px; font-size: 9px; letter-spacing: .1em; }
@@ -415,7 +415,8 @@ dialog.ean-scanner-overlay::backdrop { background: rgba(24, 44, 70, .45); backdr
   .has-campaign #home-hero-description { max-width: 430px; margin: 14px 0 20px; font-size: 12px; line-height: 1.7; }
   .hero-campaign-action { width: 100%; min-height: 48px; justify-content: space-between; font-size: 12px; }
   .has-campaign .studio-hero-help { margin-top: 14px; padding-top: 10px; gap: 4px 8px; }
-  .has-campaign .studio-hero-help .studio-secondary-action, .has-campaign .studio-hero-help .tour-launcher { min-height: 36px; font-size: 10px; }
+  .has-campaign .studio-hero-help .studio-secondary-action { min-height: 36px; }
+  .has-campaign .studio-hero-help .tour-launcher { width: 42px; min-width: 42px; min-height: 36px; padding: 0; gap: 0; font-size: 0; }
   .has-campaign .studio-hero-help .pwa-install-button { flex: 0 1 auto; }
   .hero-campaign { min-height: 340px; padding: 22px 20px 34px; }
   .hero-campaign::before { width: 275px; height: 275px; }

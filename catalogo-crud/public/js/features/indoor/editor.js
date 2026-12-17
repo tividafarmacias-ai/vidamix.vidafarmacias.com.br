@@ -9,16 +9,18 @@ import { bindPriceInput } from '../stories/price-input.js';
 import { createArtworkDraftStore, findDraftBackground } from '../artwork-draft.js';
 import { initEditorLibrary } from '../editor-library.js';
 import { drawStoreFooter, hasStoreInfo } from '../store-footer.js';
+import { bindOptionMenu } from '../../share-menu.js';
 
 const byId = (id) => document.getElementById(`indoor-${id}`);
 const ui = Object.fromEntries([
   'search', 'results', 'results-summary', 'load-more', 'selected', 'selection-count',
-  'backgrounds', 'reload-backgrounds', 'canvas', 'preview-loading',
-  'play', 'time', 'time-label', 'scenes', 'download', 'export-status', 'export-progress',
-  'cancel-export', 'download-link', 'retry-preview', 'duration', 'sequence',
+  'backgrounds', 'reload-backgrounds', 'canvas', 'preview-loading', 'share-button', 'share-menu', 'download-image',
+  'play', 'time', 'time-label', 'scenes', 'download', 'download-label', 'export-status', 'export-progress',
+  'cancel-export', 'download-link', 'download-image-link', 'retry-preview', 'duration', 'sequence',
   'products-toggle', 'products-content', 'products-panel', 'products-summary', 'include-store-info',
   'background-toggle', 'background-content', 'background-panel', 'background-summary', 'validity-date',
 ].map((id) => [id, byId(id)]));
+const shareMenu = bindOptionMenu(ui['share-button'], ui['share-menu']);
 const context = ui.canvas.getContext('2d');
 let storeInfo = null;
 const state = {
@@ -28,6 +30,7 @@ const state = {
   campaignBackgroundFile: '', campaignBackgroundError: '',
   campaignBatch: false, selectionLimit: PRODUCT_LIMIT, validityDate: '',
   seconds: 0, playing: false, frame: 0, exportController: null, downloadUrl: null,
+  imageExporting: false, imageDownloadUrl: null,
 };
 const images = new Map();
 const draftStore = createArtworkDraftStore('indoor-h', { search: window.location?.search });
@@ -102,7 +105,7 @@ function selectionStatus() {
 }
 
 function syncControls() {
-  const busy = Boolean(state.exportController);
+  const busy = Boolean(state.exportController || state.imageExporting);
   ui['include-store-info'].disabled = busy || !hasStoreInfo(storeInfo);
   const complete = selectionComplete();
   const hasWallpaper = Boolean(state.background?.wallpaper_url);
@@ -114,7 +117,7 @@ function syncControls() {
     : new Set(durations).size === 1 ? durations[0] + ' s por produto' : durations.join(' + ') + ' s';
   ui.sequence.textContent = !durations.length ? sequenceSummary
     : (hasWallpaper ? 'Abertura de 3 s + ' : '') + state.selection.length + ' produtos · ' + sequenceSummary;
-  ui.download.textContent = busy ? 'Exportando…' : duration ? 'Baixar MP4 · ' + duration + ' s' : 'Baixar MP4';
+  ui['download-label'].textContent = busy ? 'Exportando…' : duration ? 'Baixar MP4 · ' + duration + ' s' : 'Baixar MP4';
   ui['products-summary'].textContent = state.selection.length + ' de ' + state.selectionLimit + ' selecionados';
   ui['background-summary'].textContent = state.background?.nome || 'Escolha o visual da campanha';
   ui['products-panel'].classList.toggle('is-complete', complete);
@@ -124,6 +127,9 @@ function syncControls() {
   ui['load-more'].disabled = busy || Boolean(state.productRequest);
   ui.play.disabled = ui.time.disabled = busy || !state.snapshot;
   ui.download.disabled = busy || state.backgroundsLoading || !state.snapshot || !complete;
+  ui['download-image'].disabled = busy || state.backgroundsLoading || !state.snapshot || !complete;
+  ui['share-button'].disabled = ui.download.disabled;
+  if (ui['share-button'].disabled) shareMenu.close();
   ui['retry-preview'].disabled = busy;
   for (const node of ui.scenes.querySelectorAll('button')) node.disabled = busy || !state.snapshot;
   for (const node of ui.backgrounds.querySelectorAll('button')) node.disabled = busy;
@@ -141,11 +147,20 @@ function syncControls() {
   }
 }
 
+function clearImageDownload() {
+  if (state.imageDownloadUrl) URL.revokeObjectURL(state.imageDownloadUrl);
+  state.imageDownloadUrl = null;
+  ui['download-image-link'].hidden = true;
+  ui['download-image-link'].removeAttribute('href');
+  ui['download-image-link'].removeAttribute('download');
+}
+
 function clearDownload() {
   if (state.downloadUrl) URL.revokeObjectURL(state.downloadUrl);
   state.downloadUrl = null;
   ui['download-link'].hidden = true;
   ui['download-link'].removeAttribute('href');
+  clearImageDownload();
 }
 
 function invalidatePreview() {
@@ -435,7 +450,7 @@ function loadImage(url) {
 function paint() {
   if (!state.snapshot) return;
   const carousel = drawIndoorFrame(context, state.snapshot, state.seconds);
-  if (ui['include-store-info'].checked) drawStoreFooter(context, storeInfo);
+  if (ui['include-store-info'].checked) drawStoreFooter(context, storeInfo, null, state.snapshot?.badgeTheme);
   ui.time.value = String(state.seconds);
   ui['time-label'].textContent = `${state.seconds.toFixed(1).replace('.', ',')} / ${getIndoorDuration(Boolean(state.snapshot.wallpaper), state.snapshot.products)} s`;
   [...ui.scenes.children].forEach((node) => node.setAttribute('aria-pressed', String(Number(node.dataset.productIndex) === carousel.index)));
@@ -527,7 +542,7 @@ async function preparePreview() {
 }
 
 async function download() {
-  if (!state.snapshot || !selectionComplete() || state.backgroundsLoading || state.exportController) return;
+  if (!state.snapshot || !selectionComplete() || state.backgroundsLoading || state.exportController || state.imageExporting) return;
   pause();
   clearDownload();
   const snapshot = state.snapshot;
@@ -552,7 +567,7 @@ async function download() {
       motionRanges: getIndoorMotionRanges({ hasWallpaper: Boolean(snapshot.wallpaper), products: snapshot.products }),
       renderFrame: (seconds) => {
         const frame = drawIndoorFrame(exportContext, snapshot, seconds);
-        if (includeStoreFooter) drawStoreFooter(exportContext, storeInfo);
+        if (includeStoreFooter) drawStoreFooter(exportContext, storeInfo, null, snapshot.badgeTheme);
         return frame;
       },
       onProgress: (fraction) => {
@@ -579,6 +594,34 @@ async function download() {
     state.exportController = null;
     ui['export-progress'].hidden = true;
     ui['cancel-export'].hidden = true;
+    syncControls();
+  }
+}
+
+async function downloadImage() {
+  if (!state.snapshot || !selectionComplete() || state.backgroundsLoading || state.exportController || state.imageExporting) return;
+  pause();
+  paint();
+  state.imageExporting = true;
+  syncControls();
+  status('Preparando a imagem PNG…', false, ui['export-status']);
+  try {
+    const blob = await new Promise((resolve) => ui.canvas.toBlob(resolve, 'image/png'));
+    if (!blob) throw new Error('Não foi possível gerar a imagem. Tente novamente.');
+    clearImageDownload();
+    state.imageDownloadUrl = URL.createObjectURL(blob);
+    const filename = `vidamix-indoor-h-${new Date().toISOString().replace(/[:.]/g, '-')}.png`;
+    ui['download-image-link'].href = state.imageDownloadUrl;
+    ui['download-image-link'].download = filename;
+    ui['download-image-link'].hidden = false;
+    ui['download-image-link'].click();
+    status('Imagem pronta. Salvando em Artes criadas…', false, ui['export-status']);
+    const saved = await rememberCreatedArtwork({ blob, filename, title: 'TV Indoor', format: 'indoor-h' });
+    status('Imagem pronta! Se o download não começar, use Baixar imagem novamente. ' + saved, false, ui['export-status']);
+  } catch (error) {
+    status(error.message || 'Não foi possível gerar a imagem. Tente novamente.', true, ui['export-status']);
+  } finally {
+    state.imageExporting = false;
     syncControls();
   }
 }
@@ -614,6 +657,7 @@ ui.time.addEventListener('input', () => {
   paint();
 });
 ui.download.addEventListener('click', () => void download());
+ui['download-image'].addEventListener('click', () => void downloadImage());
 ui['cancel-export'].addEventListener('click', () => {
   state.exportController?.abort();
   ui['cancel-export'].disabled = true;

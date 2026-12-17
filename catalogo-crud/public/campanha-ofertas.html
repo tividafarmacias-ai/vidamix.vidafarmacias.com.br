@@ -32,9 +32,12 @@
       <section class="offers-selection" aria-label="Criar com os produtos selecionados" id="offers-selection" hidden>
         <div><strong id="offers-count" role="status" aria-live="polite">Nenhum produto selecionado</strong></div>
         <div class="offers-actions">
-          <button type="button" data-batch-format="indoor-h" disabled>Criar vídeo Indoor</button>
-          <button type="button" data-batch-format="feed" disabled>Exportar Feed em lote</button>
-          <button type="button" data-batch-format="stories" disabled>Exportar Stories em lote</button>
+          <button id="offers-create-button" type="button" aria-controls="offers-create-menu" aria-expanded="false" disabled>Criar arte</button>
+          <div id="offers-create-menu" class="art-share-menu" role="group" aria-label="Formatos de criação" hidden>
+            <button class="art-share-option" type="button" data-batch-format="indoor-h" disabled>TV Indoor · vídeo</button>
+            <button class="art-share-option" type="button" data-batch-format="feed" disabled>Feed</button>
+            <button class="art-share-option" type="button" data-batch-format="stories" disabled>Stories</button>
+          </div>
         </div>
         <p class="offers-action-status" id="offers-action-status" role="status" aria-live="polite"></p>
       </section>

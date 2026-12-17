@@ -8,6 +8,7 @@
 .precificador-checkbox input { flex: none; width: 19px; height: 19px; margin: 0; accent-color: var(--azul); cursor: pointer; }
 .precificador-checkbox:has(input:checked) { border-color: var(--azul); background: var(--color-blue-soft); }
 .precificador-print-help { text-align: center; }
+.precificador-page .a4-background img { object-fit: contain; background: var(--color-surface); }
 @media (max-width: 760px) {
   .precificador-page[data-orientation="landscape"] .a4-preview-viewport {
     height: max(240px, min(calc((100vw - 56px) * 210 / 297 + 48px), calc(100dvh - var(--app-header-height) - 150px)));

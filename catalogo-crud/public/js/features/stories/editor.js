@@ -54,10 +54,6 @@ function createElement(tagName, className, textContent) {
   return element;
 }
 
-function getFreeTextContent() {
-  return [state.freeText.trim(), createOfferValidityText(state.validityDate)].filter(Boolean).join(' · ');
-}
-
 function saveEditorDraft() {
   if (draftReady && !state.pngExporting) draftStore.save(state);
 }
@@ -70,7 +66,7 @@ function restoreEditorDraft() {
     syncPriceInputs();
     elements.freeText.value = state.freeText;
     elements.validityDate.value = state.validityDate || '';
-    if (getFreeTextContent()) resetFreeTextTransform();
+    if (state.freeText) resetFreeTextTransform();
     syncProductPanel();
     setPanelCollapsed(backgroundPanel, state.backgroundChosen);
   }
@@ -687,7 +683,7 @@ function wrapTrackedText(context, text, maxWidth, letterSpacing) {
 }
 
 function getFreeTextLayout(transform = state.freeTextTransform) {
-  const text = getFreeTextContent().toUpperCase();
+  const text = state.freeText.trim().toUpperCase();
   if (!transform || !text) return null;
 
   const { minimum, maximum } = getFreeTextWidthLimits();
@@ -718,7 +714,7 @@ function getFreeTextLayout(transform = state.freeTextTransform) {
 
 function getFreeTextBox(transform = state.freeTextTransform) {
   const layout = getFreeTextLayout(transform);
-  if (!layout || !getFreeTextContent()) return null;
+  if (!layout) return null;
   return {
     x: layout.x,
     y: layout.y,
@@ -728,7 +724,7 @@ function getFreeTextBox(transform = state.freeTextTransform) {
 }
 
 function clampFreeTextTransform(transform) {
-  if (!getFreeTextContent()) return null;
+  if (!state.freeText.trim()) return null;
   const { minimum, maximum } = getFreeTextWidthLimits();
   const width = clamp(transform.width, minimum, maximum);
   const layout = getFreeTextLayout({ x: 0, y: 0, width });
@@ -759,7 +755,7 @@ function resetFreeTextTransform() {
 }
 
 function setFreeTextWidth(width, centerX, centerY) {
-  if (!state.freeTextTransform || !getFreeTextContent()) return;
+  if (!state.freeTextTransform || !state.freeText.trim()) return;
   const currentBox = getFreeTextBox();
   const nextCenterX = centerX ?? currentBox.x + (currentBox.width / 2);
   const nextCenterY = centerY ?? currentBox.y + (currentBox.height / 2);
@@ -1268,7 +1264,7 @@ function drawComposition(context) {
 
   if (!state.backgroundImage) {
     drawPlaceholder(context);
-    if (elements.includeStoreInfo?.checked) drawStoreFooter(context, storeInfo);
+    drawArtworkFooter(context);
     context.restore();
     return;
   }
@@ -1282,9 +1278,15 @@ function drawComposition(context) {
     context.restore();
   });
 
-  if (elements.includeStoreInfo?.checked) drawStoreFooter(context, storeInfo);
+  drawArtworkFooter(context);
 
   context.restore();
+}
+
+function drawArtworkFooter(context) {
+  const validityText = createOfferValidityText(state.validityDate);
+  const profile = elements.includeStoreInfo?.checked ? storeInfo : null;
+  if (profile || validityText) drawStoreFooter(context, profile, null, state.backgroundBadgeTheme, validityText);
 }
 
 function drawPreviewNow() {
@@ -1469,7 +1471,7 @@ function syncProductEditor() {
   const secondaryDetailsVisible = Boolean(
     isTwoProductsMode() && secondaryDetailsBox && state.secondaryProduct,
   );
-  const freeTextVisible = Boolean(freeTextBox && getFreeTextContent());
+  const freeTextVisible = Boolean(freeTextBox && state.freeText.trim());
   const anchorVisible = productVisible
     && detailsVisible
     && (!isTwoProductsMode() || (secondaryProductVisible && secondaryDetailsVisible));
@@ -2680,7 +2682,8 @@ function captureVideoSnapshot(canvases) {
     return { ...layer, canvas };
   });
   return { width: STORY_WIDTH, height: STORY_HEIGHT, background: background.canvas, layers,
-    storeInfo: elements.includeStoreInfo?.checked ? storeInfo : null };
+    storeInfo: elements.includeStoreInfo?.checked ? storeInfo : null,
+    validityText: createOfferValidityText(state.validityDate), storeTheme: state.backgroundBadgeTheme };
 }
 
 async function downloadStoryVideo() {
@@ -2973,7 +2976,7 @@ function bindEvents() {
 
   elements.freeText.addEventListener('input', () => {
     state.freeText = elements.freeText.value.trim();
-    if (!getFreeTextContent()) {
+    if (!state.freeText) {
       state.freeTextTransform = null;
       state.defaultFreeTextWidth = null;
       if (state.activeEditor === 'free-text') state.activeEditor = null;
@@ -2994,20 +2997,7 @@ function bindEvents() {
 
   elements.validityDate.addEventListener('input', () => {
     state.validityDate = elements.validityDate.value;
-    if (!getFreeTextContent()) {
-      state.freeTextTransform = null;
-      state.defaultFreeTextWidth = null;
-      if (state.activeEditor === 'free-text') state.activeEditor = null;
-      syncProductEditor();
-      schedulePreview();
-      return;
-    }
-    if (!state.freeTextTransform && getFreeTextContent()) resetFreeTextTransform();
-    else {
-      if (state.freeTextTransform) state.freeTextTransform = clampFreeTextTransform(state.freeTextTransform);
-      syncProductEditor();
-      schedulePreview();
-    }
+    schedulePreview();
   });
 
   elements.anchorToggle.addEventListener('change', () => {

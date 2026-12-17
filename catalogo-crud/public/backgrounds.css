@@ -7,7 +7,7 @@
 .backgrounds-heading h1 { margin: 0; color: var(--color-ink); font-size: clamp(30px, 4vw, 52px); letter-spacing: -.055em; line-height: 1.05; }
 .backgrounds-secondary-action { color: var(--azul); font-size: 12px; font-weight: 700; text-decoration: none; white-space: nowrap; }
 .backgrounds-heading-actions { display: flex; align-items: center; gap: 12px; }
-.background-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; padding: 6px; border: 1px solid var(--glass-line); border-radius: 18px; background: var(--glass-surface-strong); box-shadow: var(--glass-highlight); }
+.background-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 18px; padding: 6px; border: 1px solid var(--glass-line); border-radius: 18px; background: var(--glass-surface-strong); box-shadow: var(--glass-highlight); }
 .background-tabs button { min-height: 58px; padding: 10px 16px; border: 0; border-radius: 13px; color: var(--color-muted); background: transparent; cursor: pointer; font: inherit; font-size: 14px; font-weight: 700; text-align: left; }
 .background-tabs button:hover { color: var(--color-ink); background: var(--color-blue-soft); }
 .background-tabs button[aria-selected="true"] { color: #fff; background: #205d9f; box-shadow: 0 7px 15px #205d9f28; }
@@ -76,6 +76,7 @@
 .background-preview { position: relative; min-width: 0; margin: 0; overflow: hidden; border-right: 1px solid #ffffff88; }
 .background-preview:last-child { border-right: 0; }
 .background-preview img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.background-preview.is-price-tag-theme img { object-fit: contain; background: var(--color-surface); }
 .background-theme-previews { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--glass-line); }
 .background-theme-preview { position: relative; min-width: 0; height: 104px; margin: 0; overflow: hidden; background: #dce6f1; }
 .background-theme-preview img { display: block; width: 100%; height: 100%; object-fit: contain; }

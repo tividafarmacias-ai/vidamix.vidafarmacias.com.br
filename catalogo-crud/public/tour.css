@@ -269,10 +269,14 @@ html.tour-is-open * { scroll-behavior: auto; }
 
 .tour-launcher {
   flex: none;
-  min-height: 39px;
-  padding: 8px 12px;
+  width: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+  gap: 0;
+  justify-content: center;
   color: var(--azul);
-  font-size: 0.75rem;
+  font-size: 0;
   white-space: nowrap;
   border-color: var(--color-line);
   background: var(--glass-surface-strong);

@@ -1,5 +1,4 @@
 import { authFetch, sessionReady } from '../../auth-session.js';
-import { createCameraScanner } from '../barcode/camera.js';
 import { normalizeEan, isValidEan } from '../barcode/code.js';
 
 const $ = id => document.getElementById(id);
@@ -7,7 +6,8 @@ const money = cents => (cents / 100).toLocaleString('pt-BR', { style: 'currency'
 const selected = new Map();
 let searchTimer;
 let searchVersion = 0;
-let scanner;
+let scanMode = false;
+let scanBusy = false;
 let busy = false;
 
 function node(tag, className, text) {
@@ -19,7 +19,11 @@ function node(tag, className, text) {
 async function request(url, options = {}) {
   const response = await authFetch(url, { ...options, signal: AbortSignal.timeout(20000) });
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error || 'Não foi possível concluir. Tente novamente.');
+  if (!response.ok) {
+    const error = new Error(data.error || 'Não foi possível concluir. Tente novamente.');
+    error.status = response.status;
+    throw error;
+  }
   return data;
 }
 function say(message, error = false, id = 'builder-status') {
@@ -27,18 +31,24 @@ function say(message, error = false, id = 'builder-status') {
   target.textContent = message;
   target.classList.toggle('is-error', error);
 }
-function addProduct(product) {
-  if (!product?.imagem_local_url) return say('Este produto não tem imagem disponível para criar artes.', true, 'catalog-status');
-  if (!product?.id || selected.has(product.id)) {
-    if (product?.id) say('Este produto já está na sua seleção.', false, 'catalog-status');
-    return;
+function addProduct(product, { focusPrice = true, statusId = 'catalog-status' } = {}) {
+  if (!product?.imagem_local_url) {
+    if (statusId) say('Este produto não tem imagem disponível para criar artes.', true, statusId);
+    return false;
   }
-  if (selected.size >= 50) return say('Sua campanha pode ter no máximo 50 produtos.', true, 'catalog-status');
+  if (!product?.id || selected.has(product.id)) {
+    if (product?.id && statusId) say('Este produto já está na sua seleção.', false, statusId);
+    return false;
+  }
+  if (selected.size >= 50) {
+    if (statusId) say('Sua campanha pode ter no máximo 50 produtos.', true, statusId);
+    return false;
+  }
   selected.set(product.id, { product, price: '', oldPrice: '' });
   renderSelected();
-  say(`${product.nome} adicionado.`, false, 'catalog-status');
-  const input = $('selected-products').querySelector(`[data-price="${product.id}"]`);
-  input?.focus();
+  if (statusId) say(`${product.nome} adicionado.`, false, statusId);
+  if (focusPrice) $('selected-products').querySelector(`[data-price="${product.id}"]`)?.focus();
+  return true;
 }
 function productCard(product) {
   const card = node('article', 'catalog-result-card');
@@ -91,16 +101,16 @@ function renderSelected() {
     remove.addEventListener('click', () => { selected.delete(product.id); renderSelected(); void searchProducts(); });
     heading.append(remove);
     const prices = node('div', 'selected-prices');
-    const finalLabel = node('label', '', 'Por (R$)');
-    const finalInput = node('input'); finalInput.type = 'text'; finalInput.inputMode = 'decimal'; finalInput.placeholder = '0,00'; finalInput.value = price; finalInput.dataset.price = product.id;
-    finalInput.setAttribute('aria-label', `Preço final de ${product.nome}`);
-    finalInput.addEventListener('input', () => { selected.get(product.id).price = finalInput.value; });
-    finalLabel.append(finalInput);
     const oldLabel = node('label', '', 'De (R$) opcional');
     const oldInput = node('input'); oldInput.type = 'text'; oldInput.inputMode = 'decimal'; oldInput.placeholder = 'Sem preço antigo'; oldInput.value = oldPrice; oldInput.dataset.oldPrice = product.id;
     oldInput.setAttribute('aria-label', `Preço antigo de ${product.nome}`);
     oldInput.addEventListener('input', () => { selected.get(product.id).oldPrice = oldInput.value; });
-    oldLabel.append(oldInput); prices.append(finalLabel, oldLabel);
+    oldLabel.append(oldInput);
+    const finalLabel = node('label', '', 'Por (R$)');
+    const finalInput = node('input'); finalInput.type = 'text'; finalInput.inputMode = 'decimal'; finalInput.placeholder = '0,00'; finalInput.value = price; finalInput.dataset.price = product.id;
+    finalInput.setAttribute('aria-label', `Preço final de ${product.nome}`);
+    finalInput.addEventListener('input', () => { selected.get(product.id).price = finalInput.value; });
+    finalLabel.append(finalInput); prices.append(oldLabel, finalLabel);
     card.append(heading, prices); return card;
   }));
 }
@@ -119,7 +129,7 @@ async function loadOwnCampaign() {
   if (!campaign) return;
   $('normal-builder').hidden = true;
   const panel = $('personal-campaign'); panel.hidden = false; panel.replaceChildren();
-  panel.append(node('p', 'campanha-kicker', 'Sua campanha'), node('h2', '', campaign.name), node('p', '', `${campaign.productCount} produtos · criada para uso exclusivo da sua conta`));
+  panel.append(node('h2', '', campaign.name), node('p', '', `${campaign.productCount} produtos · criada para uso exclusivo da sua conta`));
   const actions = node('div', 'personal-campaign-actions');
   const feedback = node('p', 'campanha-help'); feedback.setAttribute('role', 'status'); feedback.setAttribute('aria-live', 'polite');
   const open = node('a', 'campanha-button', 'Ver produtos e criar artes'); open.href = `/campanha/ofertas?campaignId=${campaign.id}`;
@@ -151,33 +161,57 @@ async function createCampaign() {
   } catch (error) { say(error.message, true); }
   finally { busy = false; renderSelected(); }
 }
-async function scanCode(code) {
-  $('barcode-panel').hidden = true;
-  say(`Código ${code} lido. Buscando produto…`, false, 'catalog-status');
+async function handleBarcodeSubmit(event) {
+  event.preventDefault();
+  if (scanBusy) return;
+  const code = normalizeEan($('barcode-input').value);
+  if (!isValidEan(code)) {
+    say('EAN inválido. Leia o próximo código para continuar.', true, 'barcode-status');
+    $('barcode-input').value = '';
+    if (scanMode) $('barcode-input').focus();
+    return;
+  }
+  scanBusy = true;
+  $('barcode-input').disabled = true;
+  say(`Buscando EAN ${code}…`, false, 'barcode-status');
   try {
     const product = await request(`/api/products/by-ean/${encodeURIComponent(code)}`);
-    if (product.status !== 'ativo') throw new Error('Este produto está inativo no catálogo.');
-    if (!product.imagem_local_url) throw new Error('Este produto não tem imagem disponível para criar artes.');
-    addProduct(product); $('catalog-search').value = ''; $('catalog-results').replaceChildren();
-  } catch (error) { say(error.message, true, 'catalog-status'); }
+    if (product.status !== 'ativo') throw new Error('Produto inativo no catálogo.');
+    if (!product.imagem_local_url) throw new Error('Produto sem imagem disponível para criar artes.');
+    if (selected.has(product.id)) say(`${product.nome} já está na campanha. Leia o próximo produto.`, false, 'barcode-status');
+    else if (selected.size >= 50) say('Limite de 50 produtos atingido. Leia outro EAN depois de remover um item.', true, 'barcode-status');
+    else {
+      addProduct(product, { focusPrice: false, statusId: null });
+      say(`${product.nome} confirmado e adicionado. Leia o próximo produto.`, false, 'barcode-status');
+    }
+  } catch (error) {
+    say(error.status === 404 ? `EAN ${code} não encontrado no catálogo. Leia o próximo produto.` : error.message, error.status !== 404, 'barcode-status');
+  } finally {
+    $('barcode-input').value = '';
+    $('barcode-input').disabled = false;
+    scanBusy = false;
+    if (scanMode) $('barcode-input').focus();
+  }
 }
-function openScanner() {
-  $('barcode-panel').hidden = false;
-  scanner ||= createCameraScanner({ video: $('barcode-video'), onCode: scanCode,
-    onState: state => { if (state === 'scanning') say('Câmera pronta. Aponte para um código de barras.', false, 'barcode-status'); },
-    onError: message => say(message, true, 'barcode-status') });
-  void scanner.start();
+function setScanMode(enabled) {
+  scanMode = enabled;
+  $('barcode-panel').hidden = !enabled;
+  $('barcode-open').textContent = enabled ? 'Encerrar bipagem' : 'Bipar produtos';
+  $('barcode-open').classList.toggle('is-active', enabled);
+  if (enabled) {
+    say('Modo leitor ativo. Cada EAN seguido de Enter confirma ou avança.', false, 'barcode-status');
+    $('barcode-input').focus();
+  } else { $('barcode-open').focus(); }
 }
-function closeScanner() { scanner?.stop(); $('barcode-panel').hidden = true; }
 
 await sessionReady;
 if (document.documentElement.dataset.userRole === 'cliente') {
   $('catalog-search').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(searchProducts, 250); });
   $('catalog-search').addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); clearTimeout(searchTimer); void searchProducts(); } });
-  $('barcode-open').addEventListener('click', openScanner);
-  $('barcode-close').addEventListener('click', closeScanner);
+  $('barcode-open').addEventListener('click', () => setScanMode(!scanMode));
+  $('barcode-close').addEventListener('click', () => setScanMode(false));
+  $('barcode-form').addEventListener('submit', handleBarcodeSubmit);
   $('create-personal-campaign').addEventListener('click', createCampaign);
-  window.addEventListener('pagehide', closeScanner);
   say('Digite para buscar os produtos do catálogo.', false, 'catalog-status');
   try { await loadOwnCampaign(); } catch (error) { say(error.message, true); }
 }
