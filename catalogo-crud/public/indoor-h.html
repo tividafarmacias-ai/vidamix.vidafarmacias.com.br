@@ -112,7 +112,11 @@
         <aside id="indoor-selection-panel" class="indoor-panel indoor-selection" aria-labelledby="indoor-selected-heading">
           <div class="indoor-panel-heading"><h2 id="indoor-selected-heading" tabindex="-1">Ofertas do anúncio</h2><strong id="indoor-selection-count">0 / 5</strong></div>
           <p class="indoor-help">Ajuste a ordem e o tempo de cada produto. Os preços são opcionais.</p>
-          <label class="store-footer-option" for="indoor-include-store-info"><input id="indoor-include-store-info" type="checkbox" disabled /><span><strong>Incluir dados da loja</strong><small>Endereço, horários e redes sociais no rodapé.</small></span></label>
+          <label class="store-footer-option" for="indoor-include-store-info">
+            <span class="store-footer-copy"><strong>Incluir dados da loja</strong><small>Endereço, horários e redes sociais no rodapé.</small></span>
+            <input id="indoor-include-store-info" type="checkbox" role="switch" disabled />
+            <span class="store-footer-switch" aria-hidden="true"></span>
+          </label>
           <a class="store-footer-settings-link" href="/conta/loja">Configurar dados da loja</a>
           <label class="indoor-validity-date" for="indoor-validity-date">Validade da oferta<input id="indoor-validity-date" type="date" aria-describedby="indoor-validity-hint" /></label>
           <p class="indoor-help" id="indoor-validity-hint">A data adiciona ao rodapé do vídeo: “Ofertas válidas até o dia dd/mm ou enquanto durarem os estoques”.</p>

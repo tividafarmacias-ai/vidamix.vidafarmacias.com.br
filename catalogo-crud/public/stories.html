@@ -180,23 +180,12 @@
         </section>
 
         <section class="story-control-section" data-mobile-group="offer" aria-label="Informações da loja na arte">
-          <label class="store-footer-option" for="story-include-store-info"><input id="story-include-store-info" type="checkbox" disabled /><span><strong>Incluir dados da loja</strong><small>Endereço, horários e redes sociais no rodapé.</small></span></label>
+          <label class="store-footer-option" for="story-include-store-info">
+            <span class="store-footer-copy"><strong>Incluir dados da loja</strong><small>Endereço, horários e redes sociais no rodapé.</small></span>
+            <input id="story-include-store-info" type="checkbox" role="switch" disabled />
+            <span class="store-footer-switch" aria-hidden="true"></span>
+          </label>
           <a class="store-footer-settings-link" href="/conta/loja">Configurar dados da loja</a>
-        </section>
-
-        <section class="story-control-section story-auto-layout-section" aria-labelledby="story-auto-layout-heading" data-mobile-group="adjust">
-          <div class="story-section-heading">
-            <span class="story-section-icon" aria-hidden="true"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
-            <div>
-              <h2 id="story-auto-layout-heading">Organização da arte</h2>
-              <p>Aproveite o espaço da composição escolhida.</p>
-            </div>
-          </div>
-          <button class="primary-button story-auto-layout-button" id="story-auto-layout-button" type="button" aria-describedby="story-auto-layout-status" disabled>
-            <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
-            Ajuste automático
-          </button>
-          <p class="story-field-hint story-auto-layout-status" id="story-auto-layout-status" role="status" aria-live="polite">Selecione um produto para ajustar a arte.</p>
         </section>
 
         <section class="story-control-section story-free-text-section" data-mobile-group="offer">
@@ -386,9 +375,11 @@
         </div>
 
         <div class="story-composition-tools" role="group" aria-label="Fundos, produtos e organização dos elementos">
+          <button id="story-auto-layout-button" type="button" aria-describedby="story-auto-layout-status" disabled hidden></button>
+          <p class="story-auto-layout-status story-visually-hidden" id="story-auto-layout-status" role="status" aria-live="polite">Selecione um produto para ajustar a arte.</p>
           <button id="story-background-menu-button" class="story-workspace-tool-button story-library-toggle" type="button" data-story-library-panel="background" aria-label="Abrir seleção de fundos" title="Abrir seleção de fundos" aria-expanded="false" aria-controls="story-library-sidebar story-background-section"><i class="fa-regular fa-image" aria-hidden="true"></i></button>
           <button id="story-products-menu-button" class="story-workspace-tool-button story-library-toggle" type="button" data-story-library-panel="products" aria-label="Abrir seleção de produtos" title="Abrir seleção de produtos" aria-expanded="false" aria-controls="story-library-sidebar story-product-section"><i class="fa-solid fa-box" aria-hidden="true"></i></button>
-          <button id="story-mobile-auto-layout" class="story-workspace-tool-button story-mobile-tool" type="button" aria-label="Ajuste automático" title="Ajuste automático" disabled><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i></button>
+          <button id="story-mobile-auto-layout" class="story-workspace-tool-button story-mobile-tool" type="button" aria-label="Ajuste automático" title="Ajuste automático" aria-describedby="story-auto-layout-status" disabled><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i></button>
           <button id="story-mobile-anchor" class="story-workspace-tool-button story-mobile-tool" type="button" aria-label="Vincular produto e oferta" title="Vincular produto e oferta" aria-pressed="false" disabled><i class="fa-solid fa-link" aria-hidden="true"></i></button>
           <button id="story-composition-toggle" class="story-workspace-tool-button story-mobile-tool" type="button" aria-label="Definir composição: 1 produto" title="Definir composição: 1 produto" aria-expanded="false" aria-controls="story-composition-content" data-tour="stories-composition"><i class="fa-solid fa-layer-group" aria-hidden="true"></i></button>
           <div class="story-composition-popover" id="story-composition-content" hidden>

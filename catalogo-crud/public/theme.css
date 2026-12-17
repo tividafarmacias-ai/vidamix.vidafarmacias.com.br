@@ -144,7 +144,7 @@
 }
 [data-theme="dark"] .toast:not(.error) { color: var(--color-ink); background: var(--color-blue-soft); }
 [data-theme="dark"] .story-search-field:focus-within { background: var(--color-surface); }
-[data-theme="dark"] :is(.story-composition-indicator, .story-anchor-switch) { background: var(--color-page); }
+[data-theme="dark"] :is(.story-composition-indicator, .story-anchor-switch, .store-footer-switch) { background: var(--color-page); }
 [data-theme="dark"] :is(.is-ready .format-card-footer a, .catalogue-header .workspace-actions #new-product-button,
   #catalogue-filter-count, .skip-link),
 [data-theme="dark"] .indoor-product[aria-pressed="true"]::after { color: #fff; background: #205d9f; }

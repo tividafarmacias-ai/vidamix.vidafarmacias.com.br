@@ -1,7 +1,10 @@
 .store-footer-option {
-  display: flex;
+  position: relative;
+  display: grid;
+  min-height: 70px;
+  grid-template-columns: minmax(0, 1fr) 78px;
   gap: 10px;
-  align-items: flex-start;
+  align-items: center;
   padding: 12px;
   border: 1px solid var(--glass-line, #dce5eb);
   border-radius: 12px;
@@ -11,18 +14,63 @@
 }
 
 .store-footer-option input {
-  width: 18px;
-  height: 18px;
-  flex: none;
-  margin: 1px 0 0;
-  accent-color: var(--azul, #1769aa);
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  clip: rect(0, 0, 0, 0);
 }
 
-.store-footer-option span { display: grid; gap: 3px; }
+.store-footer-copy { display: grid; min-width: 0; gap: 3px; }
 .store-footer-option strong { font-size: .82rem; }
 .store-footer-option small,
 .store-footer-settings-link { color: var(--color-muted, #687884); font-size: .7rem; line-height: 1.5; }
 .store-footer-settings-link { display: inline-block; margin: 7px 0 0 12px; }
+
+.store-footer-switch {
+  position: relative;
+  width: 78px;
+  height: 48px;
+  border: 1px solid var(--color-line, #dce5eb);
+  border-radius: var(--radius-lg, 16px);
+  background: #fff;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+.store-footer-switch::before {
+  position: absolute;
+  inset: 12px 16px;
+  content: '';
+  border-radius: 999px;
+  background: #bfd0e3;
+  box-shadow: inset 0 1px 2px rgba(8, 79, 152, .14);
+  transition: background 160ms ease;
+}
+
+.store-footer-switch::after {
+  position: absolute;
+  top: 14px;
+  left: 18px;
+  width: 18px;
+  height: 18px;
+  content: '';
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 5px rgba(8, 79, 152, .24);
+  transition: transform 160ms ease;
+}
+
+.store-footer-option input:checked + .store-footer-switch {
+  border-color: var(--glass-selected-line, #8fb5da);
+  background: var(--glass-selected, #edf6ff);
+}
+
+.store-footer-option input:checked + .store-footer-switch::before { background: #5085b5; }
+.store-footer-option input:checked + .store-footer-switch::after { transform: translateX(24px); }
+.store-footer-option input:focus-visible + .store-footer-switch { outline: 2px solid var(--azul, #1769aa); outline-offset: 2px; }
+.store-footer-option input:disabled + .store-footer-switch { opacity: .55; }
+.store-footer-option:has(input:disabled) { cursor: not-allowed; }
 
 .store-settings-main {
   width: min(760px, calc(100% - 36px));

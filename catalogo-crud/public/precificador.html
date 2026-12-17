@@ -100,7 +100,11 @@
         <p class="a4-help" id="a4-validity-hint">A data adiciona ao rodapé de cada etiqueta: “Ofertas válidas até o dia dd/mm ou enquanto durarem os estoques”.</p>
         <div class="a4-selected-heading"><h3 id="a4-selected-heading" tabindex="-1">Na sua folha</h3><strong id="a4-selection-count">0 / 6</strong></div>
         <p class="a4-help">Um produto por etiqueta. Escolha Preço / De e Por para desconto automático ou Unidades na oferta para Pague / Leve. Use as setas para ordenar.</p>
-        <label class="store-footer-option" for="a4-include-store-info"><input id="a4-include-store-info" type="checkbox" disabled /><span><strong>Incluir dados da loja</strong><small>Endereço, horários e redes sociais no rodapé das etiquetas.</small></span></label>
+        <label class="store-footer-option" for="a4-include-store-info">
+          <span class="store-footer-copy"><strong>Incluir dados da loja</strong><small>Endereço, horários e redes sociais no rodapé das etiquetas.</small></span>
+          <input id="a4-include-store-info" type="checkbox" role="switch" disabled />
+          <span class="store-footer-switch" aria-hidden="true"></span>
+        </label>
         <a class="store-footer-settings-link" href="/conta/loja">Configurar dados da loja</a>
         <ol id="a4-selected" class="a4-selected"></ol>
       </aside>
