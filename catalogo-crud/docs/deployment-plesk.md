@@ -75,7 +75,8 @@ fundo no editor, além dos cinco produtos.
 
 Os temas do Precificador ficam isolados em `camas-precificador`. Configure
 `PRECIFICADOR_BACKGROUNDS_ROOT` para usar uma pasta persistente diferente; os
-temas são importados em `/backgrounds`, na aba **Precificador**.
+temas são importados em `/backgrounds`, na aba **Precificador**, sempre como um
+conjunto com as artes de 1, 3 e 6 unidades por folha A4 paisagem.
 
 ## Troca das imagens de produtos para WebP
 

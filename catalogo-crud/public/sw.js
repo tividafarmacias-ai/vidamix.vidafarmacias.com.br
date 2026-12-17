@@ -56,7 +56,7 @@ self.addEventListener('fetch', (event) => {
 
   const pathname = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : '/';
   // Protected images, pages and API data always reach the authenticated server.
-  if (/^(?:\/assets\/imagens\/|\/(?:story|feed|indoor)-backgrounds\/)/.test(pathname)) {
+  if (/^(?:\/assets\/imagens\/|\/(?:story|feed|indoor|precificador)-backgrounds\/)/.test(pathname)) {
     event.respondWith(fetch(new Request(request, { cache: 'no-store' })));
     return;
   }

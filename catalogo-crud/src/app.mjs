@@ -14,6 +14,7 @@ import {
   isSupportedStoryBackground,
 } from './modules/stories/background-service.mjs';
 import { createBackgroundManager } from './modules/stories/background-manager.mjs';
+import { createPrecificadorThemeService } from './modules/precificador/theme-service.mjs';
 import { createApiRouter } from './routes/api-routes.mjs';
 import { resolvePageRoute } from './routes/page-routes.mjs';
 
@@ -57,23 +58,18 @@ export function createApplication({ config, database, authService = null, storeP
     format: 'indoor-h',
     urlPrefix: '/indoor-backgrounds',
   });
-  const precificadorBackgroundService = createStoryBackgroundService({
-    storyBackgroundsDirectory: config.precificadorBackgroundsDirectory,
-    format: 'precificador',
-    urlPrefix: '/precificador-backgrounds',
-  });
+  const precificadorThemeService = createPrecificadorThemeService({ directory: config.precificadorBackgroundsDirectory });
   const backgroundManagers = {
     stories: createBackgroundManager({ directory: config.storyBackgroundsDirectory, format: 'stories' }),
     feed: createBackgroundManager({ directory: config.feedBackgroundsDirectory, format: 'feed' }),
     'indoor-h': createBackgroundManager({ directory: config.indoorBackgroundsDirectory, format: 'indoor-h' }),
-    precificador: createBackgroundManager({ directory: config.precificadorBackgroundsDirectory, format: 'precificador' }),
   };
   const apiRouter = createApiRouter({
     productRequestService: createProductRequestService({ database, productService, imagesDirectory: config.imagesDirectory }),
     artworkService: createArtworkService({ database }),
     campanhaService: createCampanhaService({ database, imagesDirectory: config.imagesDirectory }),
     storeProfileService: storeProfileService || { get: async () => null, update: async () => null },
-    productService, storyBackgroundService, feedBackgroundService, indoorBackgroundService, precificadorBackgroundService, backgroundManagers,
+    productService, storyBackgroundService, feedBackgroundService, indoorBackgroundService, precificadorThemeService, backgroundManagers,
   });
   const backgroundRoutes = [
     ['/story-backgrounds/', config.storyBackgroundsDirectory, 'stories'],

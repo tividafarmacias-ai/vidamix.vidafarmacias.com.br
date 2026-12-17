@@ -5,7 +5,8 @@ import { bindPriceInput } from '../stories/price-input.js';
 import { getBackgroundBadgeTheme } from '../stories/background-theme.js';
 import { A4_WIDTH, A4_HEIGHT, PRODUCT_LIMIT as A4_PRODUCT_LIMIT, LAYOUTS, PAGE, CONTENT, getLayoutSlots, addProduct as addA4Product, moveProduct } from './model.js';
 import { drawA4Page } from './renderer.js';
-import { PRODUCT_LIMIT as PRICE_TAG_LIMIT, addProduct as addPriceTag, getPriceTagPage, getPriceTagOfferError } from '../precificador/model.js';
+import { PRODUCT_LIMIT as PRICE_TAG_LIMIT, DEFAULT_PRICE_TAG_LAYOUT, PRICE_TAG_LAYOUTS, addProduct as addPriceTag,
+  getPriceTagPage, getPriceTagLayoutCount, getPriceTagSlots, getPriceTagOfferError } from '../precificador/model.js';
 import { createOfferControls } from '../precificador/offer-controls.js';
 import { drawPriceTagPage } from '../precificador/renderer.js';
 import { createA4PdfPages } from './pdf.js';
@@ -25,7 +26,7 @@ const addProduct = isPriceTag ? addPriceTag : addA4Product;
 const drawPage = isPriceTag ? drawPriceTagPage : drawA4Page;
 const nameLabel = isPriceTag ? 'Nome na etiqueta' : 'Nome na página';
 const byId = id => document.getElementById(`a4-${id}`);
-const ui = Object.fromEntries(['main', 'layouts', 'title', 'footer', 'validity-date', 'backgrounds', 'background-status', 'background-mode',
+const ui = Object.fromEntries(['main', 'layouts', 'sheet-layouts', 'title', 'footer', 'validity-date', 'backgrounds', 'background-status', 'background-mode',
   'background-help', 'background-mode-field', 'source-tabs', 'no-background', 'source-feed', 'source-stories', 'source-precificador', 'reload-backgrounds', 'search', 'results', 'results-summary',
   'load-more', 'selected', 'selection-count', 'canvas', 'two-up-button', 'preview-loading', 'retry-preview', 'text-warning', 'share-button', 'share-menu',
   'status', 'pdf', 'png', 'print', 'print-image', 'download-link', 'include-images', 'include-store-info', 'image-warning', 'orientation'].map(id => [id, byId(id)]));
@@ -33,7 +34,8 @@ const shareMenu = bindOptionMenu(ui['share-button'], ui['share-menu']);
 const draft = createArtworkDraftStore(format, { search: location.search });
 const restored = draft.load();
 const state = { selection: [], layout: 'vitrine', title: isPriceTag ? 'OFERTA' : 'Ofertas da semana', footer: '', validityDate: '',
-  includeImages: false, orientation: isPriceTag ? 'landscape' : 'portrait', twoUp: false, background: null, backgroundMode: 'bands', ...restored,
+  includeImages: false, orientation: isPriceTag ? 'landscape' : 'portrait', sheetLayout: DEFAULT_PRICE_TAG_LAYOUT,
+  twoUp: false, background: null, backgroundMode: 'bands', ...restored,
   products: [], page: 0, total: 0, hasMore: false, productRequest: null, productError: false,
   backgrounds: { feed: [], stories: [], precificador: [] }, backgroundLoading: new Set(), backgroundErrors: {},
   source: isPriceTag ? 'precificador' : 'feed', backgroundError: '', initialProductError: '', snapshot: null, version: 0,
@@ -67,13 +69,18 @@ function syncPageOrientation() {
     previewZoom.resize?.();
     return;
   }
-  const landscape = state.orientation === 'landscape';
-  const page = getPriceTagPage(state.orientation);
+  state.orientation = 'landscape';
+  const page = getPriceTagPage();
   ui.canvas.width = page.width; ui.canvas.height = page.height;
   ui.canvas.style.aspectRatio = `${page.width} / ${page.height}`;
-  document.body.dataset.orientation = state.orientation;
-  byId('label-size').textContent = `Cada etiqueta mede aproximadamente ${landscape ? '14,0 × 6,3' : '9,6 × 9,2'} cm. Imprima em escala de 100% e recorte nas linhas pontilhadas.`;
-  byId('page-size').textContent = `A4 · ${landscape ? '297 × 210' : '210 × 297'} mm · 300 dpi`;
+  document.body.dataset.orientation = 'landscape';
+  document.body.dataset.sheetLayout = state.sheetLayout;
+  const layout = PRICE_TAG_LAYOUTS.find(item => item.id === state.sheetLayout) || PRICE_TAG_LAYOUTS.at(-1);
+  const guide = state.sheetLayout === 'one' ? 'A arte A4 inteira corresponde a um precificador.'
+    : state.sheetLayout === 'three' ? 'A arte da faixa é repetida em três unidades horizontais.'
+      : 'A arte da etiqueta é repetida em duas colunas e três linhas.';
+  byId('label-size').textContent = `${layout.count} por folha · ${guide} Imprima em escala de 100%.`;
+  byId('page-size').textContent = 'A4 paisagem · 297 × 210 mm · 300 dpi';
   previewZoom.resize?.();
 }
 
@@ -90,6 +97,10 @@ function button(text, action, className = '') {
 function thumbnail(url) {
   const image = element('img'); image.alt = ''; image.loading = 'lazy'; image.decoding = 'async'; image.src = url; return image;
 }
+function selectionLimit() { return isPriceTag ? getPriceTagLayoutCount(state.sheetLayout) : PRODUCT_LIMIT; }
+function getBackgroundAsset(theme, sheetLayout = state.sheetLayout) {
+  return isPriceTag ? theme?.layouts?.[sheetLayout] || null : theme;
+}
 function status(message, error = false) { ui.status.textContent = message; ui.status.hidden = !message; ui.status.classList.toggle('is-error', error); }
 function saveDraft() { if (draftReady) draft.save(state); }
 function setPreviewLoading(loading, { stale = false } = {}) {
@@ -105,7 +116,8 @@ function clearDownload() {
 
 function syncControls() {
   const count = state.selection.length;
-  ui['selection-count'].textContent = `${count} / ${PRODUCT_LIMIT}`;
+  const limit = selectionLimit();
+  ui['selection-count'].textContent = `${count} / ${limit}`;
   ui.pdf.disabled = ui.png.disabled = ui.print.disabled = state.busy || !state.snapshot || !count;
   ui['share-button'].disabled = state.busy || !state.snapshot || !count;
   if (ui['share-button'].disabled) shareMenu.close();
@@ -122,7 +134,7 @@ function syncControls() {
   for (const node of ui.results.querySelectorAll('button')) {
     const selected = node.getAttribute('aria-pressed') === 'true';
     const product = state.products.find(item => String(item.id) === node.dataset.productId);
-    node.disabled = state.busy || (!isPriceTag && !product?.imagem_local_url) || (!selected && count >= PRODUCT_LIMIT);
+    node.disabled = state.busy || (!isPriceTag && !product?.imagem_local_url) || (!selected && count >= limit);
   }
   for (const [index, row] of [...ui.selected.children].entries()) {
     for (const node of row.querySelectorAll('[data-move]')) {
@@ -184,10 +196,11 @@ async function preparePreview() {
     const selection = state.selection.map(entry => ({ ...entry, product: { ...entry.product } }));
     const includeImages = !isPriceTag || state.includeImages;
     const imageUrls = includeImages ? selection.map(entry => entry.product.imagem_local_url) : [];
-    const needed = new Set([state.background?.url, ...imageUrls]);
+    const backgroundAsset = getBackgroundAsset(state.background);
+    const needed = new Set([backgroundAsset?.url, ...imageUrls]);
     for (const url of images.keys()) if (!needed.has(url)) images.delete(url);
     const [backgroundImage, productImages] = await Promise.all([
-      state.background ? loadImage(state.background.url) : null,
+      backgroundAsset ? loadImage(backgroundAsset.url) : null,
       Promise.all(imageUrls.map(url => url ? loadImage(url) : null)), fontsReady,
     ]);
     if (version !== state.version) return;
@@ -195,7 +208,8 @@ async function preparePreview() {
     const footer = isPriceTag ? state.footer.trim()
       : [state.footer.trim(), validityText].filter(Boolean).join(' · ');
     const snapshot = { selection, productImages, backgroundImage, theme: backgroundImage && !isPriceTag ? getBackgroundBadgeTheme(backgroundImage) : undefined,
-      layout: state.layout, title: state.title, footer, validityText, backgroundMode: state.backgroundMode, includeImages, orientation: state.orientation, twoUp: state.twoUp === true,
+      layout: state.layout, sheetLayout: state.sheetLayout, title: state.title, footer, validityText, backgroundMode: state.backgroundMode,
+      includeImages, orientation: isPriceTag ? 'landscape' : state.orientation, twoUp: state.twoUp === true,
       storeInfo: ui['include-store-info'].checked ? storeInfo : null };
     const { warnings } = drawSnapshot(context, { ...snapshot, placeholders: !selection.length });
     state.snapshot = selection.length ? snapshot : null;
@@ -218,7 +232,36 @@ async function preparePreview() {
 }
 
 function renderLayouts() {
-  if (isPriceTag) return;
+  if (isPriceTag) {
+    ui['sheet-layouts'].replaceChildren();
+    for (const layout of PRICE_TAG_LAYOUTS) {
+      const choice = button('', () => {
+        if (state.busy || layout.id === state.sheetLayout) return;
+        if (state.selection.length > layout.count) {
+          status(`Esta folha comporta ${layout.count} produto(s). Remova produtos antes de trocar para este layout.`, true);
+          return;
+        }
+        state.sheetLayout = layout.id;
+        status(''); syncPageOrientation(); renderLayouts(); renderSelected(); renderResults(); renderBackgrounds(); invalidatePreview();
+      }, 'precificador-layout-choice');
+      choice.setAttribute('aria-label', `${layout.count} precificador(es) por folha A4 paisagem. ${layout.description}`);
+      choice.setAttribute('aria-pressed', String(state.sheetLayout === layout.id));
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 1485 1050'); svg.setAttribute('aria-hidden', 'true');
+      const sheet = document.createElementNS(svg.namespaceURI, 'rect');
+      Object.entries({ x: 8, y: 8, width: 1469, height: 1034, rx: 28 }).forEach(([key, value]) => sheet.setAttribute(key, value));
+      sheet.setAttribute('class', 'precificador-layout-sheet'); svg.append(sheet);
+      const slots = layout.id === 'one' ? [{ x: 22, y: 22, width: 1441, height: 1018 }] : getPriceTagSlots(layout.count, layout.id);
+      for (const slot of slots) {
+        const rect = document.createElementNS(svg.namespaceURI, 'rect');
+        for (const key of ['x', 'y', 'width', 'height']) rect.setAttribute(key, slot[key]);
+        rect.setAttribute('class', 'precificador-layout-slot'); svg.append(rect);
+      }
+      choice.append(svg, element('strong', '', `${layout.count} por folha`), element('span', '', layout.description));
+      ui['sheet-layouts'].append(choice);
+    }
+    return;
+  }
   for (const layout of LAYOUTS) {
     const choice = button('', () => {
       if (state.busy) return;
@@ -246,6 +289,7 @@ function renderLayouts() {
 
 function updateSelection(next, focusId, direction) {
   if (state.busy || next === state.selection) return;
+  if (isPriceTag && next.length > selectionLimit()) return;
   state.selection = next;
   state.initialProductError = '';
   renderSelected(); renderResults(); invalidatePreview();
@@ -367,10 +411,21 @@ function renderBackgrounds() {
       state.background = background; state.backgroundError = ''; renderBackgrounds(); invalidatePreview();
       sidebar.close('background');
     }, 'a4-background');
-    choice.setAttribute('aria-pressed', String(state.background?.url === background.url));
+    choice.setAttribute('aria-pressed', String(isPriceTag ? state.background?.id === background.id : state.background?.url === background.url));
     const sourceName = background.source === 'precificador' ? 'Precificador' : background.source === 'feed' ? 'Feed' : 'Stories';
     choice.setAttribute('aria-label', `Usar ${background.source === 'precificador' ? 'tema' : 'fundo'} ${background.nome} de ${sourceName}`);
-    choice.append(thumbnail(background.thumbnail_url || background.url), element('span', '', background.nome)); ui.backgrounds.append(choice);
+    if (isPriceTag) {
+      const previews = element('span', 'a4-theme-layouts');
+      for (const layout of PRICE_TAG_LAYOUTS) {
+        const asset = background.layouts?.[layout.id];
+        const preview = element('span', `a4-theme-layout${state.sheetLayout === layout.id ? ' is-current' : ''}`);
+        if (asset) preview.append(thumbnail(asset.thumbnail_url || asset.url));
+        preview.append(element('small', '', String(layout.count)));
+        previews.append(preview);
+      }
+      choice.append(previews, element('span', 'a4-background-name', background.nome));
+    } else choice.append(thumbnail(background.thumbnail_url || background.url), element('span', '', background.nome));
+    ui.backgrounds.append(choice);
   }
   const loading = state.backgroundLoading.has(state.source), error = state.backgroundErrors[state.source];
   ui.backgrounds.setAttribute('aria-busy', String(loading));
@@ -393,7 +448,7 @@ async function loadBackgrounds(source) {
     const data = await fetchJson(endpoint);
     state.backgrounds[source] = data.items.map(item => ({ ...item, source }));
     if (state.background?.source === source) {
-      const current = state.backgrounds[source].find(item => item.arquivo === state.background.arquivo);
+      const current = state.backgrounds[source].find(item => isPriceTag ? item.id === state.background.id : item.arquivo === state.background.arquivo);
       state.backgroundError = current ? '' : `${isPriceTag ? 'O tema' : 'O fundo'} salvo não está mais disponível. Escolha outro ${isPriceTag ? 'tema' : 'fundo'} ou o visual econômico.`;
       if (current) state.background = current;
     }
@@ -408,7 +463,7 @@ async function loadBackgrounds(source) {
 
 function exportCanvas(snapshot) {
   const canvas = document.createElement('canvas');
-  const landscape = isPriceTag ? snapshot.orientation === 'landscape' : snapshot.twoUp === true;
+  const landscape = isPriceTag || snapshot.twoUp === true;
   canvas.width = landscape ? A4_HEIGHT : A4_WIDTH; canvas.height = landscape ? A4_WIDTH : A4_HEIGHT;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Não há memória suficiente para exportar. Feche outras abas e tente novamente.');
@@ -436,7 +491,7 @@ function drawSnapshot(ctx, snapshot) {
 }
 
 function pageOrientation(snapshot) {
-  return isPriceTag ? snapshot.orientation : snapshot.twoUp === true ? 'landscape' : 'portrait';
+  return isPriceTag ? 'landscape' : snapshot.twoUp === true ? 'landscape' : 'portrait';
 }
 const canvasBlob = (canvas, type) => new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob)
   : reject(new Error('Não foi possível gerar o arquivo. Tente novamente.')), type, .98));
@@ -452,13 +507,14 @@ async function documentSnapshots() {
     const invalid = isPriceTag && page.selection.find(entry => getPriceTagOfferError(entry));
     if (invalid) throw new Error(`Página ${index + 1} · ${invalid.product.nome}: ${getPriceTagOfferError(invalid)}`);
     const includeImages = !isPriceTag || page.includeImages;
-    const background = page.background && (state.backgrounds[page.background.source]?.find(item => item.arquivo === page.background.arquivo) || page.background);
-    const [backgroundImage, productImages] = await Promise.all([background ? loadImage(background.url) : null,
+    const background = page.background && (state.backgrounds[page.background.source]?.find(item => isPriceTag ? item.id === page.background.id : item.arquivo === page.background.arquivo) || page.background);
+    const backgroundAsset = getBackgroundAsset(background, page.sheetLayout);
+    const [backgroundImage, productImages] = await Promise.all([backgroundAsset ? loadImage(backgroundAsset.url) : null,
       includeImages ? Promise.all(page.selection.map(entry => entry.product.imagem_local_url ? loadImage(entry.product.imagem_local_url) : null)) : [], fontsReady]);
     const validityText = createOfferValidityText(page.validityDate);
     snapshots.push({ selection: page.selection, productImages, backgroundImage, theme: backgroundImage && !isPriceTag ? getBackgroundBadgeTheme(backgroundImage) : undefined,
-      layout: page.layout, title: page.title, footer: isPriceTag ? page.footer.trim() : [page.footer.trim(), validityText].filter(Boolean).join(' · '),
-      validityText, backgroundMode: page.backgroundMode, includeImages, orientation: page.orientation, twoUp: page.twoUp === true,
+      layout: page.layout, sheetLayout: page.sheetLayout, title: page.title, footer: isPriceTag ? page.footer.trim() : [page.footer.trim(), validityText].filter(Boolean).join(' · '),
+      validityText, backgroundMode: page.backgroundMode, includeImages, orientation: isPriceTag ? 'landscape' : page.orientation, twoUp: page.twoUp === true,
       storeInfo: ui['include-store-info'].checked ? storeInfo : null });
   }
   return snapshots;
@@ -475,11 +531,13 @@ function clearPrintPages() {
 // Shows another page of the document in place, without reloading the editor.
 function applyPage(page) {
   Object.assign(state, { selection: [], layout: 'vitrine', title: isPriceTag ? 'OFERTA' : 'Ofertas da semana', footer: '', validityDate: '',
-    includeImages: false, orientation: isPriceTag ? 'landscape' : 'portrait', twoUp: false, background: null, backgroundMode: 'bands' }, page);
+    includeImages: false, orientation: isPriceTag ? 'landscape' : 'portrait', sheetLayout: DEFAULT_PRICE_TAG_LAYOUT,
+    twoUp: false, background: null, backgroundMode: 'bands' }, page);
+  if (isPriceTag) state.orientation = 'landscape';
   state.initialProductError = ''; state.backgroundError = '';
   if (state.background) {
     const loaded = state.backgrounds[state.background.source] || [];
-    const current = loaded.find(item => item.arquivo === state.background.arquivo);
+    const current = loaded.find(item => isPriceTag ? item.id === state.background.id : item.arquivo === state.background.arquivo);
     if (current) state.background = current;
     else if (loaded.length && !state.backgroundLoading.has(state.background.source)) {
       state.backgroundError = `${isPriceTag ? 'O tema' : 'O fundo'} desta página não está mais disponível. Escolha outro ${isPriceTag ? 'tema' : 'fundo'} ou o visual econômico.`;
@@ -489,8 +547,9 @@ function applyPage(page) {
   ui['background-mode'].value = state.backgroundMode;
   if (ui.orientation) ui.orientation.value = state.orientation;
   syncPageOrientation();
+  if (isPriceTag) renderLayouts();
   if (ui['include-images']) ui['include-images'].checked = state.includeImages;
-  for (const node of ui.layouts.children) node.setAttribute('aria-pressed', String(node.dataset.layout === state.layout));
+  if (ui.layouts) for (const node of ui.layouts.children) node.setAttribute('aria-pressed', String(node.dataset.layout === state.layout));
   clearPrintPages();
   renderSelected(); renderResults(); renderBackgrounds(); invalidatePreview();
 }
@@ -568,6 +627,7 @@ if (ui.orientation) {
   });
   syncPageOrientation();
 }
+if (isPriceTag) syncPageOrientation();
 if (ui['two-up-button']) {
   ui['two-up-button'].addEventListener('click', () => {
     if (state.busy) return;

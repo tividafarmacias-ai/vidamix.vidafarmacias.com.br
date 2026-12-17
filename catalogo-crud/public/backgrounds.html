@@ -68,7 +68,7 @@
 
           <form id="background-form" class="background-form" novalidate>
             <label class="background-field">
-              <span>Nome deste background <small>(opcional)</small></span>
+              <span id="background-name-label">Nome deste background <small>(opcional)</small></span>
               <input id="background-name" name="nome" type="text" maxlength="80" placeholder="Ex.: Campanha de inverno" autocomplete="off" />
             </label>
 
@@ -86,8 +86,32 @@
               <small>TV Indoor usa a capa antes de exibir as ofertas.</small>
             </label>
 
+            <div class="background-precificador-files" id="precificador-files" hidden>
+              <label class="background-file-field">
+                <span>1 precificador por folha · imagem A4 inteira</span>
+                <input id="one-file" name="one" type="file" accept="image/png,image/jpeg,image/webp" />
+                <strong id="one-file-name">Selecione a imagem “um por folha.png”</strong>
+                <small>PNG, JPG ou WEBP · até 20 MB · proporção A4 paisagem (1685 × 1191 px no arquivo de referência).</small>
+              </label>
+              <label class="background-file-field">
+                <span>3 precificadores por folha · etiqueta horizontal</span>
+                <input id="three-file" name="three" type="file" accept="image/png,image/jpeg,image/webp" />
+                <strong id="three-file-name">Selecione a imagem “tres por folha.png”</strong>
+                <small>PNG, JPG ou WEBP · até 20 MB · faixa 1685 × 398 px no arquivo de referência.</small>
+              </label>
+              <label class="background-file-field">
+                <span>6 precificadores por folha · etiqueta horizontal</span>
+                <input id="six-file" name="six" type="file" accept="image/png,image/jpeg,image/webp" />
+                <strong id="six-file-name">Selecione a imagem “seis por folha.png”</strong>
+                <small>PNG, JPG ou WEBP · até 20 MB · etiqueta 843 × 366 px no arquivo de referência.</small>
+              </label>
+            </div>
+
             <p class="background-indoor-note" id="indoor-note" hidden>
               TV Indoor exige duas imagens: o fundo das ofertas e a capa de abertura. Este cadastro é independente de Stories e Feed.
+            </p>
+            <p class="background-indoor-note" id="precificador-note" hidden>
+              Um tema de Precificador é o conjunto obrigatório das três artes. Cada imagem fica associada ao layout indicado e será impressa em folha A4 paisagem.
             </p>
             <button class="background-primary-button" id="background-submit" type="submit">Adicionar background</button>
             <p class="background-status" id="background-form-status" role="status" aria-live="polite"></p>
@@ -121,7 +145,9 @@
           <article><strong>Stories</strong><span>Uma imagem vertical 9:16 · 1080 × 1920 px.</span></article>
           <article><strong>Feed</strong><span>Uma imagem vertical 4:5 · 1080 × 1350 px.</span></article>
           <article><strong>TV Indoor</strong><span>Duas imagens horizontais 16:9 · 1920 × 1080 px: fundo das ofertas e capa de abertura.</span></article>
-          <article><strong>Precificador</strong><span>Importe um tema próprio por etiqueta: paisagem 1400 × 630 px (14,0 × 6,3 cm) ou retrato 960 × 920 px (9,6 × 9,2 cm). Cadastre temas de cada orientação separadamente e deixe áreas livres para nome, preço e validade.</span></article>
+          <article><strong>Precificador · 1 por folha</strong><span>Importe “um por folha.png”: a imagem A4 inteira em paisagem (1685 × 1191 px no arquivo de referência). Uma arte ocupa a folha toda.</span></article>
+          <article><strong>Precificador · 3 por folha</strong><span>Importe “tres por folha.png” (1685 × 398 px): uma etiqueta larga que será repetida em três faixas horizontais da folha A4 paisagem.</span></article>
+          <article><strong>Precificador · 6 por folha</strong><span>Importe “seis por folha.png” (843 × 366 px): uma etiqueta horizontal que será repetida em duas colunas e três linhas na folha A4 paisagem.</span></article>
         </div>
       </div>
       <div class="background-guide-modal-footer">

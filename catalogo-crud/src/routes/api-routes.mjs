@@ -10,7 +10,6 @@ const backgroundFormatMap = Object.freeze({
   stories: 'stories',
   feed: 'feed',
   'indoor-h': 'indoor-h',
-  precificador: 'precificador',
 });
 
 function getBackgroundManager(managers, format) {
@@ -22,7 +21,7 @@ function getRequestedProductId(productService, value) {
   return productService.productId(value);
 }
 
-export function createApiRouter({ productService, productRequestService, storyBackgroundService, feedBackgroundService, indoorBackgroundService, precificadorBackgroundService, backgroundManagers = {}, campanhaService, artworkService, storeProfileService }) {
+export function createApiRouter({ productService, productRequestService, storyBackgroundService, feedBackgroundService, indoorBackgroundService, precificadorThemeService, backgroundManagers = {}, campanhaService, artworkService, storeProfileService }) {
   const router = createRouter();
   registerArtworkRoutes(router, artworkService);
   registerProductRequestRoutes(router, productRequestService);
@@ -154,22 +153,30 @@ export function createApiRouter({ productService, productRequestService, storyBa
   });
 
   router.get('/api/precificador-backgrounds', async ({ request, response }) => {
-    sendRevalidatedJson(request, response, { items: await precificadorBackgroundService.listStoryBackgrounds() });
+    sendRevalidatedJson(request, response, { items: await precificadorThemeService.listThemes() });
   });
 
   router.post('/api/backgrounds/:format', async ({ params, request, response }) => {
+    const precificador = params.format === 'precificador';
     const manager = getBackgroundManager(backgroundManagers, params.format);
-    if (!manager) {
+    if (!precificador && !manager) {
       sendError(response, 404, 'Formato de background não encontrado.');
       return;
     }
 
     try {
       const { files, fields } = await readMultipartFormData(request, {
-        maxBytes: 45_000_000,
-        tooLargeMessage: 'O upload de backgrounds excede 45 MB.',
+        maxBytes: precificador ? 65_000_000 : 45_000_000,
+        tooLargeMessage: precificador ? 'O upload dos três arquivos excede 60 MB.' : 'O upload de backgrounds excede 45 MB.',
       });
       const nonEmptyFile = (file) => Boolean(file.filename && file.buffer?.length);
+      if (precificador) {
+        const themeFiles = Object.fromEntries(['one', 'three', 'six'].map(layout => [layout,
+          files.find(file => file.fieldName === layout && nonEmptyFile(file))]));
+        const result = await precificadorThemeService.addTheme({ name: fields.nome, files: themeFiles });
+        sendJson(response, 201, { ...result, message: 'Tema de Precificador adicionado com sucesso.' });
+        return;
+      }
       const background = files.find((file) => file.fieldName === 'background' && nonEmptyFile(file));
       const wallpaper = files.find((file) => file.fieldName === 'wallpaper' && nonEmptyFile(file));
       const result = await manager.add({ name: fields.nome, background, wallpaper });
@@ -180,6 +187,18 @@ export function createApiRouter({ productService, productRequestService, storyBa
   });
 
   router.delete('/api/backgrounds/:format/:id', async ({ params, response }) => {
+    if (params.format === 'precificador') {
+      try {
+        if (!await precificadorThemeService.removeTheme(params.id)) {
+          sendError(response, 404, 'Tema de Precificador não encontrado.');
+          return;
+        }
+        sendJson(response, 200, { removed: true });
+      } catch (error) {
+        sendError(response, 400, error.message || 'Não foi possível remover o tema.');
+      }
+      return;
+    }
     const manager = getBackgroundManager(backgroundManagers, params.format);
     if (!manager) {
       sendError(response, 404, 'Formato de background não encontrado.');

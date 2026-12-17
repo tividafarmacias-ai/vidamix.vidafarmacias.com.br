@@ -1,26 +1,32 @@
-.precificador-format { display: flex; align-items: center; gap: 14px; margin: 17px 0; }
-.precificador-format p { display: grid; gap: 6px; margin: 0; font-size: 11px; }
-.precificador-format p span { color: var(--color-muted); font-size: 10px; }
-.precificador-grid { display: grid; flex: none; grid-template-columns: repeat(2, 1fr); gap: 4px; width: 52px; height: 71px; padding: 6px; border: 1px solid var(--glass-line); background: var(--color-panel); }
-.precificador-grid span { border: 1px dashed var(--azul); background: var(--color-blue-soft); }
-.precificador-page[data-orientation="landscape"] .precificador-grid { width: 71px; height: 52px; }
+.precificador-layouts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 14px 0; }
+.precificador-layout-choice { display: grid; min-width: 0; justify-items: center; gap: 4px; padding: 8px 4px; border: 1px solid var(--glass-line); border-radius: 10px; color: var(--color-muted); background: var(--color-panel); cursor: pointer; text-align: center; }
+.precificador-layout-choice:hover { border-color: var(--azul); }
+.precificador-layout-choice[aria-pressed="true"] { border-color: var(--azul); color: var(--color-ink); background: var(--color-blue-soft); box-shadow: inset 0 0 0 1px var(--azul); }
+.precificador-layout-choice svg { display: block; width: 54px; max-width: 100%; height: 39px; }
+.precificador-layout-choice strong { font-size: 10px; }
+.precificador-layout-choice span { font-size: 8px; line-height: 1.35; }
+.precificador-layout-sheet { fill: var(--color-panel); stroke: var(--glass-line); stroke-width: 18; }
+.precificador-layout-slot { fill: color-mix(in srgb, var(--azul) 20%, transparent); stroke: var(--azul); stroke-width: 16; }
 .precificador-checkbox { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 11px; border: 1px solid var(--glass-line); border-radius: 9px; background: var(--color-panel); font-size: 12px; font-weight: 600; cursor: pointer; }
 .precificador-checkbox input { flex: none; width: 19px; height: 19px; margin: 0; accent-color: var(--azul); cursor: pointer; }
 .precificador-checkbox:has(input:checked) { border-color: var(--azul); background: var(--color-blue-soft); }
 .precificador-print-help { text-align: center; }
+.precificador-page .a4-backgrounds { grid-template-columns: 1fr; }
 .precificador-page .a4-background img { object-fit: contain; background: var(--color-surface); }
+.precificador-page .a4-theme-layouts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; margin: 0; }
+.precificador-page .a4-theme-layout { position: relative; min-width: 0; height: 40px; margin: 0; border: 1px solid transparent; border-radius: 4px; background: var(--color-surface); }
+.precificador-page .a4-theme-layout.is-current { border-color: var(--azul); box-shadow: inset 0 0 0 1px var(--azul); }
+.precificador-page .a4-theme-layout img { width: 100%; height: 100%; padding: 2px; aspect-ratio: auto; object-fit: contain; }
+.precificador-page .a4-theme-layout small { position: absolute; right: 2px; bottom: 1px; padding: 0 3px; border-radius: 4px; color: #fff; background: #071b2ccc; font-size: 7px; line-height: 1.3; }
+.precificador-page .a4-background-name { margin-top: 4px; }
 @media (max-width: 760px) {
   .precificador-page[data-orientation="landscape"] .a4-preview-viewport {
     height: max(240px, min(calc((100vw - 56px) * 210 / 297 + 48px), calc(100dvh - var(--app-header-height) - 150px)));
   }
 }
 @page precificador-landscape { size: A4 landscape; margin: 0; }
-@page precificador-portrait { size: A4 portrait; margin: 0; }
 @media print {
-  body.precificador-page[data-orientation="portrait"] { page: precificador-portrait; }
-  body.precificador-page[data-orientation="landscape"] { page: precificador-landscape; }
-  html:has(body.precificador-page[data-orientation="landscape"]),
-  body.precificador-page[data-orientation="landscape"],
-  .precificador-page[data-orientation="landscape"] #a4-print-sheet,
-  .precificador-page[data-orientation="landscape"] #a4-print-image { width: 297mm; height: 210mm; }
+  body.precificador-page { page: precificador-landscape; }
+  html:has(body.precificador-page), body.precificador-page,
+  .precificador-page #a4-print-sheet, .precificador-page #a4-print-image { width: 297mm; height: 210mm; }
 }

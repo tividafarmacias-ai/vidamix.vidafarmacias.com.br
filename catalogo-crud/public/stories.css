@@ -2042,22 +2042,28 @@ body.stories-page {
     grid-template-areas: 'sidebar-left workspace sidebar-right';
   }
 
+  /* The workspace runs from the top of the window to the bottom: the artwork
+     scrolls under the glass header and under the floating pager. */
   [data-retractable-sidebar] .story-workspace {
     min-width: 0;
-    height: calc(100dvh - var(--app-header-height));
+    height: 100dvh;
     min-height: 0;
-    padding: 0 72px 24px;
+    margin-top: calc(-1 * var(--app-header-height));
+    padding: 0 72px;
     overflow: hidden;
     grid-template-rows: minmax(0, 1fr);
   }
 
-  [data-retractable-sidebar] .story-stage { grid-row: 1; }
+  [data-retractable-sidebar] .story-stage {
+    grid-row: 1;
+    padding: calc(var(--app-header-height) + 16px) 16px var(--artwork-pager-clearance, 16px);
+  }
   [data-retractable-sidebar] .story-canvas-wrap {
-    width: min(100%, var(--artwork-preview-max-width, 480px), calc((100dvh - var(--app-header-height) - 48px) * var(--artwork-width-ratio, .5625)));
+    width: min(100%, var(--artwork-preview-max-width, 480px), calc((100dvh - var(--app-header-height) - 16px - var(--artwork-pager-clearance, 16px)) * var(--artwork-width-ratio, .5625)));
   }
 
-  [data-retractable-sidebar] .story-composition-tools { left: 16px; }
-  [data-retractable-sidebar] .story-workspace-tools { right: 16px; }
+  [data-retractable-sidebar] .story-composition-tools { top: calc(var(--app-header-height) + 18px); left: 16px; }
+  [data-retractable-sidebar] .story-workspace-tools { top: calc(var(--app-header-height) + 18px); right: 16px; }
   [data-retractable-sidebar] .story-composition-popover { top: 208px; }
   .story-composition-tools .story-library-toggle { display: inline-flex; }
   .story-library-header {

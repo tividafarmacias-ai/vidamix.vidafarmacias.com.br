@@ -47,6 +47,8 @@ html:not([data-auth-state="authenticated"]) .a4-main { visibility: hidden; }
 .a4-workspace.has-preview-zoom #a4-preview-loading { inset: 0; }
 .a4-paper-stage.is-preview-stale #a4-preview-loading::after { animation: none; background-position: 50% 0; }
 .precificador-page #a4-preview-loading { background-image: linear-gradient(#dce7e3 0 0), linear-gradient(#dfe9e5 0 0), linear-gradient(#dfe9e5 0 0), linear-gradient(#dfe9e5 0 0), linear-gradient(#dfe9e5 0 0), linear-gradient(#dfe9e5 0 0), linear-gradient(#dfe9e5 0 0); background-size: 45% 3%, 42% 22%, 42% 22%, 42% 22%, 42% 22%, 42% 22%, 42% 22%; background-position: 50% 8%, 27% 29%, 73% 29%, 27% 55%, 73% 55%, 27% 81%, 73% 81%; }
+.precificador-page[data-sheet-layout="one"] #a4-preview-loading { background-size: 45% 3%, 62% 42%, 62% 42%; background-position: 50% 8%, 35% 38%, 35% 72%; }
+.precificador-page[data-sheet-layout="three"] #a4-preview-loading { background-size: 42% 3%, 40% 20%, 40% 20%, 40% 20%; background-position: 50% 6%, 48% 21%, 48% 50%, 48% 79%; }
 @keyframes artwork-preview-shimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
 @media (prefers-reduced-motion: reduce) { #a4-preview-loading::after { animation: none; background-position: 50% 0; } }
 .a4-status { margin: 14px 0 7px; font-size: 12px; }
@@ -131,13 +133,15 @@ html:not([data-auth-state="authenticated"]) .a4-main { visibility: hidden; }
   .a4-library-header .a4-workspace-tool { width: 40px; height: 40px; border-color: transparent; background: transparent; box-shadow: none; }
   [data-a4-retractable-sidebar] .a4-backgrounds { max-height: min(60dvh, 560px); }
   [data-a4-retractable-sidebar] .a4-results { max-height: max(160px, calc(100dvh - var(--app-header-height) - 350px)); }
+  /* The workspace runs from the top of the window to the bottom: the page
+     scrolls under the glass header and under the floating pager. */
   [data-a4-retractable-sidebar] > .a4-workspace {
-    grid-area: workspace; top: var(--app-header-height); min-height: calc(100dvh - var(--app-header-height)); padding: 0 72px 24px;
+    grid-area: workspace; top: 0; height: 100dvh; min-height: 0; margin-top: calc(-1 * var(--app-header-height)); padding: 0 72px;
   }
-  .a4-workspace-tools { position: absolute; z-index: 1; top: 18px; left: 16px; display: flex; flex-direction: column; gap: 8px; }
-  [data-a4-retractable-sidebar] .a4-paper-stage { min-height: calc(100dvh - var(--app-header-height) - 48px); padding: 0; border: 0; border-radius: 0; background: transparent; }
-  [data-a4-retractable-sidebar] #a4-canvas { min-width: 0; max-width: 640px; width: min(100%, calc((100dvh - var(--app-header-height) - 48px) * 210 / 297)); }
-  .a4-page[data-orientation="landscape"] [data-a4-retractable-sidebar] #a4-canvas { width: min(100%, calc((100dvh - var(--app-header-height) - 48px) * 297 / 210)); }
+  .a4-workspace-tools { position: absolute; z-index: 1; top: calc(var(--app-header-height) + 18px); left: 16px; display: flex; flex-direction: column; gap: 8px; }
+  [data-a4-retractable-sidebar] .a4-paper-stage { height: 100%; min-height: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
+  [data-a4-retractable-sidebar] #a4-canvas { min-width: 0; max-width: 640px; width: min(100%, calc((100dvh - var(--app-header-height) - 16px - var(--artwork-pager-clearance, 16px)) * 210 / 297)); }
+  .a4-page[data-orientation="landscape"] [data-a4-retractable-sidebar] #a4-canvas { width: min(100%, calc((100dvh - var(--app-header-height) - 16px - var(--artwork-pager-clearance, 16px)) * 297 / 210)); }
   [data-a4-retractable-sidebar] > .a4-products-panel {
     grid-area: prices; position: sticky; top: var(--app-header-height);
     min-height: calc(100dvh - var(--app-header-height)); max-height: calc(100dvh - var(--app-header-height)); overflow: auto;
@@ -159,8 +163,13 @@ html:not([data-auth-state="authenticated"]) .a4-main { visibility: hidden; }
 #a4-zoom-fit { margin-top: 4px; }
 @media (min-width: 901px) {
   .a4-main:not([data-a4-retractable-sidebar]) > .a4-workspace.has-preview-zoom { padding-right: 60px; }
-  [data-a4-retractable-sidebar] .a4-preview-viewport { height: calc(100dvh - var(--app-header-height) - 48px); }
-  [data-a4-retractable-sidebar] .a4-zoom-controls { top: 18px; right: 16px; }
+  [data-a4-retractable-sidebar] .a4-preview-viewport {
+    height: 100dvh;
+    padding: var(--app-header-height) 0 max(0px, calc(var(--artwork-pager-clearance, 16px) - 16px));
+  }
+  [data-a4-retractable-sidebar] .a4-zoom-controls { top: calc(var(--app-header-height) + 18px); right: 16px; }
+  /* The loading skeleton stays in the visible band between the header and the pager. */
+  [data-a4-retractable-sidebar] .a4-workspace.has-preview-zoom #a4-preview-loading { inset: var(--app-header-height) 0 max(0px, calc(var(--artwork-pager-clearance, 16px) - 16px)); }
 }
 @media (max-width: 900px) {
   .a4-zoom-controls { position: static; flex-direction: row; width: fit-content; max-width: 100%; margin: 0 0 12px auto; }

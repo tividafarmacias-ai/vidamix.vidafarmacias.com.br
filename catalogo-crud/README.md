@@ -98,12 +98,11 @@ Validação: `npm run test:a4`; conferência visual com `node scripts/a4-browser
 
 ### Precificador
 
-Em `/artes/precificador`, clientes e administradores montam até 6 etiquetas para
-o PDV em uma folha A4 (2 colunas × 3 linhas). **Paisagem** é o padrão de novas
-folhas, com etiquetas de 139,5 × 62,7 mm, nome/foto à esquerda e preço à direita.
-O seletor também oferece **Retrato**, com etiquetas de 96 × 91,7 mm.
-Ambos têm margem externa de 7 mm, intervalo de 4 mm e contorno pontilhado
-para recorte. Com menos produtos, as posições restantes ficam em branco.
+Em `/artes/precificador`, clientes e administradores escolhem **1**, **3** ou
+**6** produtos por folha A4. O modo de 1 usa uma arte A4 inteira; o modo de 3
+repete uma faixa em três linhas; o modo de 6 usa duas colunas por três linhas.
+Precificadores são sempre compostos e impressos em **paisagem**, com guias de
+recorte nos layouts que têm mais de uma etiqueta. Posições sem produto ficam em branco.
 
 O padrão é somente texto, inclusive para produtos sem foto. O checkbox
 **Incluir imagens dos produtos** adiciona as fotos disponíveis e preserva texto
@@ -115,19 +114,19 @@ Em **Unidades na oferta**, os campos **Pague** e **Leve** aceitam inteiros de 1 
 com Leve maior que Pague. O **Total da oferta** é opcional e se refere a todas as
 unidades levadas; sem ele, a etiqueta destaca apenas a chamada Pague / Leve.
 O total é independente dos preços De/Por, que são preservados ao alternar o tipo.
-Tipos e quantidades são salvos no rascunho; quantidades inválidas bloqueiam a exportação.
+Tipos, quantidades e layout da folha são salvos no rascunho; quantidades inválidas bloqueiam a exportação.
 O Precificador usa temas próprios, armazenados em `camas-precificador/`; fundos
-de Feed e Stories não são importados nem adaptados para as etiquetas. Importe-os
-em **Estúdio de temas → Precificador** (`/backgrounds`). O tema é encaixado
-inteiro, sem recorte automático; mantenha áreas livres para nome, preços e validade.
-Para usar ambas as orientações, cadastre temas separados: 1400 × 630 px para
-paisagem ou 960 × 920 px para retrato. Configure `PRECIFICADOR_BACKGROUNDS_ROOT`
-para usar outra pasta persistente.
+de Feed e Stories não são importados nem adaptados para as etiquetas. Cada tema
+é um conjunto das três artes correspondentes a **1**, **3** e **6 por folha**,
+importadas em **Estúdio de temas → Precificador** (`/backgrounds`). Os três
+layouts são sempre A4 paisagem. A arte de 1 unidade ocupa a folha; a de 3 unidades
+se repete em três faixas; a de 6 unidades se repete em duas colunas por três linhas.
+Configure `PRECIFICADOR_BACKGROUNDS_ROOT` para usar outra pasta persistente.
 
 O formato compartilha a exportação A4 em PDF/PNG a 300 dpi, impressão em escala
-de 100% e histórico de artes, com rascunho próprio que mantém a orientação e a opção de imagens.
-O PNG mede 3508 × 2480 pixels em paisagem ou 2480 × 3508 em retrato;
-o PDF e a impressão seguem o tamanho físico e a orientação escolhida.
+de 100% e histórico de artes, com rascunho próprio que mantém o layout escolhido
+e a opção de imagens. O PNG mede 3508 × 2480 pixels; o PDF e a impressão são
+sempre A4 paisagem.
 Há atalhos na central, no menu, no catálogo e na busca por código de barras.
 Validação: `npm run test:precificador` e `node scripts/a4-browser-check.mjs --precificador`.
 

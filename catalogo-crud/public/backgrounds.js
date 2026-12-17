@@ -36,10 +36,16 @@ const FORMATS = Object.freeze({
     submitLabel: 'Adicionar tema',
     itemLabel: 'tema',
     itemPlural: 'temas',
-    fileLabel: 'Arte de fundo de uma etiqueta',
-    help: 'Importe um tema criado para a etiqueta de preço. Ele é independente de Feed, Stories e TV Indoor; mantenha áreas livres para os textos e preços.',
+    fileLabel: 'Imagens do tema de Precificador',
+    help: 'Dê um nome ao tema e importe as três artes: uma folha inteira, três etiquetas por folha e seis etiquetas por folha. Precificadores usam sempre A4 paisagem.',
   },
 });
+
+const PRICE_TAG_LAYOUTS = Object.freeze([
+  { id: 'one', caption: '1 por folha', fileName: 'um por folha.png' },
+  { id: 'three', caption: '3 por folha', fileName: 'tres por folha.png' },
+  { id: 'six', caption: '6 por folha', fileName: 'seis por folha.png' },
+]);
 
 const EXTENSION_BY_CONTENT_TYPE = Object.freeze({
   'image/png': 'png',
@@ -61,6 +67,8 @@ const elements = {
   formatBadge: document.querySelector('#background-format-badge'),
   uploadTitle: document.querySelector('#upload-title'),
   uploadHelp: document.querySelector('#upload-help'),
+  name: document.querySelector('#background-name'),
+  nameLabel: document.querySelector('#background-name-label'),
   fileLabel: document.querySelector('#background-file-label'),
   file: document.querySelector('#background-file'),
   fileName: document.querySelector('#background-file-name'),
@@ -68,6 +76,10 @@ const elements = {
   wallpaperFile: document.querySelector('#wallpaper-file'),
   wallpaperFileName: document.querySelector('#wallpaper-file-name'),
   indoorNote: document.querySelector('#indoor-note'),
+  precificadorFields: document.querySelector('#precificador-files'),
+  precificadorNote: document.querySelector('#precificador-note'),
+  precificadorFiles: Object.fromEntries(PRICE_TAG_LAYOUTS.map(({ id }) => [id, document.querySelector(`#${id}-file`)])),
+  precificadorFileNames: Object.fromEntries(PRICE_TAG_LAYOUTS.map(({ id }) => [id, document.querySelector(`#${id}-file-name`)])),
   submit: document.querySelector('#background-submit'),
   formStatus: document.querySelector('#background-form-status'),
   libraryTitle: document.querySelector('#library-title'),
@@ -105,8 +117,8 @@ async function requestJson(url, options) {
   return data;
 }
 
-function setSelectedFileName(input, output) {
-  output.textContent = input.files?.[0]?.name || 'Nenhum arquivo escolhido';
+function setSelectedFileName(input, output, emptyText = 'Nenhum arquivo escolhido') {
+  output.textContent = input.files?.[0]?.name || emptyText;
 }
 
 function setUploadFile(formData, fieldName, input, baseName) {
@@ -149,12 +161,24 @@ function updateFormat(format) {
   elements.libraryTitle.textContent = config.libraryLabel || `Biblioteca de ${config.label}`;
   elements.fileLabel.textContent = config.fileLabel;
   const indoor = format === 'indoor-h';
+  const precificador = format === 'precificador';
+  elements.nameLabel.replaceChildren(document.createTextNode(precificador ? 'Nome do tema' : 'Nome deste background '));
+  if (!precificador) {
+    const optional = document.createElement('small'); optional.textContent = '(opcional)'; elements.nameLabel.append(optional);
+  }
+  elements.name.required = precificador;
+  elements.file.closest('.background-file-field').hidden = precificador;
+  elements.file.required = !precificador;
   elements.wallpaperField.hidden = !indoor;
   elements.indoorNote.hidden = !indoor;
+  elements.precificadorFields.hidden = !precificador;
+  elements.precificadorNote.hidden = !precificador;
   elements.wallpaperFile.required = indoor;
+  Object.values(elements.precificadorFiles).forEach(input => { input.required = precificador; });
   elements.form.reset();
   elements.fileName.textContent = 'Nenhum arquivo escolhido';
   elements.wallpaperFileName.textContent = 'Nenhum arquivo escolhido';
+  PRICE_TAG_LAYOUTS.forEach(({ id, fileName }) => { elements.precificadorFileNames[id].textContent = `Selecione a imagem “${fileName}”`; });
   setStatus(elements.formStatus, '');
   void loadBackgrounds();
 }
@@ -173,24 +197,35 @@ function renderCard(item) {
   card.className = 'background-card';
 
   const previews = document.createElement('div');
-  previews.className = `background-previews${item.wallpaper_url ? ' has-wallpaper' : ''}`;
-  const primary = document.createElement('figure');
-  primary.className = `background-preview${currentFormat === 'precificador' ? ' is-price-tag-theme' : ''}`;
-  primary.append(makeImage(item.thumbnail_url || item.url, `${item.nome} — background`));
-  const primaryCaption = document.createElement('figcaption');
-  primaryCaption.textContent = currentFormat === 'indoor-h' ? 'Fundo das ofertas'
-    : currentFormat === 'precificador' ? 'Tema da etiqueta' : 'Background';
-  primary.append(primaryCaption);
-  previews.append(primary);
+  previews.className = `background-previews${item.wallpaper_url ? ' has-wallpaper' : ''}${currentFormat === 'precificador' ? ' has-price-tag-layouts' : ''}`;
+  if (currentFormat === 'precificador') {
+    for (const layout of PRICE_TAG_LAYOUTS) {
+      const asset = item.layouts?.[layout.id];
+      const preview = document.createElement('figure');
+      preview.className = 'background-preview is-price-tag-theme';
+      preview.append(asset ? makeImage(asset.thumbnail_url || asset.url, `${item.nome} — ${layout.caption}`)
+        : document.createTextNode('Prévia indisponível'));
+      const caption = document.createElement('figcaption'); caption.textContent = layout.caption;
+      preview.append(caption); previews.append(preview);
+    }
+  } else {
+    const primary = document.createElement('figure');
+    primary.className = 'background-preview';
+    primary.append(makeImage(item.thumbnail_url || item.url, `${item.nome} — background`));
+    const primaryCaption = document.createElement('figcaption');
+    primaryCaption.textContent = currentFormat === 'indoor-h' ? 'Fundo das ofertas' : 'Background';
+    primary.append(primaryCaption);
+    previews.append(primary);
 
-  if (item.wallpaper_url) {
-    const wallpaper = document.createElement('figure');
-    wallpaper.className = 'background-preview';
-    wallpaper.append(makeImage(item.wallpaper_thumbnail_url || item.wallpaper_url, `${item.nome} — capa de abertura`));
-    const wallpaperCaption = document.createElement('figcaption');
-    wallpaperCaption.textContent = 'Capa de abertura';
-    wallpaper.append(wallpaperCaption);
-    previews.append(wallpaper);
+    if (item.wallpaper_url) {
+      const wallpaper = document.createElement('figure');
+      wallpaper.className = 'background-preview';
+      wallpaper.append(makeImage(item.wallpaper_thumbnail_url || item.wallpaper_url, `${item.nome} — capa de abertura`));
+      const wallpaperCaption = document.createElement('figcaption');
+      wallpaperCaption.textContent = 'Capa de abertura';
+      wallpaper.append(wallpaperCaption);
+      previews.append(wallpaper);
+    }
   }
 
   const content = document.createElement('div');
@@ -199,7 +234,7 @@ function renderCard(item) {
   title.textContent = item.nome || 'Background sem nome';
   const meta = document.createElement('p');
   meta.textContent = item.wallpaper_url ? 'Fundo e capa cadastrados neste formato'
-    : currentFormat === 'precificador' ? 'Tema independente para etiquetas de preço' : 'Um background cadastrado neste formato';
+    : currentFormat === 'precificador' ? 'Três imagens do tema · A4 paisagem' : 'Um background cadastrado neste formato';
   const remove = document.createElement('button');
   remove.className = 'background-remove-button';
   remove.type = 'button';
@@ -261,6 +296,8 @@ elements.tabs.forEach((tab, index) => {
 
 elements.file.addEventListener('change', () => setSelectedFileName(elements.file, elements.fileName));
 elements.wallpaperFile.addEventListener('change', () => setSelectedFileName(elements.wallpaperFile, elements.wallpaperFileName));
+PRICE_TAG_LAYOUTS.forEach(({ id, fileName }) => elements.precificadorFiles[id].addEventListener('change', () =>
+  setSelectedFileName(elements.precificadorFiles[id], elements.precificadorFileNames[id], `Selecione a imagem “${fileName}”`)));
 elements.guideOpen.addEventListener('click', () => elements.guideModal.showModal());
 elements.guideClose.addEventListener('click', () => elements.guideModal.close());
 elements.guideDone.addEventListener('click', () => elements.guideModal.close());
@@ -271,10 +308,18 @@ elements.guideModal.addEventListener('click', (event) => {
 elements.form.addEventListener('submit', async (event) => {
   event.preventDefault();
   const indoor = currentFormat === 'indoor-h';
-  if (!elements.file.files?.length || (indoor && !elements.wallpaperFile.files?.length)) {
+  const precificador = currentFormat === 'precificador';
+  if (precificador && !elements.name.value.trim()) {
+    setStatus(elements.formStatus, 'Dê um nome ao tema antes de importar as três imagens.', true);
+    elements.name.focus();
+    return;
+  }
+  if ((precificador && PRICE_TAG_LAYOUTS.some(({ id }) => !elements.precificadorFiles[id].files?.length))
+    || (!precificador && !elements.file.files?.length) || (indoor && !elements.wallpaperFile.files?.length)) {
     setStatus(elements.formStatus, indoor
       ? 'Selecione o fundo e a capa da TV Indoor.'
-      : `Selecione uma imagem de ${FORMATS[currentFormat].label} para continuar.`, true);
+      : precificador ? 'Selecione as três imagens: 1, 3 e 6 precificadores por folha.'
+        : `Selecione uma imagem de ${FORMATS[currentFormat].label} para continuar.`, true);
     return;
   }
 
@@ -283,12 +328,17 @@ elements.form.addEventListener('submit', async (event) => {
   setStatus(elements.formStatus, `Enviando ${FORMATS[format].itemLabel || 'background'} de ${FORMATS[format].label}…`);
   try {
     const formData = new FormData(elements.form);
-    setUploadFile(formData, 'background', elements.file, 'background');
-    setUploadFile(formData, 'wallpaper', elements.wallpaperFile, 'wallpaper');
+    if (precificador) {
+      PRICE_TAG_LAYOUTS.forEach(({ id }) => setUploadFile(formData, id, elements.precificadorFiles[id], `tema-${id}`));
+    } else {
+      setUploadFile(formData, 'background', elements.file, 'background');
+      setUploadFile(formData, 'wallpaper', elements.wallpaperFile, 'wallpaper');
+    }
     await requestJson(FORMATS[format].upload, { method: 'POST', body: formData });
     elements.form.reset();
     elements.fileName.textContent = 'Nenhum arquivo escolhido';
     elements.wallpaperFileName.textContent = 'Nenhum arquivo escolhido';
+    PRICE_TAG_LAYOUTS.forEach(({ id, fileName }) => { elements.precificadorFileNames[id].textContent = `Selecione a imagem “${fileName}”`; });
     const itemLabel = FORMATS[format].itemLabel || 'background';
     const capitalizedItem = `${itemLabel[0].toLocaleUpperCase('pt-BR')}${itemLabel.slice(1)}`;
     setStatus(elements.formStatus, `${capitalizedItem} adicionado à biblioteca de ${FORMATS[format].label}.`);

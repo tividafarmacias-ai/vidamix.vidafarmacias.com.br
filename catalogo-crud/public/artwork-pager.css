@@ -147,15 +147,28 @@
 [data-theme="dark"] .artwork-pager-confirm { color: #111; }
 .artwork-pager-confirm:hover { background: var(--brand-blue-dark); }
 
-/* A4 and Precificador: the preview gives up the bar's height so the page still fits the screen. */
+/* Stories, Feed, A4 and Precificador: the pager floats over the artwork, which
+   keeps the full height of the workspace and scrolls underneath it. The
+   clearance lets the end of the artwork scroll clear of the pager. */
 @media (min-width: 901px) {
-  .stories-shell[data-retractable-sidebar] .story-workspace > .artwork-pager-anchor {
-    width: auto;
-    margin: 0 -72px -24px;
+  :is(.stories-shell[data-retractable-sidebar] .story-workspace, [data-a4-retractable-sidebar] > .a4-workspace):has(> .artwork-pager-anchor) {
+    --artwork-pager-clearance: 76px;
   }
-  [data-a4-retractable-sidebar] > .a4-workspace:has(> .artwork-pager-anchor > .artwork-pager) { padding-bottom: 0; }
-  [data-a4-retractable-sidebar] .a4-workspace:has(> .artwork-pager-anchor > .artwork-pager) .a4-paper-stage { min-height: calc(100dvh - var(--app-header-height) - 88px); }
-  [data-a4-retractable-sidebar] .a4-workspace:has(> .artwork-pager-anchor > .artwork-pager) .a4-preview-viewport { height: calc(100dvh - var(--app-header-height) - 88px); }
+  :is(.stories-shell[data-retractable-sidebar] .story-workspace, [data-a4-retractable-sidebar] > .a4-workspace) > .artwork-pager-anchor {
+    position: absolute;
+    z-index: 6;
+    right: 0;
+    bottom: 18px;
+    left: 0;
+    width: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0 16px;
+    pointer-events: none;
+  }
+  :is(.stories-shell[data-retractable-sidebar] .story-workspace, [data-a4-retractable-sidebar] > .a4-workspace) > .artwork-pager-anchor > .artwork-pager {
+    pointer-events: auto;
+  }
 }
 
 body.is-artwork-page-switching canvas { opacity: .4; transition: opacity .15s; }
