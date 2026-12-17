@@ -68,9 +68,13 @@ export function mountArtworkPager({ format, mount, after, flush = () => {}, appl
   list.setAttribute('role', 'dialog'); list.setAttribute('aria-label', 'Páginas');
   converter.setAttribute('role', 'dialog'); converter.setAttribute('aria-label', 'Converter para outro formato');
 
-  if (hasPages) root.append(prev, counter, next, element('span', 'artwork-pager-separator'), add, duplicate, remove, element('span', 'artwork-pager-separator'));
-  root.append(convert, list, converter);
-  if (after) after.after(root); else mount.append(root);
+  const controls = element('div', 'artwork-pager-controls');
+  if (hasPages) controls.append(prev, counter, next, element('span', 'artwork-pager-separator'), add, duplicate, remove, element('span', 'artwork-pager-separator'));
+  controls.append(convert);
+  root.append(controls, list, converter);
+  const anchor = element('div', 'artwork-pager-anchor');
+  anchor.append(root);
+  if (after) after.after(anchor); else mount.append(anchor);
 
   function busy() { return Boolean(isBusy()); }
   function sync() {

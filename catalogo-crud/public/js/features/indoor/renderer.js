@@ -341,7 +341,7 @@ function drawValidity(context, value) {
  * background and image must be loaded CanvasImageSources. Missing images are skipped.
  * Returns the carousel state used, so preview controls can follow the same timeline.
  */
-export function drawIndoorFrame(context, { background, wallpaper, products, validityDate = '', badgeTheme = { fill: '#2768dc', text: '#ffffff' } }, seconds) {
+export function drawIndoorFrame(context, { background, wallpaper, products, validityDate = '', badgeTheme = { fill: '#2768dc', text: '#ffffff' }, contentBottom = SAFE_BOTTOM }, seconds) {
   if (!Array.isArray(products) || !products.length || products.some((entry) => !entry)) {
     throw new RangeError('O vídeo Indoor precisa de ao menos um produto válido.');
   }
@@ -364,15 +364,25 @@ export function drawIndoorFrame(context, { background, wallpaper, products, vali
     }
     drawBackground(context, background);
 
+    // A store footer reserves the bottom of the frame: the whole offer shrinks
+    // proportionally (centred, top kept) so the footer never covers the price.
+    const bottom = Number.isFinite(contentBottom) ? clamp(contentBottom, SAFE_TOP + 200, SAFE_BOTTOM) : SAFE_BOTTOM;
+    const contentScale = (bottom - SAFE_TOP) / (SAFE_BOTTOM - SAFE_TOP);
+    const centerX = SAFE_LEFT + SLIDE_WIDTH / 2;
     context.save();
     try {
       context.beginPath();
-      context.rect(SAFE_LEFT, SAFE_TOP, SLIDE_WIDTH, SAFE_BOTTOM - SAFE_TOP);
+      context.rect(SAFE_LEFT, SAFE_TOP, SLIDE_WIDTH, bottom - SAFE_TOP);
       context.clip();
       for (const slide of state.slides) {
         context.save();
         try {
           context.translate(slide.offsetX, 0);
+          if (contentScale < 1) {
+            context.translate(centerX, SAFE_TOP);
+            context.scale(contentScale, contentScale);
+            context.translate(-centerX, -SAFE_TOP);
+          }
           drawProduct(context, products[slide.index], badgeTheme);
         } finally {
           context.restore();

@@ -14,7 +14,7 @@ import { createOfferValidityText } from '../offer-validity.js';
 import { withPrintDensity } from './png.js';
 import { initA4Sidebar } from './sidebar.js';
 import { initPrintPreviewZoom } from './preview-zoom.js';
-import { hasStoreInfo } from '../store-footer.js';
+import { bindStoreFooterPreference, hasStoreInfo } from '../store-footer.js';
 import { bindOptionMenu } from '../../share-menu.js';
 
 const isPriceTag = document.body.dataset.printFormat === 'precificador';
@@ -200,10 +200,10 @@ async function preparePreview() {
     const { warnings } = drawSnapshot(context, { ...snapshot, placeholders: !selection.length });
     state.snapshot = selection.length ? snapshot : null;
     setPreviewLoading(false);
-    ui['text-warning'].hidden = !warnings.length;
-    ui['text-warning'].textContent = warnings.length ? isPriceTag
+    ui['text-warning'].hidden = !isPriceTag || !warnings.length;
+    ui['text-warning'].textContent = isPriceTag && warnings.length
       ? `Há texto abreviado em ${warnings.length} etiqueta(s). Ajuste o “Nome na etiqueta” ou o rodapé antes de imprimir.`
-      : `${warnings.length} descrição(ões) ficaram abreviadas. Use “Nome na página” no produto para ajustar o texto ou escolha outro layout.` : '';
+      : '';
     if (ui['image-warning']) {
       const missing = includeImages && selection.filter(entry => !entry.product.imagem_local_url).length;
       ui['image-warning'].hidden = !missing;
@@ -328,6 +328,7 @@ async function loadStoreProfile() {
   try { storeInfo = (await fetchJson('/api/account/store')).store; }
   catch { storeInfo = null; }
   syncControls();
+  if (storeFooterPreference.restore()) invalidatePreview();
 }
 async function loadProducts(append = false) {
   state.productRequest?.abort();
@@ -580,6 +581,7 @@ if (ui['include-images']) {
   ui['include-images'].checked = state.includeImages;
   ui['include-images'].addEventListener('change', () => { state.includeImages = ui['include-images'].checked; invalidatePreview(); });
 }
+const storeFooterPreference = bindStoreFooterPreference(ui['include-store-info'], format);
 ui['include-store-info'].addEventListener('change', invalidatePreview);
 for (const [node, field] of [[ui.title, 'title'], [ui.footer, 'footer'], [ui['background-mode'], 'backgroundMode']]) {
   node.addEventListener('input', () => { state[field] = node.value; invalidatePreview(); });

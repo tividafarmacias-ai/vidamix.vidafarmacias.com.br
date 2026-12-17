@@ -10,6 +10,8 @@ import { bindPriceInput } from '../public/js/features/stories/price-input.js';
 import { loadArtworkSelection } from '../public/js/features/campanha/artwork.js';
 import { createArtworkDraftStore, findDraftBackground } from '../public/js/features/artwork-draft.js';
 import { memoryStorage } from './fixtures/artwork-draft.mjs';
+import { bindStoreFooterPreference, getStoreFooterBounds, hasStoreInfo } from '../public/js/features/store-footer.js';
+import { createOfferValidityText } from '../public/js/features/offer-validity.js';
 
 const source = (await readFile(new URL('../public/js/features/stories/editor.js', import.meta.url), 'utf8'))
   .replace(/^import[\s\S]*?from '[^']+';\r?\n/gm, '').replace('export async function', 'async function');
@@ -54,6 +56,7 @@ async function openEditor(storage, formatName = 'stories', search = '', availabl
     ...constants, document, window, URLSearchParams, Image: Element,
     getArtworkFormat, getStoriesEditorElements: () => getStoriesEditorElements(document), createStoriesEditorState,
     bindPriceInput, loadArtworkSelection, findDraftBackground,
+    bindStoreFooterPreference, getStoreFooterBounds, hasStoreInfo, createOfferValidityText,
     createArtworkDraftStore: (format, options) => createArtworkDraftStore(format, { ...options, storage }),
     initStoriesMobileEditor: () => ({ sync() {}, selectionComplete() {} }),
     initStoriesSidebar: () => ({ syncPanel() {} }),

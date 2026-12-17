@@ -8,7 +8,8 @@ import { INDOOR_WIDTH, INDOOR_HEIGHT, INDOOR_INTRO_DURATION, getProductDurations
 import { bindPriceInput } from '../stories/price-input.js';
 import { createArtworkDraftStore, findDraftBackground } from '../artwork-draft.js';
 import { initEditorLibrary } from '../editor-library.js';
-import { drawStoreFooter, hasStoreInfo } from '../store-footer.js';
+import { bindStoreFooterPreference, drawStoreFooter, getStoreFooterBounds, hasStoreInfo } from '../store-footer.js';
+import { createOfferValidityText } from '../offer-validity.js';
 import { bindOptionMenu } from '../../share-menu.js';
 import { mountArtworkPager } from '../artwork-pager.js';
 
@@ -330,6 +331,17 @@ async function loadStoreProfile() {
     storeInfo = store;
   } catch { storeInfo = null; }
   syncControls();
+  if (storeFooterPreference.restore()) paint();
+}
+
+/** Paints one frame; with the store footer on, the offer shrinks above it and the validity moves inside it. */
+function drawIndoorArtwork(target, snapshot, seconds, includeStoreFooter) {
+  const footer = includeStoreFooter && hasStoreInfo(storeInfo)
+    ? getStoreFooterBounds(INDOOR_WIDTH, INDOOR_HEIGHT, { hasContacts: true }) : null;
+  if (!footer) return drawIndoorFrame(target, snapshot, seconds);
+  const frame = drawIndoorFrame(target, { ...snapshot, validityDate: '', contentBottom: footer.y - 6 }, seconds);
+  drawStoreFooter(target, storeInfo, null, snapshot.badgeTheme, createOfferValidityText(snapshot.validityDate));
+  return frame;
 }
 
 async function loadProducts(append = false) {
@@ -454,8 +466,7 @@ function loadImage(url) {
 
 function paint() {
   if (!state.snapshot) return;
-  const carousel = drawIndoorFrame(context, state.snapshot, state.seconds);
-  if (ui['include-store-info'].checked) drawStoreFooter(context, storeInfo, null, state.snapshot?.badgeTheme);
+  const carousel = drawIndoorArtwork(context, state.snapshot, state.seconds, ui['include-store-info'].checked);
   ui.time.value = String(state.seconds);
   ui['time-label'].textContent = `${state.seconds.toFixed(1).replace('.', ',')} / ${getIndoorDuration(Boolean(state.snapshot.wallpaper), state.snapshot.products)} s`;
   [...ui.scenes.children].forEach((node) => node.setAttribute('aria-pressed', String(Number(node.dataset.productIndex) === carousel.index)));
@@ -570,9 +581,7 @@ async function download() {
       canvas, signal: controller.signal, duration: getIndoorDuration(Boolean(snapshot.wallpaper), snapshot.products),
       motionRanges: getIndoorMotionRanges({ hasWallpaper: Boolean(snapshot.wallpaper), products: snapshot.products }),
       renderFrame: (seconds) => {
-        const frame = drawIndoorFrame(exportContext, snapshot, seconds);
-        if (includeStoreFooter) drawStoreFooter(exportContext, storeInfo, null, snapshot.badgeTheme);
-        return frame;
+        return drawIndoorArtwork(exportContext, snapshot, seconds, includeStoreFooter);
       },
       onProgress: (fraction) => {
         const percentage = Math.round(fraction * 100);
@@ -636,6 +645,7 @@ for (const name of ['products', 'background']) {
 
 ui['reload-backgrounds'].addEventListener('click', () => void loadBackgrounds());
 ui['retry-preview'].addEventListener('click', () => void preparePreview());
+const storeFooterPreference = bindStoreFooterPreference(ui['include-store-info'], 'indoor');
 ui['include-store-info'].addEventListener('change', paint);
 ui.search.addEventListener('input', () => {
   clearTimeout(searchTimer);

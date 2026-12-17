@@ -23,7 +23,7 @@ import { bindPriceInput } from './price-input.js';
 import { drawStoryVideoFrame, getStoryVideoDuration, getStoryVideoMotionRanges } from './video-animation.js';
 import { initStoriesMobileEditor } from './mobile-editor.js';
 import { initStoriesSidebar } from './sidebar.js';
-import { drawStoreFooter, hasStoreInfo } from '../store-footer.js';
+import { bindStoreFooterPreference, drawStoreFooter, getStoreFooterBounds, hasStoreInfo } from '../store-footer.js';
 import { mountArtworkPager } from '../artwork-pager.js';
 import { createArtworkZoom } from '../artwork-zoom.js';
 
@@ -51,6 +51,13 @@ let artworkReady = false;
 let previewTask = null;
 let previewPending = false;
 let storeInfo = null;
+let storeFooterPreference = null;
+// Space kept free between the elements and the store footer panel.
+const FOOTER_SAFE_GAP = 24;
+// Default placements are computed on the full canvas, then fitted above the footer as a group.
+let footerReserveSuspended = false;
+// Positions before the footer pushed the offer up; restored when the footer is removed untouched.
+let footerFit = null;
 
 const COMPOSITION_MODES = new Set(['single', 'two-products', 'combo']);
 
@@ -387,6 +394,117 @@ function clamp(value, minimum, maximum) {
   return Math.min(Math.max(value, minimum), maximum);
 }
 
+function getArtworkFooterBounds() {
+  const hasContacts = Boolean(elements.includeStoreInfo?.checked && hasStoreInfo(storeInfo));
+  const hasValidity = Boolean(createOfferValidityText(state.validityDate));
+  return getStoreFooterBounds(STORY_WIDTH, STORY_HEIGHT, { hasContacts, hasValidity });
+}
+
+/** Lowest y the products, offers and free text may reach: above the store footer when it is shown. */
+function getSafeBottom() {
+  if (footerReserveSuspended) return STORY_HEIGHT;
+  const footer = getArtworkFooterBounds();
+  return footer ? Math.round(footer.y - FOOTER_SAFE_GAP) : STORY_HEIGHT;
+}
+
+function captureLayoutTransforms() {
+  return {
+    product: state.productTransform, productSecondary: state.secondaryProductTransform,
+    details: state.detailsTransform, detailsSecondary: state.secondaryDetailsTransform,
+    freeText: state.freeTextTransform,
+  };
+}
+
+function applyLayoutTransforms(saved) {
+  state.productTransform = saved.product;
+  state.secondaryProductTransform = saved.productSecondary;
+  state.detailsTransform = saved.details;
+  state.secondaryDetailsTransform = saved.detailsSecondary;
+  state.freeTextTransform = saved.freeText;
+}
+
+function getLayoutItems() {
+  const items = [];
+  for (const target of ['product', 'product-secondary']) {
+    const box = getProductTransform(target) ? getProductBox(undefined, target) : null;
+    if (box) items.push({ kind: 'product', target, box });
+  }
+  for (const target of isTwoProductsMode() ? ['details', 'details-secondary'] : ['details']) {
+    const box = getDetailsTransform(target) ? getDetailsBox(undefined, target) : null;
+    if (box) items.push({ kind: 'details', target, box });
+  }
+  const freeTextBox = state.freeTextTransform ? getFreeTextBox() : null;
+  if (freeTextBox) items.push({ kind: 'free-text', box: freeTextBox });
+  return items;
+}
+
+/**
+ * Moves the offer (products + descriptions/prices) up, and shrinks it as one group
+ * when moving is not enough, so nothing reaches the footer. Relative positions are kept.
+ * Free text joins the group only when it overlaps the footer itself.
+ */
+function fitLayoutAboveFooter() {
+  const safeBottom = getSafeBottom();
+  const bottomOf = (box) => box.y + box.height;
+  let changed = false;
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const items = getLayoutItems();
+    if (!items.some((item) => bottomOf(item.box) > safeBottom + 0.5)) break;
+    const group = items.filter((item) => item.kind !== 'free-text' || bottomOf(item.box) > safeBottom + 0.5);
+    const top = Math.min(...group.map((item) => item.box.y));
+    const bottom = Math.max(...group.map((item) => bottomOf(item.box)));
+    const left = Math.min(...group.map((item) => item.box.x));
+    const right = Math.max(...group.map((item) => item.box.x + item.box.width));
+    let topLimit = STORY_SAFE_TOP;
+    for (const item of items) {
+      if (!group.includes(item) && bottomOf(item.box) <= top + 1) {
+        topLimit = Math.max(topLimit, Math.min(top, bottomOf(item.box) + FOOTER_SAFE_GAP));
+      }
+    }
+    const height = bottom - top;
+    // Card heights do not scale exactly with width, so later passes shrink a little more.
+    const scale = clamp((safeBottom - topLimit) / height, 0.35, 1) * (attempt ? 0.97 : 1);
+    const nextTop = Math.max(topLimit, Math.min(top, safeBottom - height * scale));
+    const centerX = (left + right) / 2;
+    const place = (box) => ({ x: centerX + (box.x - centerX) * scale, y: nextTop + (box.y - top) * scale });
+    for (const item of group) {
+      const position = place(item.box);
+      if (item.kind === 'product') {
+        const { width } = getProductTransform(item.target);
+        setProductTransform(item.target, clampProductTransform({ ...position, width: width * scale }, item.target));
+      } else if (item.kind === 'details') {
+        const { width } = getDetailsTransform(item.target);
+        setDetailsTransform(item.target, getDetailsTransformFromVisualBox(position, width * scale, item.target));
+      } else {
+        state.freeTextTransform = clampFreeTextTransform({ ...position, width: state.freeTextTransform.width * scale });
+      }
+    }
+    changed = true;
+  }
+  return changed;
+}
+
+/** Re-applies the footer safe area after the footer appears, changes size or disappears. */
+function refitFooterSafeArea() {
+  const current = captureLayoutTransforms();
+  let base = current;
+  let restored = false;
+  if (footerFit && JSON.stringify(current) === JSON.stringify(footerFit.after)) {
+    base = footerFit.before;
+    applyLayoutTransforms(base);
+    restored = true;
+  }
+  const changed = fitLayoutAboveFooter();
+  footerFit = changed ? { before: base, after: captureLayoutTransforms() } : null;
+  return changed || restored;
+}
+
+function syncFooterSafeArea() {
+  if (refitFooterSafeArea()) syncProductEditor();
+  schedulePreview();
+  updateAvailability();
+}
+
 function getDetailsMeasureContext() {
   if (!detailsMeasureContext) {
     const measureCanvas = document.createElement('canvas');
@@ -427,7 +545,7 @@ function getProductAspectRatio(target = 'product') {
 
 function getProductWidthLimits(target = 'product') {
   const ratio = getProductAspectRatio(target);
-  const absoluteMaximum = Math.min(STORY_WIDTH, (STORY_HEIGHT - STORY_SAFE_TOP) * ratio);
+  const absoluteMaximum = Math.min(STORY_WIDTH, (getSafeBottom() - STORY_SAFE_TOP) * ratio);
   return {
     // Automatic fitting may need a narrower image for very tall packaging.
     minimum: Math.min(MIN_PRODUCT_WIDTH, getDefaultProductWidth(target) || MIN_PRODUCT_WIDTH, absoluteMaximum),
@@ -454,7 +572,7 @@ function clampProductTransform(transform, target = 'product') {
   const height = width / getProductAspectRatio(target);
   return {
     x: clamp(transform.x, 0, STORY_WIDTH - width),
-    y: clamp(transform.y, STORY_SAFE_TOP, STORY_HEIGHT - height),
+    y: clamp(transform.y, STORY_SAFE_TOP, getSafeBottom() - height),
     width,
   };
 }
@@ -676,7 +794,7 @@ function clampDetailsTransform(transform, target = 'details') {
       -horizontalInset,
       STORY_WIDTH - layout.descriptionWidth - horizontalInset,
     ),
-    y: clamp(transform.y, STORY_SAFE_TOP, STORY_HEIGHT - layout.cardHeight),
+    y: clamp(transform.y, STORY_SAFE_TOP, getSafeBottom() - layout.cardHeight),
     width,
   };
 }
@@ -767,7 +885,7 @@ function clampFreeTextTransform(transform) {
   const layout = getFreeTextLayout({ x: 0, y: 0, width });
   return {
     x: clamp(transform.x, 0, STORY_WIDTH - layout.width),
-    y: clamp(transform.y, STORY_SAFE_TOP, STORY_HEIGHT - layout.height),
+    y: clamp(transform.y, STORY_SAFE_TOP, getSafeBottom() - layout.height),
     width,
   };
 }
@@ -857,7 +975,7 @@ function makeDefaultDetailsTransform(target = 'details') {
     const desiredY = Math.max(format.detailsTop + getInitialShiftY(productArea), productBottom + 48);
     return getDetailsTransformFromVisualBox({
       x: centerX - (provisionalLayout.descriptionWidth / 2),
-      y: Math.min(desiredY, STORY_HEIGHT - provisionalLayout.cardHeight - 56),
+      y: Math.min(desiredY, Math.min(STORY_HEIGHT - 56, getSafeBottom()) - provisionalLayout.cardHeight),
     }, width, target);
   }
 
@@ -870,7 +988,7 @@ function makeDefaultDetailsTransform(target = 'details') {
   const desiredY = Math.max(format.detailsTop + getInitialShiftY(getDefaultProductArea('product')), productBottom + 64);
   return getDetailsTransformFromVisualBox({
     x: (STORY_WIDTH - provisionalLayout.descriptionWidth) / 2,
-    y: Math.min(desiredY, STORY_HEIGHT - provisionalLayout.cardHeight - 56),
+    y: Math.min(desiredY, Math.min(STORY_HEIGHT - 56, getSafeBottom()) - provisionalLayout.cardHeight),
   }, width, target);
 }
 
@@ -919,7 +1037,7 @@ function applyAutoLayout() {
   // Tracked text can paint beyond its logical box when a word is very long.
   const textWidth = freeText ? Math.max(freeText.width, freeText.textWidth) : 0;
   const layout = createAutoLayout({
-    format,
+    format: { ...format, safeBottom: getSafeBottom() },
     mode: state.compositionMode,
     products: targets.map((target) => ({ target, aspectRatio: getProductAspectRatio(target) })),
     measureDetails: (target, width) => {
@@ -1740,15 +1858,21 @@ async function renderPreviewOnce(requestId) {
       state.defaultSecondaryDetailsWidth = null;
       state.elementsAnchored = false;
       if (productImage) {
-        resetProductTransform('product');
-        if (secondaryProductImage) resetProductTransform('product-secondary');
-        resetDetailsTransform();
-        if (isTwoProductsMode() && secondaryProductImage) {
-          resetDetailsTransform('details-secondary');
+        footerReserveSuspended = true;
+        try {
+          resetProductTransform('product');
+          if (secondaryProductImage) resetProductTransform('product-secondary');
+          resetDetailsTransform();
+          if (isTwoProductsMode() && secondaryProductImage) {
+            resetDetailsTransform('details-secondary');
+          }
+        } finally {
+          footerReserveSuspended = false;
         }
       }
     }
     if (pendingLayout) applyPendingLayout(productUrl, secondaryProductUrl);
+    if (refitFooterSafeArea()) syncProductEditor();
 
     drawPreviewNow();
     updateAvailability();
@@ -3011,10 +3135,8 @@ function bindEvents() {
     schedulePreview();
     updateAvailability();
   });
-  elements.includeStoreInfo?.addEventListener('change', () => {
-    schedulePreview();
-    updateAvailability();
-  });
+  storeFooterPreference = bindStoreFooterPreference(elements.includeStoreInfo, draftFormat);
+  elements.includeStoreInfo?.addEventListener('change', syncFooterSafeArea);
   [[elements.price, 'price'], [elements.secondaryPrice, 'secondaryPrice'],
     [elements.originalPrice, 'originalPrice'], [elements.secondaryOriginalPrice, 'secondaryOriginalPrice']].forEach(([input, key]) => {
     bindPriceInput(input, (value) => {
@@ -3048,7 +3170,7 @@ function bindEvents() {
 
   elements.validityDate.addEventListener('input', () => {
     state.validityDate = elements.validityDate.value;
-    schedulePreview();
+    syncFooterSafeArea();
   });
 
   elements.anchorToggle.addEventListener('change', () => {
@@ -3193,6 +3315,7 @@ export async function initStoriesEditor() {
       if (elements.includeStoreInfo) {
         elements.includeStoreInfo.disabled = !hasStoreInfo(storeInfo);
         if (elements.includeStoreInfo.disabled) elements.includeStoreInfo.checked = false;
+        else if (storeFooterPreference?.restore()) syncFooterSafeArea();
       }
     })()]);
     const batchMode = await initCampaignBatchEditor({

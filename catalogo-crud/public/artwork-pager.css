@@ -1,20 +1,47 @@
 /* Page navigation and format conversion shared by the artwork editors. */
+.artwork-pager-anchor {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+}
 .artwork-pager {
   position: relative;
   z-index: 6;
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  margin: 10px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  color: var(--color-ink);
+  background: transparent;
+  box-shadow: none;
+  font: 500 12px/1 "Poppins", Arial, sans-serif;
+}
+.artwork-pager-controls {
   display: flex;
   align-items: center;
   gap: 2px;
   width: max-content;
   max-width: 100%;
-  margin: 10px auto 0;
+  overflow-x: auto;
   padding: 3px;
   border: 1px solid var(--glass-line);
   border-radius: 999px;
   color: var(--color-ink);
-  background: var(--glass-surface-strong);
+  background: #fff;
   box-shadow: var(--glass-shadow);
-  font: 500 12px/1 "Poppins", Arial, sans-serif;
+  scrollbar-width: none;
+}
+.artwork-pager-controls::-webkit-scrollbar { display: none; }
+[data-theme="dark"] .artwork-pager-controls {
+  border-color: rgba(255, 255, 255, .16);
+  color: #fff;
+  background: #000;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .38);
 }
 .artwork-pager-button,
 .artwork-pager-count {
@@ -37,7 +64,9 @@
 .artwork-pager-button:hover:not(:disabled),
 .artwork-pager-count:hover:not(:disabled),
 .artwork-pager-button[aria-expanded="true"],
-.artwork-pager-count[aria-expanded="true"] { background: var(--color-blue-soft); }
+.artwork-pager-count[aria-expanded="true"] { background: rgba(20, 48, 82, .08); }
+[data-theme="dark"] :is(.artwork-pager-button:hover:not(:disabled), .artwork-pager-count:hover:not(:disabled),
+  .artwork-pager-button[aria-expanded="true"], .artwork-pager-count[aria-expanded="true"]) { background: rgba(255, 255, 255, .14); }
 .artwork-pager-button:focus-visible,
 .artwork-pager-count:focus-visible,
 .artwork-pager-popover button:focus-visible { outline: 2px solid var(--azul); outline-offset: 1px; }
@@ -45,8 +74,13 @@
 .artwork-pager-count:disabled { opacity: .35; cursor: default; }
 .artwork-pager-button.is-danger:hover:not(:disabled),
 .artwork-pager-button.is-confirming { color: var(--vermelho); background: var(--color-red-soft); }
+[data-theme="dark"] :is(.artwork-pager-button.is-danger:hover:not(:disabled), .artwork-pager-button.is-confirming) {
+  color: #ff7b86;
+  background: rgba(255, 90, 105, .18);
+}
 .artwork-pager-convert { padding: 0 10px 0 8px; }
 .artwork-pager-separator { width: 1px; height: 18px; margin: 0 3px; background: var(--glass-line); }
+[data-theme="dark"] .artwork-pager-separator { background: rgba(255, 255, 255, .22); }
 .artwork-pager.is-single .artwork-pager-count { min-width: 44px; }
 
 .artwork-pager-popover {
@@ -107,9 +141,9 @@
 
 /* A4 and Precificador: the preview gives up the bar's height so the page still fits the screen. */
 @media (min-width: 901px) {
-  [data-a4-retractable-sidebar] > .a4-workspace:has(> .artwork-pager) { padding-bottom: 0; }
-  [data-a4-retractable-sidebar] .a4-workspace:has(> .artwork-pager) .a4-paper-stage { min-height: calc(100dvh - var(--app-header-height) - 88px); }
-  [data-a4-retractable-sidebar] .a4-workspace:has(> .artwork-pager) .a4-preview-viewport { height: calc(100dvh - var(--app-header-height) - 88px); }
+  [data-a4-retractable-sidebar] > .a4-workspace:has(> .artwork-pager-anchor > .artwork-pager) { padding-bottom: 0; }
+  [data-a4-retractable-sidebar] .a4-workspace:has(> .artwork-pager-anchor > .artwork-pager) .a4-paper-stage { min-height: calc(100dvh - var(--app-header-height) - 88px); }
+  [data-a4-retractable-sidebar] .a4-workspace:has(> .artwork-pager-anchor > .artwork-pager) .a4-preview-viewport { height: calc(100dvh - var(--app-header-height) - 88px); }
 }
 
 body.is-artwork-page-switching canvas { opacity: .4; transition: opacity .15s; }

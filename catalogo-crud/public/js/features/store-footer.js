@@ -8,6 +8,49 @@ export function hasStoreInfo(profile) {
   return STORE_FIELDS.some((field) => valueOf(profile, field));
 }
 
+/** Full-width footer band used when no explicit area is given; null when nothing is painted. */
+export function getStoreFooterBounds(canvasWidth, canvasHeight, { hasContacts = false, hasValidity = false } = {}) {
+  if (hasContacts) return { x: 0, y: canvasHeight * .84, width: canvasWidth, height: canvasHeight * .16 };
+  if (hasValidity) return { x: 0, y: canvasHeight * .91, width: canvasWidth, height: canvasHeight * .09 };
+  return null;
+}
+
+const PREFERENCE_PREFIX = 'vidamix:store-footer:v1:';
+
+function preferenceStorage() {
+  try { return globalThis.localStorage || null; } catch { return null; }
+}
+
+/** Whether the "Incluir dados da loja" checkbox was left on in this format; null if never chosen. */
+export function readStoreFooterPreference(scope) {
+  try {
+    const value = preferenceStorage()?.getItem(PREFERENCE_PREFIX + scope);
+    return value === '1' ? true : value === '0' ? false : null;
+  } catch { return null; }
+}
+
+export function writeStoreFooterPreference(scope, enabled) {
+  try { preferenceStorage()?.setItem(PREFERENCE_PREFIX + scope, enabled ? '1' : '0'); } catch { /* Storage is optional. */ }
+}
+
+/**
+ * Remembers the checkbox per format. Only the user's own changes are stored, so a
+ * checkbox disabled while store data loads (or is missing) never erases the choice.
+ * Call the returned restore() once the store data is known and the input is enabled.
+ */
+export function bindStoreFooterPreference(input, scope) {
+  if (!input) return { restore: () => false };
+  input.addEventListener('change', () => writeStoreFooterPreference(scope, input.checked));
+  return {
+    restore() {
+      const saved = readStoreFooterPreference(scope);
+      if (saved === null || input.disabled || input.checked === saved) return false;
+      input.checked = saved;
+      return true;
+    },
+  };
+}
+
 function fitText(context, value, maxWidth) {
   const text = String(value || '');
   if (!text || maxWidth <= 0 || context.measureText(text).width <= maxWidth) return text;
@@ -219,10 +262,8 @@ export function drawStoreFooter(context, profile, area = null, theme = null, val
   const hasContacts = hasStoreInfo(profile);
   const hasValidity = Boolean(String(validityText || '').trim());
   if (!hasContacts && !hasValidity) return;
-  const bounds = area || (hasContacts
-    ? { x: 0, y: canvasHeight * .84, width: canvasWidth, height: canvasHeight * .16 }
-    : { x: 0, y: canvasHeight * .91, width: canvasWidth, height: canvasHeight * .09 });
-  if (!(bounds.width > 0 && bounds.height > 0)) return;
+  const bounds = area || getStoreFooterBounds(canvasWidth, canvasHeight, { hasContacts, hasValidity });
+  if (!(bounds?.width > 0 && bounds.height > 0)) return;
 
   const outer = Math.max(3, Math.min(bounds.height * .065, bounds.width * .025));
   const x = bounds.x + outer;

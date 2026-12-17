@@ -48,12 +48,14 @@ function fitProduct(product, area, scale = 1) {
  */
 export function createAutoLayout(options) {
   if (!options || typeof options !== 'object') return null;
-  const { width = STORY_WIDTH, height = STORY_HEIGHT, safeTop = STORY_SAFE_TOP } = options.format || {};
+  const { width = STORY_WIDTH, height = STORY_HEIGHT, safeTop = STORY_SAFE_TOP, safeBottom = height } = options.format || {};
+  // A store footer moves the usable bottom edge up; never below the usual margin.
+  const bottom = Math.min(height - MARGIN, Number.isFinite(safeBottom) ? safeBottom : height);
   if (![width, height, safeTop].every(Number.isFinite)
-      || width <= MARGIN * 2 || safeTop < 0 || height <= safeTop + MARGIN + 24) return null;
+      || width <= MARGIN * 2 || safeTop < 0 || bottom <= safeTop + 24) return null;
   const SAFE_AREA = {
     x: MARGIN, y: safeTop + 24,
-    width: width - MARGIN * 2, height: height - MARGIN - safeTop - 24,
+    width: width - MARGIN * 2, height: bottom - safeTop - 24,
   };
   const maximumDetailsWidth = width - 48;
   const { mode, products, measureDetails, freeTextBox = null } = options;
