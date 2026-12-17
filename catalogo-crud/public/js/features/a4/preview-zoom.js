@@ -25,19 +25,24 @@ export function initPrintPreviewZoom(root = document) {
 
   function render() {
     // Keep the point at the center of the viewport visible while changing scale.
-    const oldWidth = canvas.getBoundingClientRect().width;
-    const oldHeight = canvas.getBoundingClientRect().height;
-    const centerX = oldWidth ? (viewport.scrollLeft + viewport.clientWidth / 2 - canvas.offsetLeft) / oldWidth : .5;
-    const centerY = oldHeight ? (viewport.scrollTop + viewport.clientHeight / 2 - canvas.offsetTop) / oldHeight : .5;
+    const viewportRect = viewport.getBoundingClientRect();
+    const oldRect = canvas.getBoundingClientRect();
+    const centerX = oldRect.width
+      ? Math.max(0, Math.min(1, (viewport.clientWidth / 2 - (oldRect.left - viewportRect.left)) / oldRect.width))
+      : .5;
+    const centerY = oldRect.height
+      ? Math.max(0, Math.min(1, (viewport.clientHeight / 2 - (oldRect.top - viewportRect.top)) / oldRect.height))
+      : .5;
     viewport.style.setProperty('--a4-preview-width', `${baseWidth * zoom / 100}px`);
     slider.value = String(zoom);
     slider.setAttribute('aria-valuetext', `${zoom}%`);
     output.value = output.textContent = `${zoom}%`;
     syncControls();
-    if (zoom <= 100) viewport.scrollTo(0, 0);
-    else viewport.scrollTo({
-      left: canvas.offsetLeft + centerX * canvas.getBoundingClientRect().width - viewport.clientWidth / 2,
-      top: canvas.offsetTop + centerY * canvas.getBoundingClientRect().height - viewport.clientHeight / 2,
+    const nextViewportRect = viewport.getBoundingClientRect();
+    const nextRect = canvas.getBoundingClientRect();
+    viewport.scrollTo({
+      left: nextRect.left - nextViewportRect.left + viewport.scrollLeft + centerX * nextRect.width - viewport.clientWidth / 2,
+      top: nextRect.top - nextViewportRect.top + viewport.scrollTop + centerY * nextRect.height - viewport.clientHeight / 2,
     });
   }
 

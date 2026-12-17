@@ -1624,18 +1624,20 @@ body.stories-page {
 }
 
 .story-stage {
+  min-width: 0;
   min-height: 0;
   grid-row: 2;
-  place-items: center;
+  overflow: auto;
+  place-items: safe center;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-color: #8ca8c8 transparent;
+  scrollbar-width: thin;
 }
 
 .story-canvas-wrap {
-  --story-preview-zoom: 1;
   width: min(80%, 400px);
   filter: drop-shadow(0 20px 28px rgba(49, 84, 122, .17));
-  transform: scale(var(--story-preview-zoom));
-  transform-origin: center;
-  transition: transform 160ms ease;
 }
 
 #story-preview-canvas {
@@ -1759,6 +1761,8 @@ body.stories-page {
   align-items: center;
   padding: 4px;
 }
+
+.story-zoom-fit-button { margin-top: 2px; }
 
 .story-workspace-tool-button {
   display: inline-grid;
@@ -2006,7 +2010,10 @@ body.stories-page {
 
   [data-retractable-sidebar] .story-workspace {
     min-width: 0;
+    height: calc(100dvh - var(--app-header-height));
+    min-height: 0;
     padding: 0 72px 24px;
+    overflow: hidden;
     grid-template-rows: minmax(0, 1fr);
   }
 

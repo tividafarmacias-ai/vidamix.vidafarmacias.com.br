@@ -42,6 +42,7 @@ let videoDownloadUrl;
 let mobileEditor;
 let sidebar;
 let artworkReady = false;
+let previewResizeObserver;
 let previewTask = null;
 let storeInfo = null;
 
@@ -1307,16 +1308,65 @@ function schedulePreview() {
 }
 
 function setPreviewZoom(value) {
-  const minimum = Number(elements.zoom.min) || 70;
-  const maximum = Number(elements.zoom.max) || 130;
+  const minimum = Number(elements.zoom.min) || 25;
+  const maximum = Number(elements.zoom.max) || 300;
   const step = Number(elements.zoom.step) || 5;
   const zoom = clamp(Math.round(Number(value) / step) * step, minimum, maximum);
+
+  const stage = elements.stage;
+  const canvasWrap = elements.canvasWrap;
+  if (document.body.classList.contains('is-mobile-editor')) {
+    // Mobile keeps its viewport-fitted canvas and hides the desktop zoom controls.
+    canvasWrap.style.removeProperty('width');
+  } else if (stage && canvasWrap) {
+    const stageRect = stage.getBoundingClientRect();
+    const canvasRect = canvasWrap.getBoundingClientRect();
+    const centerX = canvasRect.width
+      ? clamp((stage.scrollLeft + stage.clientWidth / 2 - (canvasRect.left - stageRect.left + stage.scrollLeft)) / canvasRect.width, 0, 1)
+      : 0.5;
+    const centerY = canvasRect.height
+      ? clamp((stage.scrollTop + stage.clientHeight / 2 - (canvasRect.top - stageRect.top + stage.scrollTop)) / canvasRect.height, 0, 1)
+      : 0.5;
+
+    canvasWrap.style.removeProperty('width');
+    const baseWidth = canvasWrap.offsetWidth;
+    if (baseWidth > 0) {
+      canvasWrap.style.width = `${baseWidth * zoom / 100}px`;
+      const nextStageRect = stage.getBoundingClientRect();
+      const nextCanvasRect = canvasWrap.getBoundingClientRect();
+      stage.scrollTo({
+        left: nextCanvasRect.left - nextStageRect.left + stage.scrollLeft + centerX * nextCanvasRect.width - stage.clientWidth / 2,
+        top: nextCanvasRect.top - nextStageRect.top + stage.scrollTop + centerY * nextCanvasRect.height - stage.clientHeight / 2,
+      });
+    }
+  }
 
   state.previewZoom = zoom;
   elements.zoom.value = String(zoom);
   elements.zoomOutput.value = `${zoom}%`;
   elements.zoomOutput.textContent = `${zoom}%`;
-  elements.canvasWrap.style.setProperty('--story-preview-zoom', String(zoom / 100));
+}
+
+function fitPreviewZoom() {
+  const stage = elements.stage;
+  const canvasWrap = elements.canvasWrap;
+  const step = Number(elements.zoom.step) || 5;
+  const minimum = Number(elements.zoom.min) || 25;
+  const maximum = Number(elements.zoom.max) || 300;
+  if (!stage || !canvasWrap || stage.clientWidth <= 0 || stage.clientHeight <= 0) {
+    setPreviewZoom(100);
+    return;
+  }
+
+  const width = canvasWrap.style.width;
+  canvasWrap.style.removeProperty('width');
+  const baseWidth = canvasWrap.offsetWidth;
+  const baseHeight = canvasWrap.offsetHeight;
+  if (width) canvasWrap.style.width = width;
+  const fit = baseWidth && baseHeight
+    ? Math.min(100, stage.clientWidth / baseWidth * 100, stage.clientHeight / baseHeight * 100)
+    : 100;
+  setPreviewZoom(clamp(Math.floor(fit / step) * step, minimum, maximum));
 }
 
 function setThirdsGridVisible(visible) {
@@ -3039,6 +3089,7 @@ function bindEvents() {
   elements.zoom.addEventListener('input', () => setPreviewZoom(elements.zoom.value));
   elements.zoomOut.addEventListener('click', () => setPreviewZoom(state.previewZoom - Number(elements.zoom.step)));
   elements.zoomIn.addEventListener('click', () => setPreviewZoom(state.previewZoom + Number(elements.zoom.step)));
+  elements.zoomFit.addEventListener('click', fitPreviewZoom);
   elements.thirdsGridToggle.addEventListener('click', () => {
     setThirdsGridVisible(!state.thirdsGridVisible);
   });
@@ -3126,6 +3177,10 @@ export async function initStoriesEditor() {
     onOpen: (id) => setPanelCollapsed(id === 'background' ? backgroundPanel : productPanel, false),
   });
   setPreviewZoom(state.previewZoom);
+  if (window.ResizeObserver && elements.stage) {
+    previewResizeObserver = new window.ResizeObserver(() => setPreviewZoom(state.previewZoom));
+    previewResizeObserver.observe(elements.stage);
+  }
   setThirdsGridVisible(state.thirdsGridVisible);
   drawPreviewNow();
   try {

@@ -313,7 +313,7 @@
           <button class="ghost-button" id="cancel-story-video-button" type="button" hidden>Cancelar exportação</button>
           <a id="story-video-download-link" hidden>Baixar MP4 novamente</a>
         </section>
-        <div class="story-stage">
+        <div class="story-stage" tabindex="0" role="region" aria-label="Prévia editável. Role para explorar a arte ampliada.">
           <div class="story-canvas-wrap" id="story-canvas-wrap" data-tour="stories-preview">
             <canvas id="story-preview-canvas" width="1080" height="1920" aria-label="Prévia editável da arte para Story">
               Seu navegador não suporta a prévia da arte.
@@ -419,10 +419,13 @@
             <button class="story-workspace-tool-button" id="story-zoom-in-button" type="button" aria-label="Aumentar zoom" title="Aumentar zoom">
               <i class="fa-solid fa-plus" aria-hidden="true"></i>
             </button>
-            <input id="story-zoom" type="range" aria-orientation="vertical" min="70" max="130" step="5" value="100" aria-label="Zoom da prévia" />
+            <input id="story-zoom" type="range" aria-orientation="vertical" min="25" max="300" step="5" value="100" aria-label="Zoom da prévia" />
             <output id="story-zoom-output" for="story-zoom">100%</output>
             <button class="story-workspace-tool-button" id="story-zoom-out-button" type="button" aria-label="Diminuir zoom" title="Diminuir zoom">
               <i class="fa-solid fa-minus" aria-hidden="true"></i>
+            </button>
+            <button class="story-workspace-tool-button story-zoom-fit-button" id="story-zoom-fit-button" type="button" aria-label="Ajustar à tela" title="Ajustar à tela">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/><rect x="8" y="7" width="8" height="10" rx="1"/></svg>
             </button>
           </div>
 
