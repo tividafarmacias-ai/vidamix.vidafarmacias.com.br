@@ -38,7 +38,7 @@ test('system theme is applied before content and the toggle mounts after parsing
     const f = fixture({ dark });
     assert.equal(f.root.dataset.theme, dark ? 'dark' : 'light');
     assert.equal(f.logo.src, dark ? '/branding/studiovida-horizontal-dark.png' : '/branding/studiovida-horizontal.png');
-    assert.equal(f.meta.content, dark ? '#09090b' : '#f5f8fc');
+    assert.equal(f.meta.content, dark ? '#09090b' : '#f9f7f7');
     assert.equal(f.header.children.length, 0);
     f.doc.emit('DOMContentLoaded');
     assert.equal(f.header.children[0], f.button);

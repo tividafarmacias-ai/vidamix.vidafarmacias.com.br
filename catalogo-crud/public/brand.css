@@ -57,7 +57,7 @@
   --color-muted: #526d8c;
   --color-line: rgba(142, 172, 201, .32);
   --color-panel: #fff;
-  --color-page: #f5f8fc;
+  --color-page: #f9f7f7;
   --color-surface: #f3f7fc;
   --color-blue-soft: #eaf2fb;
   --color-red-soft: #fff0f1;
@@ -71,7 +71,7 @@
   --glass-selected: linear-gradient(135deg, rgba(229, 242, 255, .95), rgba(242, 247, 255, .9));
   --glass-selected-line: #a6c6e4;
   --glass-blur: blur(20px) saturate(135%);
-  --glass-page-background: radial-gradient(ellipse at 10% 0%, #e3eefb 0, transparent 52%), radial-gradient(ellipse at 95% 20%, #fff1ef 0, transparent 42%), #f5f8fc;
+  --glass-page-background: #f9f7f7;
   --shadow-soft: var(--glass-shadow);
   --radius-lg: 20px;
   --radius-md: 14px;

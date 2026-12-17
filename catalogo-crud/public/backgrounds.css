@@ -1,4 +1,4 @@
-.backgrounds-page { min-height: 100vh; color: var(--color-ink); background: var(--glass-page-background, #f5f8fc); }
+.backgrounds-page { min-height: 100vh; color: var(--color-ink); background: var(--glass-page-background, #f9f7f7); }
 .backgrounds-back { color: var(--color-muted); font-size: 12px; font-weight: 600; text-decoration: none; }
 .backgrounds-back:hover { color: var(--azul); }
 .backgrounds-main { width: min(1240px, calc(100% - 40px)); margin: 0 auto; padding: 44px 0 72px; }

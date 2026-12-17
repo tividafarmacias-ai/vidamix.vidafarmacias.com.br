@@ -302,7 +302,7 @@ dialog.ean-scanner-overlay::backdrop { background: rgba(24, 44, 70, .45); backdr
 .camera-active .ean-scanner-status { font-weight: 600; }
 
 @media (max-width: 900px) {
-  body.home-page { background: #f4f7fc; }
+  body.home-page { background: var(--color-page); }
   .home-desktop-copy { display: none; }
   .home-mobile-copy { display: inline; }
   .studio-main {

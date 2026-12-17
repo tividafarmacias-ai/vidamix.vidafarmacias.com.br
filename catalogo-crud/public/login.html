@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
-    <meta name="theme-color" content="#f5f8fc" />
+    <meta name="theme-color" content="#f9f7f7" />
     <script src="/js/theme.js"></script>
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -25,15 +25,22 @@
   <body class="login-page">
     <a class="login-skip-link" href="#login-email">Pular para o login</a>
 
+    <div class="login-ambient" aria-hidden="true"><span></span><span></span></div>
+
     <main class="login-main">
       <section class="login-intro" aria-labelledby="login-intro-title">
-        <img class="login-brand-logo" src="/branding/studiovida-vertical.png" width="1921" height="1081" alt="StudioVida" />
+        <div class="login-brand">
+          <img class="login-brand-logo" src="/branding/studiovida-horizontal.png" width="1921" height="1080" alt="StudioVida — Plataforma de criação Vida Farmácias" fetchpriority="high" decoding="async" />
+        </div>
         <h1 id="login-intro-title" class="login-sr-only">StudioVida</h1>
       </section>
+
+      <span class="login-divider" aria-hidden="true"></span>
 
       <section class="login-card" aria-labelledby="login-title">
         <div class="login-card-heading">
           <h2 id="login-title">Entrar no StudioVida</h2>
+          <p class="login-card-subtitle">Use seu e-mail e senha para continuar.</p>
         </div>
         <form id="login-form" method="post" action="/api/auth/login" aria-busy="false">
           <div class="login-field">
