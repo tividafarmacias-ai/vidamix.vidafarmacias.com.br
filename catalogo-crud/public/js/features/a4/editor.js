@@ -104,7 +104,7 @@ function getBackgroundAsset(theme, sheetLayout = state.sheetLayout) {
   return isPriceTag ? theme?.layouts?.[sheetLayout] || null : theme;
 }
 function status(message, error = false) { ui.status.textContent = message; ui.status.hidden = !message; ui.status.classList.toggle('is-error', error); }
-function saveDraft() { if (draftReady) draft.save(state); }
+function saveDraft() { return draftReady && draft.save(state); }
 function setPreviewLoading(loading, { stale = false } = {}) {
   ui['preview-loading'].hidden = !loading;
   const previewStage = ui['preview-loading'].parentElement;
@@ -238,30 +238,39 @@ function renderLayouts() {
     ui['sheet-layouts'].replaceChildren();
     for (const layout of PRICE_TAG_LAYOUTS) {
       const choice = button('', () => {
-        if (state.busy || !draftReady || layout.id === state.sheetLayout) return;
-        const products = state.selection.slice();
-        const chunks = Array.from({ length: Math.max(1, Math.ceil(products.length / layout.count)) }, (_, index) =>
-          products.slice(index * layout.count, (index + 1) * layout.count));
-        const additionalPages = chunks.length - 1;
-        if (pager?.pages && pager.pages.count + additionalPages > PAGE_LIMIT) {
-          status(`O limite de ${PAGE_LIMIT} páginas seria ultrapassado. Exclua algumas páginas antes de trocar o layout.`, true);
+        if (state.busy || !draftReady) return;
+        const pageStore = pager?.pages;
+        if (!pageStore) {
+          status('Não foi possível reorganizar as páginas deste Precificador.', true);
           return;
         }
-        state.sheetLayout = layout.id;
-        state.selection = chunks[0];
-        status(''); syncPageOrientation(); renderLayouts(); renderSelected(); renderResults(); renderBackgrounds(); invalidatePreview();
-        for (const selection of chunks.slice(1)) {
-          if (!pager?.pages?.add({ duplicate: true })) break;
-          state.sheetLayout = layout.id;
-          state.selection = selection;
-          syncPageOrientation(); renderLayouts(); renderSelected(); renderResults(); renderBackgrounds(); invalidatePreview();
+        if (!saveDraft()) {
+          status('Não foi possível salvar a página atual. Os produtos não foram reorganizados.', true);
+          return;
         }
-        if (additionalPages) {
-          const firstPage = pager.pages.go(pager.pages.current - additionalPages);
-          if (firstPage) applyPage(firstPage);
-          pager.sync();
-          status(`Produtos distribuídos em ${chunks.length} páginas de ${layout.count} por folha.`);
+        const existing = pageStore.pages();
+        const current = pageStore.current;
+        const precedingProducts = existing.slice(0, current).reduce((total, page) => total + (page.selection?.length || 0), 0);
+        const products = existing.flatMap(page => page.selection || []);
+        const chunks = Array.from({ length: Math.max(1, Math.ceil(products.length / layout.count)) }, (_, index) =>
+          products.slice(index * layout.count, (index + 1) * layout.count));
+        if (chunks.length > PAGE_LIMIT) {
+          status(`O limite de ${PAGE_LIMIT} páginas seria ultrapassado. Os produtos foram mantidos nas páginas atuais.`, true);
+          return;
         }
+        const template = existing[current] || {};
+        const nextPages = chunks.map(selection => ({ ...template, selection, sheetLayout: layout.id }));
+        const nextCurrent = Math.min(nextPages.length - 1, Math.floor(precedingProducts / layout.count));
+        const page = pageStore.replaceAll(nextPages, nextCurrent);
+        if (!page) {
+          status('Não foi possível salvar a reorganização. Os produtos foram mantidos nas páginas atuais.', true);
+          return;
+        }
+        applyPage(page);
+        pager.sync();
+        status(products.length
+          ? `${products.length} produtos distribuídos em ${nextPages.length} ${nextPages.length === 1 ? 'página' : 'páginas'}, com ${layout.count} ${layout.count === 1 ? 'etiqueta' : 'etiquetas'} por folha.`
+          : 'Layout atualizado.');
       }, 'precificador-layout-choice');
       choice.setAttribute('aria-label', `${layout.count} precificador(es) por folha A4 paisagem. ${layout.description}`);
       choice.setAttribute('aria-pressed', String(state.sheetLayout === layout.id));

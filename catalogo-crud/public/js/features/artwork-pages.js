@@ -93,6 +93,16 @@ export function createArtworkPages(format, { search = '', storage = globalThis.l
       document.pages.splice(document.current + 1, 0, duplicate ? clone(current) : emptyArtworkPage(format, current));
       return open(document.current + 1);
     },
+    replaceAll(pages, current = 0) {
+      capture();
+      if (!Array.isArray(pages) || !pages.length || pages.length > PAGE_LIMIT) return null;
+      const normalized = pages.map(page => normalizeArtworkDraft(format, page) || emptyArtworkPage(format));
+      const previous = document;
+      document = { source, current: Math.min(Math.max(current, 0), normalized.length - 1), pages: normalized };
+      if (!writeDocument(format, document, storage)) { document = previous; return null; }
+      writeArtworkDraft(format, document.pages[document.current], source, storage);
+      return document.pages[document.current];
+    },
     remove() {
       capture();
       if (document.pages.length < 2) return null;

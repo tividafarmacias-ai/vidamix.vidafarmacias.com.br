@@ -6,10 +6,10 @@ import { drawStoreFooter, hasStoreInfo } from '../store-footer.js';
 
 const INK = '#17232d';
 const TYPOGRAPHY = Object.freeze({
-  one: { title: 30, titleMin: 20, titleHeight: 39, titleGap: 9, nameColumn: .57, name: 48, nameMin: 30, nameLines: 3,
-    priceBlock: 154, price: 108, priceCenter: 96, original: 25, originalHeight: 30, discount: 21, discountHeight: 32, discountWidth: 174,
+  one: { title: 30, titleMin: 20, titleHeight: 39, titleGap: 9, nameColumn: .43, priceColumn: .52, name: 44, nameMin: 30, nameLines: 3,
+    priceBlock: 170, price: 136, priceCenter: 106, original: 25, originalHeight: 30, discount: 21, discountHeight: 32, discountWidth: 174,
     offerBadge: 24, offerBadgeHeight: 34, offerCopy: 16, offerPrice: 87, offerPanel: 125, pay: 30, take: 47 },
-  three: { title: 24, titleMin: 16, titleHeight: 31, titleGap: 7, nameColumn: .59, name: 40, nameMin: 24, nameLines: 3,
+  three: { title: 24, titleMin: 16, titleHeight: 31, titleGap: 7, nameColumn: .48, priceColumn: .36, name: 40, nameMin: 24, nameLines: 3,
     priceBlock: 116, price: 80, priceCenter: 77, original: 19, originalHeight: 23, discount: 15, discountHeight: 24, discountWidth: 130,
     offerBadge: 17, offerBadgeHeight: 25, offerCopy: 12, offerPrice: 65, offerPanel: 96, pay: 22, take: 36 },
   six: { title: 20, titleMin: 14, titleHeight: 27, titleGap: 6, nameColumn: .57, name: 31, nameMin: 19, nameLines: 3,
@@ -98,8 +98,9 @@ function label(ctx, entry, productImage, slot, options, warnings) {
     width: textWidth - 24 - (imageWidth ? imageWidth + 10 : 0), height: bodyHeight };
   if (imageWidth) contain(ctx, productImage, area.x + 10, contentY, imageWidth, nameArea.height);
   if (textBlock(ctx, name, nameArea, { size: imageWidth ? type.name - 4 : type.name, min: type.nameMin, weight: 700,
-    color: INK, align: imageWidth ? 'left' : 'center', lines: type.nameLines, verticalAlign: 'center' })) warnings.push(entry.product.id);
-  price(ctx, entry, { x: area.x + textWidth, y: priceY, width: area.width - textWidth - 12 }, INK, type);
+    color: INK, align: imageWidth || sheetLayout === 'one' ? 'left' : 'center', lines: type.nameLines, verticalAlign: 'center' })) warnings.push(entry.product.id);
+  const priceWidth = type.priceColumn ? area.width * type.priceColumn : area.width - textWidth - 12;
+  price(ctx, entry, { x: area.x + textWidth, y: priceY, width: priceWidth }, INK, type);
   const footerArea = includeStoreInfo
     ? { x: area.x + 12, y: area.y + area.height - Math.min(132, area.height * .17), width: area.width - 24, height: Math.min(22, area.height * .04) }
     : validityText
