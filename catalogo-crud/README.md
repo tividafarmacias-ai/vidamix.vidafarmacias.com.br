@@ -1,4 +1,4 @@
-# VidaMix Studio
+# StudioVida
 
 Plataforma local para organizar produtos e criar artes comerciais em Stories,
 Feed, vídeos para TV Indoor, páginas A4 e precificadores para impressão. Sua estrutura permite incluir novos formatos, documentos
@@ -219,16 +219,17 @@ offline. Imagens e exportações PNG/MP4 conservam suas cores. Execute
 
 ## Instalar como aplicativo (PWA)
 
-O VidaMix Studio pode ser instalado em modo **standalone**, com janela própria,
+O StudioVida pode ser instalado em modo **standalone**, com janela própria,
 nome e ícone. Acesse por **HTTPS** em produção (ou `localhost` em desenvolvimento).
 Na central, clique em **Instalar aplicativo** quando o navegador disponibilizar
 a instalação, ou use a opção de instalar no menu do navegador. No iPhone/iPad,
 abra no Safari e use **Compartilhar > Adicionar à Tela de Início**.
 O botão deixa de aparecer dentro do aplicativo instalado.
 
-O logotipo horizontal fornecido na raiz aparece nos cabeçalhos de todas as telas.
-Os ícones de 192 e 512 pixels, o ícone adaptável (maskable) e o ícone Apple de
-180 pixels derivam de `logo pwa icon.png`, com proporção preservada e fundo branco.
+O logotipo horizontal aparece nos cabeçalhos. As versões vertical preta e branca
+atendem ao login e ao tema escuro. Os ícones de 192 e 512 pixels, o ícone
+adaptável (maskable), o favicon e o ícone Apple de 180 pixels derivam de
+`favicon.png`, com proporção preservada e fundo branco.
 Os arquivos prontos ficam em `public/branding/` e `public/pwa-icons/`; não há etapa
 de geração obrigatória no servidor. Para regenerá-los no Windows, execute
 `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/generate-pwa-icons.ps1`.

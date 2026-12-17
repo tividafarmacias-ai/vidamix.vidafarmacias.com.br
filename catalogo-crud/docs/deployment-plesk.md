@@ -269,13 +269,14 @@ desabilitar essas verificações. Tentativas excessivas de login retornam `429`.
 
 Mantenha o site na raiz do domínio/subdomínio, como nas rotas acima, e force HTTPS.
 Envie também `public/manifest.json`, `public/manifest.webmanifest`, `public/sw.js`,
+`public/favicon.png`,
 `public/offline.html`, `public/pwa.css`, `public/js/pwa.js`, `public/branding/`,
 `public/pwa-icons/`, `public/apple-touch-icon.png` e
 `public/apple-touch-icon-precomposed.png`, além das páginas HTML atualizadas,
 incluindo `login.html`, `login.css` e `js/login.js`.
 Reinicie a aplicação após atualizar o código em `src/`.
 
-As páginas usam `/manifest.json?v=2`, servido como `application/json` também
+As páginas usam `/manifest.json?v=3`, servido como `application/json` também
 pelo proxy. O `.webmanifest` é mantido apenas para links antigos. Os ícones
 ficam em `/pwa-icons/`: **não use `/icons/`**, pois o Apache/Plesk pode resolver
 esse caminho para seus próprios ícones em vez dos arquivos da aplicação.
@@ -300,7 +301,7 @@ confere os arquivos públicos de instalação diretamente.
 
 Após abrir a aplicação, confira o manifesto e o service worker nas ferramentas do
 navegador e use **Instalar aplicativo** na central. Abra o ícone instalado e
-confirme que o VidaMix abre em uma janela standalone, exige login sem sessão
+confirme que o StudioVida abre em uma janela standalone, exige login sem sessão
 e direciona o perfil `cliente` ao catálogo e o perfil `admin` à central. Em iOS,
 use o Safari e **Compartilhar > Adicionar à Tela de Início**, mantendo
 **Abrir como App** ativado se essa opção aparecer. Se já existir um atalho

@@ -617,7 +617,7 @@ async function download() {
     if (controller.signal.aborted) return;
     state.downloadUrl = URL.createObjectURL(blob);
     ui['download-link'].href = state.downloadUrl;
-    ui['download-link'].download = `vidamix-indoor-h-${new Date().toISOString().replace(/[:.]/g, '-')}.mp4`;
+    ui['download-link'].download = `studiovida-indoor-h-${new Date().toISOString().replace(/[:.]/g, '-')}.mp4`;
     ui['download-link'].hidden = false;
     ui['download-link'].click();
     ui['cancel-export'].hidden = true;
@@ -648,7 +648,7 @@ async function downloadImage() {
     if (!blob) throw new Error('Não foi possível gerar a imagem. Tente novamente.');
     clearImageDownload();
     state.imageDownloadUrl = URL.createObjectURL(blob);
-    const filename = `vidamix-indoor-h-${new Date().toISOString().replace(/[:.]/g, '-')}.png`;
+    const filename = `studiovida-indoor-h-${new Date().toISOString().replace(/[:.]/g, '-')}.png`;
     ui['download-image-link'].href = state.imageDownloadUrl;
     ui['download-image-link'].download = filename;
     ui['download-image-link'].hidden = false;

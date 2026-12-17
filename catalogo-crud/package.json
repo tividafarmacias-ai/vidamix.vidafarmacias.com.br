@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "VidaMix Studio: catálogo e criação de artes comerciais.",
+  "description": "StudioVida: catálogo e criação de artes comerciais.",
   "scripts": {
     "start": "node server.mjs",
     "start:production": "node server.mjs",

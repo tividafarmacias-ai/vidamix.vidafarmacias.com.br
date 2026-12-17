@@ -21,6 +21,7 @@ import { resolvePageRoute } from './routes/page-routes.mjs';
 // Installation metadata and the login/offline shell contain no private data.
 // Home Screen icon fetches also work outside an authenticated browser session.
 const publicPwaFiles = new Set([
+  '/favicon.png',
   '/manifest.json',
   '/manifest.webmanifest',
   '/apple-touch-icon.png',

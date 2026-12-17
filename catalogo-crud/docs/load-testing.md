@@ -1,4 +1,4 @@
-# Testes de carga do VidaMix
+# Testes de carga do StudioVida
 
 Destino informado: `https://vidamix.vidafarmacias.com.br`, hospedado em Plesk.
 Script: `scripts/load-test.js`, executado com Grafana k6 em outro computador.
@@ -46,7 +46,7 @@ Abra PowerShell na pasta `catalogo-crud` e configure:
 $env:BASE_URL = 'https://vidamix.vidafarmacias.com.br'
 
 # Mesmas credenciais Basic configuradas no Plesk; não salve a senha no código.
-$loadCredential = Get-Credential -Message 'Credenciais do VidaMix'
+$loadCredential = Get-Credential -Message 'Credenciais do StudioVida'
 $env:APP_USER = $loadCredential.UserName
 $env:APP_PASSWORD = $loadCredential.GetNetworkCredential().Password
 
@@ -184,7 +184,7 @@ Preencha uma linha por execução; não use apenas o resumo global de uma rampa:
 
 Exemplo fictício: 100 VUs passam, 125 falham, 110 passam por 60 minutos. Com 25%
 de folga, pode-se começar propondo cerca de 80 usuários ativos, ainda sujeito à
-validação desse patamar e do perfil de utilização. Isso não é uma medição do VidaMix.
+validação desse patamar e do perfil de utilização. Isso não é uma medição do StudioVida.
 
 ## Referências
 

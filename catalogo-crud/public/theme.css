@@ -49,7 +49,7 @@
 [data-theme="dark"] body { color: var(--color-ink); background: var(--glass-page-background); }
 [data-theme="dark"] ::selection { color: #fff; background: #355d88; }
 
-/* Preserve the original logo's transparency without adding a light plaque. */
+/* Keep the supplied dark logo transparent against dark surfaces. */
 [data-theme="dark"] .site-brand-logo { padding: 0; border-radius: 0; background: transparent; }
 [data-theme="dark"] .format-status.is-available { color: #9ddbb7; background: #18281f; }
 [data-theme="dark"] :is(.site-header, .stories-topbar, .app-tabbar, .indoor-mobile-dock) {

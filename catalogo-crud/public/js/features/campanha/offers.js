@@ -91,6 +91,7 @@ function syncSelection() {
   });
   byId('create-button').disabled = !selected.size;
   if (!selected.size) createMenu.close();
+  byId('selection-clear').disabled = !selected.size;
   byId('clear').disabled = !selected.size;
   byId('select-all').disabled = !filteredItems().some(item => item.available && !selected.has(item.productId));
   try { sessionStorage.setItem('vidamix:campanha:checked:' + campaign.id, JSON.stringify([...selected])); } catch { /* Selection still works in memory. */ }
@@ -129,7 +130,7 @@ async function selectCampaign(id) {
   selected.clear();
   byId('campaign-picker').value = String(campaign.id);
   byId('title').textContent = campaign.name;
-  byId('description').textContent = `${campaign.isOwn ? 'Sua campanha privada' : 'Campanha global'} · ${campaign.month} · Escolha produtos para criar artes de Feed, Stories ou TV Indoor.`;
+  byId('description').textContent = `${campaign.isOwn ? 'Sua campanha privada' : 'Campanha global'} · ${campaign.month} · Escolha produtos para criar Feed, Stories, TV Indoor, Panfleto ou Precificador.`;
   const available = new Set(campaign.items.filter(item => item.available).map(item => item.productId));
   try {
     const saved = JSON.parse(sessionStorage.getItem('vidamix:campanha:checked:' + campaign.id) || '[]');
@@ -151,6 +152,7 @@ byId('select-all').addEventListener('click', () => {
   renderProducts();
 });
 byId('clear').addEventListener('click', () => { selected.clear(); renderProducts(); });
+byId('selection-clear').addEventListener('click', () => { selected.clear(); renderProducts(); });
 byId('retry').addEventListener('click', () => void loadCampaign());
 actions.forEach(button => button.addEventListener('click', () => {
   if (!selected.size || (button.dataset.batchFormat === 'indoor-h' && selected.size > PRODUCT_LIMIT)) return;

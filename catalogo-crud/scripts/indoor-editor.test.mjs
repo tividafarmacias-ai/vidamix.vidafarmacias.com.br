@@ -488,7 +488,7 @@ test('editing a price invalidates the preview and revokes the previous MP4 befor
   assert.deepEqual(f.exports[0].motionRanges, renderer.getIndoorMotionRanges({ products: Array.from({ length: 5 }, () => ({ duration: 10 })) }));
   assert.equal(f.get('download-link').hidden, false);
   assert.equal(f.get('download-link').clickCount, 1);
-  assert.match(f.get('download-link').download, /^vidamix-indoor-h-.*\.mp4$/);
+  assert.match(f.get('download-link').download, /^studiovida-indoor-h-.*\.mp4$/);
   assert.equal(f.get('export-progress').hidden, true);
   assert.equal(f.exports[0].canvas.width, 0, 'Export releases its temporary canvas');
   const input = f.get('selected').querySelector('input');

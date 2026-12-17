@@ -23,8 +23,8 @@ export async function checkPwaDeployment(baseUrl) {
     return fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(10000) });
   };
 
-  let manifestPath = '/manifest.json?v=2';
-  let applePath = '/apple-touch-icon.png?v=2';
+  let manifestPath = '/manifest.json?v=3';
+  let applePath = '/apple-touch-icon.png?v=3';
   try {
     const page = await request('/');
     if (page.ok) {

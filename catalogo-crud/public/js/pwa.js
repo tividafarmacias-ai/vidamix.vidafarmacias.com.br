@@ -45,7 +45,7 @@ installButton?.addEventListener('click', async () => {
     const choice = await prompt.userChoice;
     if (choice.outcome === 'accepted') installed = true;
   } catch (error) {
-    console.warn('Não foi possível abrir a instalação do VidaMix.', error);
+    console.warn('Não foi possível abrir a instalação do StudioVida.', error);
     if (installHelp) {
       installHelp.textContent = 'Abra o menu do navegador e procure a opção de instalar o aplicativo.';
       installHelp.hidden = false;
@@ -63,7 +63,7 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
   const register = () => navigator.serviceWorker.register('/sw.js', {
     scope: '/',
     updateViaCache: 'none',
-  }).catch((error) => console.warn('Não foi possível iniciar o PWA do VidaMix.', error));
+  }).catch((error) => console.warn('Não foi possível iniciar o PWA do StudioVida.', error));
 
   if (document.readyState === 'complete') register();
   else window.addEventListener('load', register, { once: true });

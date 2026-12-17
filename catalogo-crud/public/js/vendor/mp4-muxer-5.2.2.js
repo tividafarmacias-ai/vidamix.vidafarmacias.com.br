@@ -1374,7 +1374,7 @@ var Muxer = class {
         __privateMethod(this, _finalizeCurrentChunk, finalizeCurrentChunk_fn).call(this, __privateGet(this, _audioTrack));
     }
     let tracks = [__privateGet(this, _videoTrack), __privateGet(this, _audioTrack)].filter(Boolean);
-    // VidaMix patch: the stts builder provisionally repeats the previous delta
+    // StudioVida patch: the stts builder provisionally repeats the previous delta
     // for the final sample. VFR still holds can end with a different duration;
     // write that final duration explicitly before measuring/writing moov.
     if (__privateGet(this, _options).fastStart !== "fragmented") {

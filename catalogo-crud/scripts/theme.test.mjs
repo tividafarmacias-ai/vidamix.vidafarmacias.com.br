@@ -37,7 +37,7 @@ test('system theme is applied before content and the toggle mounts after parsing
   for (const dark of [true, false]) {
     const f = fixture({ dark });
     assert.equal(f.root.dataset.theme, dark ? 'dark' : 'light');
-    assert.equal(f.logo.src, dark ? '/branding/vida-horizontal-dark.png' : '/branding/vida-horizontal.png');
+    assert.equal(f.logo.src, dark ? '/branding/studiovida-horizontal-dark.png' : '/branding/studiovida-horizontal.png');
     assert.equal(f.meta.content, dark ? '#09090b' : '#f5f8fc');
     assert.equal(f.header.children.length, 0);
     f.doc.emit('DOMContentLoaded');
@@ -52,13 +52,13 @@ test('a click saves the choice and updates accessible labels and browser chrome'
   f.button.emit('click');
   assert.equal(f.root.dataset.theme, 'dark');
   assert.equal(f.storage.get(key), 'dark');
-  assert.equal(f.logo.src, '/branding/vida-horizontal-dark.png');
+  assert.equal(f.logo.src, '/branding/studiovida-horizontal-dark.png');
   assert.equal(f.attributes.get('aria-label'), 'Alternar tema: ativar modo claro');
   assert.equal(f.meta.content, '#09090b');
   assert.equal(fixture({ saved: f.storage.get(key) }).root.dataset.theme, 'dark');
   f.button.emit('click');
   assert.equal(f.storage.get(key), 'light');
-  assert.equal(f.logo.src, '/branding/vida-horizontal.png');
+  assert.equal(f.logo.src, '/branding/studiovida-horizontal.png');
   assert.equal(f.attributes.get('aria-label'), 'Alternar tema: ativar modo escuro');
 });
 

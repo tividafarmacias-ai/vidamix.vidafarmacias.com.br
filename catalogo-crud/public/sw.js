@@ -1,6 +1,6 @@
 // Bump this version when changing the offline page or one of its dependencies.
 const CACHE_PREFIX = 'vidamix-offline-';
-const CACHE_NAME = `${CACHE_PREFIX}v18`;
+const CACHE_NAME = `${CACHE_PREFIX}v19`;
 const OFFLINE_URL = '/offline.html';
 const OFFLINE_ASSETS = [
   OFFLINE_URL,
@@ -12,8 +12,11 @@ const OFFLINE_ASSETS = [
   '/js/app-shell.js',
   '/js/auth-session.js',
   '/js/pwa.js',
-  '/branding/vida-horizontal.png',
-  '/branding/vida-horizontal-dark.png',
+  '/favicon.png',
+  '/branding/studiovida-horizontal.png',
+  '/branding/studiovida-horizontal-dark.png',
+  '/branding/studiovida-vertical.png',
+  '/branding/studiovida-vertical-dark.png',
   '/fonts/poppins-latin-400-normal.woff2',
   '/fonts/poppins-latin-600-normal.woff2',
   '/fonts/poppins-latin-700-normal.woff2',

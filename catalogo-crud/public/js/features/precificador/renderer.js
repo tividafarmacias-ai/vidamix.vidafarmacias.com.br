@@ -75,6 +75,94 @@ function price(ctx, entry, area, color, type) {
   amount(ctx, entry.price, area, color, type.price, type.priceCenter);
 }
 
+function moneyParts(value) {
+  const source = String(value || '').trim();
+  const separator = Math.max(source.lastIndexOf(','), source.lastIndexOf('.'));
+  const wholeSource = separator < 0 ? source : source.slice(0, separator);
+  const centsSource = separator < 0 ? '00' : source.slice(separator + 1);
+  const digits = wholeSource.replace(/\D/g, '') || '0';
+  return { whole: digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.'), cents: (centsSource.replace(/\D/g, '') || '00').padEnd(2, '0').slice(0, 2) };
+}
+
+function drawText(ctx, text, x, baseline, font, color = INK, align = 'left') {
+  ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'alphabetic';
+  ctx.fillText(text, x, baseline);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+}
+
+function fullPagePrice(ctx, entry, slot) {
+  if (!entry.price) return;
+  const { whole, cents } = moneyParts(entry.price);
+  const labelX = slot.x + slot.width * .15;
+  const mainX = slot.x + slot.width * .30;
+  const mainBaseline = slot.y + slot.height * .955;
+  const maxValueWidth = slot.width * .68;
+  let size = 420;
+  let decimalSize, mainWidth, decimalWidth;
+  do {
+    decimalSize = Math.round(size * .44);
+    ctx.font = `800 ${size}px Poppins, Arial, sans-serif`;
+    mainWidth = ctx.measureText(whole).width;
+    ctx.font = `800 ${decimalSize}px Poppins, Arial, sans-serif`;
+    decimalWidth = ctx.measureText(`,${cents}`).width;
+    if (mainWidth + decimalWidth + 18 <= maxValueWidth || size <= 80) break;
+    size -= 4;
+  } while (size > 80);
+
+  const decimalX = mainX + mainWidth + 14;
+  const decimalBaseline = mainBaseline - size * .4;
+  drawText(ctx, 'Por', labelX, mainBaseline - size * .62, '700 60px Poppins, Arial, sans-serif');
+  drawText(ctx, 'R$', labelX, mainBaseline - size * .62 + 66, '700 60px Poppins, Arial, sans-serif');
+  drawText(ctx, whole, mainX, mainBaseline, `800 ${size}px Poppins, Arial, sans-serif`);
+  drawText(ctx, `,${cents}`, decimalX, decimalBaseline, `800 ${decimalSize}px Poppins, Arial, sans-serif`);
+  drawText(ctx, 'cada', decimalX + decimalWidth / 2, decimalBaseline + 78, '700 38px Poppins, Arial, sans-serif', INK, 'center');
+}
+
+function fullPageLabel(ctx, entry, slot, { title, footer, validityText }, type, warnings) {
+  const productName = entry.label?.trim() || entry.product.nome;
+  const x = slot.x + slot.width * .34;
+  const width = slot.width * .62;
+  const nameY = slot.y + slot.height * .21;
+  if (title?.trim() && title.trim().toUpperCase() !== 'OFERTA') {
+    textBlock(ctx, title, { x: slot.x + slot.width * .2, y: slot.y + slot.height * .06, width: slot.width * .6, height: 42 },
+      { size: 30, min: 18, weight: 700, color: INK, lines: 1, align: 'center' });
+  }
+  if (textBlock(ctx, productName, { x, y: nameY, width, height: 62 },
+    { size: 62, min: 38, weight: 700, color: INK, lines: 1 })) warnings.push(entry.product.id);
+  if (entry.product.subtitulo?.trim() && textBlock(ctx, entry.product.subtitulo.trim(),
+    { x, y: nameY + 62, width, height: 54 }, { size: 48, min: 30, weight: 400, color: INK, lines: 1 })) warnings.push(entry.product.id);
+
+  const details = [footer.trim(), validityText].filter(Boolean).join(' · ');
+  if (details && textBlock(ctx, details, { x: slot.x + slot.width * .2, y: slot.y + slot.height * .345,
+    width: slot.width * .62, height: 28 }, { size: 19, min: 12, weight: 500, color: '#52616e', lines: 1, align: 'center' })) warnings.push(entry.product.id);
+
+  if (entry.originalPrice) {
+    const old = moneyParts(entry.originalPrice);
+    const labelX = slot.x + slot.width * .25;
+    const valueX = slot.x + slot.width * .35;
+    const baseline = slot.y + slot.height * .48;
+    let size = 82;
+    const value = `${old.whole},${old.cents}`;
+    ctx.font = `800 ${size}px Poppins, Arial, sans-serif`;
+    while (ctx.measureText(value).width > slot.width * .47 && size > 42) {
+      size -= 2; ctx.font = `800 ${size}px Poppins, Arial, sans-serif`;
+    }
+    drawText(ctx, 'De', labelX, baseline - 54, '700 56px Poppins, Arial, sans-serif');
+    drawText(ctx, 'R$', labelX, baseline, '700 54px Poppins, Arial, sans-serif');
+    drawText(ctx, value, valueX, baseline, `800 ${size}px Poppins, Arial, sans-serif`);
+    const valueWidth = ctx.measureText(value).width;
+    ctx.strokeStyle = INK; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(valueX, baseline - size * .38); ctx.lineTo(valueX + valueWidth, baseline - size * .38); ctx.stroke();
+  }
+
+  if (getUnitOffer(entry)) {
+    price(ctx, entry, { x: slot.x + slot.width * .16, y: slot.y + slot.height * .56,
+      width: slot.width * .68 }, INK, type);
+  } else {
+    fullPagePrice(ctx, entry, slot);
+  }
+}
+
 function label(ctx, entry, productImage, slot, options, warnings) {
   const { backgroundImage, theme, title, footer, validityText, includeImages, storeInfo, sheetLayout, contentArea = slot } = options;
   const type = TYPOGRAPHY[sheetLayout] || TYPOGRAPHY.six;
@@ -82,6 +170,11 @@ function label(ctx, entry, productImage, slot, options, warnings) {
   const { x, y, width, height } = slot;
   ctx.save(); ctx.beginPath(); ctx.rect(x, y, width, height); ctx.clip();
   if (backgroundImage) contain(ctx, backgroundImage, x, y, width, height);
+  if (sheetLayout === 'one') {
+    fullPageLabel(ctx, entry, slot, { title, footer, validityText }, type, warnings);
+    ctx.restore();
+    return;
+  }
   const area = contentArea;
   const headingY = area.y + Math.max(8, area.height * .025);
   const titleHeight = Math.min(type.titleHeight, area.height * .12);

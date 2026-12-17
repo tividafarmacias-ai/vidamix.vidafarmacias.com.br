@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="theme-color" content="#f5f8fc" />
     <script src="/js/theme.js"></script>
-    <title>Ofertas da campanha | VidaMix Studio</title>
-    <link rel="manifest" href="/manifest.json?v=2" />
-    <link rel="icon" type="image/png" sizes="192x192" href="/pwa-icons/icon-192.png" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2" />
+    <title>Ofertas da campanha | StudioVida</title>
+    <link rel="manifest" href="/manifest.json?v=3" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3" />
     <link rel="stylesheet" href="/brand.css" />
     <link rel="stylesheet" href="/home.css" />
     <link rel="stylesheet" href="/campanha-ofertas.css" />
@@ -22,23 +22,26 @@
   <body class="home-page campanha-offers-page">
     <script src="/js/pwa-launch.js"></script>
     <a class="skip-link" href="#offers-main">Ir para as ofertas</a>
-    <header class="site-header" data-app-header><div class="site-header-inner"><a class="site-brand" href="/" aria-label="VidaMix Studio"><img class="site-brand-logo" src="/branding/vida-horizontal.png" width="923" height="302" alt="Vida Farmácias" /></a></div></header>
+    <header class="site-header" data-app-header><div class="site-header-inner"><a class="site-brand" href="/" aria-label="StudioVida"><img class="site-brand-logo" src="/branding/studiovida-horizontal.png" width="1921" height="1080" alt="StudioVida" /></a></div></header>
     <main class="studio-main" id="offers-main">
       <div class="section-heading offers-heading">
-        <div><h1 id="offers-title">Campanha vigente</h1><p id="offers-description">Selecione as ofertas para criar um vídeo ou exportar suas artes em lote.</p></div>
+        <div><h1 id="offers-title">Campanha vigente</h1><p id="offers-description">Selecione os produtos da campanha e escolha o formato da arte.</p></div>
         <a class="studio-catalog-link admin-only" href="/campanha">Gerenciar campanhas</a>
         <a class="studio-catalog-link normal-only" href="/campanha">Criar minha campanha</a>
       </div>
       <label class="campaign-picker-label" for="offers-campaign-picker" hidden>Campanha</label><select class="campaign-picker" id="offers-campaign-picker" hidden></select>
       <section class="offers-selection" aria-label="Criar com os produtos selecionados" id="offers-selection" hidden>
-        <div><strong id="offers-count" role="status" aria-live="polite">Nenhum produto selecionado</strong></div>
+        <div class="offers-selection-summary"><span class="offers-selection-mark" aria-hidden="true"></span><strong id="offers-count" role="status" aria-live="polite">Nenhum produto selecionado</strong></div>
         <div class="offers-actions">
           <button id="offers-create-button" type="button" aria-controls="offers-create-menu" aria-expanded="false" disabled>Criar arte</button>
           <div id="offers-create-menu" class="art-share-menu" role="group" aria-label="Formatos de criação" hidden>
-            <button class="art-share-option" type="button" data-batch-format="indoor-h" disabled>TV Indoor · vídeo</button>
             <button class="art-share-option" type="button" data-batch-format="feed" disabled>Feed</button>
             <button class="art-share-option" type="button" data-batch-format="stories" disabled>Stories</button>
+            <button class="art-share-option" type="button" data-batch-format="indoor-h" disabled>TV Indoor · vídeo</button>
+            <button class="art-share-option" type="button" data-batch-format="a4" disabled>Panfleto</button>
+            <button class="art-share-option" type="button" data-batch-format="precificador" disabled>Precificador</button>
           </div>
+          <button id="offers-selection-clear" class="offers-selection-clear" type="button" aria-label="Limpar seleção" title="Limpar seleção" disabled><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
         </div>
         <p class="offers-action-status" id="offers-action-status" role="status" aria-live="polite"></p>
       </section>

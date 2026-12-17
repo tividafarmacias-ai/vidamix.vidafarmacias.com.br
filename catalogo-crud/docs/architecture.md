@@ -1,4 +1,4 @@
-# Arquitetura do VidaMix Studio
+# Arquitetura do StudioVida
 
 O projeto deixou de ser tratado como uma página única de prova de conceito.
 Ele é organizado por responsabilidade e por capacidade de produto: catálogo,

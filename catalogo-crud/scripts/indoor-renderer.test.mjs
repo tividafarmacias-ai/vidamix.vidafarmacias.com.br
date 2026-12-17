@@ -52,7 +52,7 @@ function snapshot(overrides = {}) {
   return {
     background: { width: 1920, height: 1080, id: 'background' },
     products: Array.from({ length: 5 }, (_, index) => ({
-      product: { nome: `Produto ${index + 1}`, subtitulo: 'Conteúdo da embalagem', fabricante: 'VidaMix' },
+      product: { nome: `Produto ${index + 1}`, subtitulo: 'Conteúdo da embalagem', fabricante: 'StudioVida' },
       image: { width: 600, height: 1000, id: index },
       price: 'R$ 19,90',
     })),
@@ -185,7 +185,7 @@ test('price is optional and no preview controls or timing labels are painted', (
   const context = mockContext();
   drawIndoorFrame(context, input, 0);
   const texts = context.calls.filter((call) => call.type === 'text').map((call) => call.text);
-  assert.deepEqual(texts, ['VidaMix', 'Produto 1', 'Conteúdo da embalagem']);
+  assert.deepEqual(texts, ['StudioVida', 'Produto 1', 'Conteúdo da embalagem']);
 });
 
 test('stationary and sliding offers are clipped clear of the actual templates campaign marks', () => {

@@ -28,8 +28,8 @@
         <div class="pwa-launch-icon"><img src="/pwa-icons/icon-192.png" width="192" height="192" alt="" fetchpriority="high" /></div>
       </div>
       <div class="pwa-launch-copy">
-        <p class="pwa-launch-title">Vida<span>Mix</span></p>
-        <p class="pwa-launch-studio">STUDIO</p>
+        <p class="pwa-launch-title">Studio<span>Vida</span></p>
+        <p class="pwa-launch-studio">VIDA FARMÁCIAS</p>
         <p class="pwa-launch-tagline">Suas ofertas ganham vida.</p>
       </div>
       <div class="pwa-launch-track"><span></span></div>

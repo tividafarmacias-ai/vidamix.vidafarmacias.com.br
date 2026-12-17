@@ -2,7 +2,7 @@ export const TOUR_VERSION = 4;
 
 export const tours = {
   home: {
-    title: 'Boas-vindas ao VidaMix Studio',
+    title: 'Boas-vindas ao StudioVida',
     description: 'Conheça os formatos disponíveis e escolha como divulgar seus produtos.',
     steps: [
       {

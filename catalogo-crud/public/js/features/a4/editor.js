@@ -18,6 +18,7 @@ import { initA4Sidebar } from './sidebar.js';
 import { initPrintPreviewZoom } from './preview-zoom.js';
 import { bindStoreFooterPreference, hasStoreInfo } from '../store-footer.js';
 import { bindOptionMenu } from '../../share-menu.js';
+import { loadCampaignSelection } from '../campanha/selection.js';
 
 const isPriceTag = document.body.dataset.printFormat === 'precificador';
 const backgroundSources = isPriceTag ? ['precificador'] : ['feed'];
@@ -48,7 +49,8 @@ let storeInfo = null;
 const sidebar = initA4Sidebar(document, isPriceTag);
 const previewZoom = initPrintPreviewZoom();
 let previewTimer, searchTimer;
-let draftReady = Boolean(restored) || !new URLSearchParams(location.search).has('productId');
+let draftReady = Boolean(restored) || (!new URLSearchParams(location.search).has('productId')
+  && !new URLSearchParams(location.search).has('selection'));
 let pager = null;
 let printUrls = [];
 const pageCount = () => pager?.pages?.count || 1;
@@ -338,17 +340,16 @@ function renderSelected() {
     const heading = element('div', 'a4-selected-product');
     if (product.imagem_local_url) heading.append(thumbnail(product.imagem_local_url));
     heading.append(element('strong', '', `${index + 1}. ${product.nome}`));
-    let actions = null;
+    const actions = element('div', 'a4-item-actions');
     if (!isPriceTag) {
-      actions = element('div', 'a4-item-actions');
       for (const [direction, label] of [[-1, '↑'], [1, '↓']]) {
         const control = button(label, () => updateSelection(moveProduct(state.selection, product.id, direction), product.id, direction));
         control.dataset.move = direction; control.setAttribute('aria-label', `${direction < 0 ? 'Subir' : 'Descer'} ${product.nome}`); actions.append(control);
       }
-      const remove = button('Remover', () => updateSelection(state.selection.filter(item => item.product.id !== product.id),
-        state.selection[index + 1]?.product.id || state.selection[index - 1]?.product.id || product.id));
-      remove.setAttribute('aria-label', `Remover ${product.nome}`); actions.append(remove);
     }
+    const remove = button('Remover', () => updateSelection(state.selection.filter(item => item.product.id !== product.id),
+      state.selection[index + 1]?.product.id || state.selection[index - 1]?.product.id || product.id));
+    remove.setAttribute('aria-label', `Remover ${product.nome}`); actions.append(remove);
     const prices = element('div', 'a4-prices');
     let offerControls;
     for (const [field, label] of [['originalPrice', 'De (R$)'], ['price', 'Por (R$)']]) {
@@ -363,7 +364,7 @@ function renderSelected() {
     input.value = entry.label || ''; input.placeholder = product.nome; input.setAttribute('aria-label', `${nameLabel} de ${product.nome}`);
     input.addEventListener('input', () => { entry.label = input.value; invalidatePreview(); }); name.append(input);
     row.append(heading);
-    if (!isPriceTag) row.append(actions);
+    row.append(actions);
     if (isPriceTag) {
       offerControls = createOfferControls(entry, prices, invalidatePreview);
       row.append(offerControls.node);
@@ -705,7 +706,39 @@ renderLayouts(); renderSelected(); renderResults(); invalidatePreview();
 void loadProducts(); if (!isPriceTag) void loadStoreProfile(); for (const source of backgroundSources) void loadBackgrounds(source);
 async function loadInitialProduct() {
   if (restored) return;
-  const id = new URLSearchParams(location.search).get('productId');
+  const params = new URLSearchParams(location.search);
+  if (params.has('selection')) {
+    try {
+      const batch = await loadCampaignSelection(location.search, url => fetchJson(url, AbortSignal.timeout(15000)));
+      const perPage = selectionLimit();
+      const capacity = perPage * PAGE_LIMIT;
+      const included = batch.items.slice(0, capacity);
+      const pages = [];
+      for (let index = 0; index < included.length; index += perPage) {
+        const selection = included.slice(index, index + perPage).map(item => ({
+          product: item.product, price: item.price || '', originalPrice: item.originalPrice || '',
+          ...(isPriceTag ? { offerType: 'price', payQuantity: '1', takeQuantity: '3', bundlePrice: '' } : {}),
+        }));
+        pages.push(isPriceTag
+          ? { selection, title: 'OFERTA', sheetLayout: DEFAULT_PRICE_TAG_LAYOUT }
+          : { selection, title: 'Ofertas da semana', layout: 'vitrine' });
+      }
+      const firstPage = pager?.pages?.replaceAll(pages, 0);
+      if (!firstPage) throw new Error('NÃ£o foi possÃ­vel guardar a seleÃ§Ã£o neste navegador. Libere espaÃ§o e tente novamente.');
+      draftReady = true;
+      applyPage(firstPage);
+      const overflow = batch.items.length - included.length;
+      state.initialProductError = `${included.length} produtos da campanha carregados em ${pages.length} ${pages.length === 1 ? 'pÃ¡gina' : 'pÃ¡ginas'}, com os preÃ§os da oferta.`
+        + (overflow ? ` ${overflow} produtos ficaram de fora pelo limite de ${PAGE_LIMIT} pÃ¡ginas.` : '');
+      invalidatePreview();
+    } catch (error) {
+      draftReady = true;
+      state.initialProductError = error.message;
+      invalidatePreview();
+    }
+    return;
+  }
+  const id = params.get('productId');
   if (!id) return;
   try {
     const product = await fetchJson(`/api/products/${encodeURIComponent(id)}`);

@@ -58,7 +58,7 @@ export function initAppHeader(win, doc, screen, session = null) {
   const name = doc.createElement('span');
   name.className = 'app-screen-name';
   name.textContent = screen === 'offline' ? 'Sem conexão'
-    : headerDestinations.find((destination) => destination.screen === screen)?.label || 'VidaMix Studio';
+    : headerDestinations.find((destination) => destination.screen === screen)?.label || 'StudioVida';
   if (!editor) inner.append(name);
 
   const nav = doc.createElement('nav');
@@ -82,7 +82,7 @@ export function initAppHeader(win, doc, screen, session = null) {
   const brand = header.querySelector('.site-brand');
   if (brand) {
     brand.href = session ? '/' : '/login';
-    brand.setAttribute('aria-label', 'VidaMix Studio');
+    brand.setAttribute('aria-label', 'StudioVida');
   }
   const createLink = (destination) => {
     const link = doc.createElement('a');

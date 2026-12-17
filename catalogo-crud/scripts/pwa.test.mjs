@@ -73,11 +73,11 @@ test('todas as entradas oferecem o manifesto e a marca; ícones têm dimensões 
     const html = await response.text();
     assert.match(html, /rel="manifest" href="\/manifest.json\?v=2"/);
     assert.match(html, /src="\/js\/pwa.js" defer/);
-    assert.match(html, /<header[\s\S]*src="\/branding\/vida-horizontal.png"[\s\S]*?<\/header>/);
+    assert.match(html, /<header[\s\S]*src="\/branding\/studiovida-horizontal.png"[\s\S]*?<\/header>/);
     assert.match(html, /rel="apple-touch-icon" sizes="180x180" href="\/apple-touch-icon.png\?v=2"/);
     assert.doesNotMatch(html, /(?:href|src)="\/icons\//);
   }
-  const response = await fetch(origin + '/manifest.json?v=2');
+  const response = await fetch(origin + '/manifest.json?v=3');
   assert.match(response.headers.get('content-type'), /^application\/json/);
   const manifest = await response.json();
   assert.deepEqual(await (await fetch(origin + '/manifest.webmanifest')).json(), manifest, 'Manifesto antigo mantém os ícones atuais');
@@ -86,7 +86,7 @@ test('todas as entradas oferecem o manifesto e a marca; ícones têm dimensões 
   assert.equal(manifest.scope, '/');
   assert.equal(manifest.id, '/');
   for (const icon of [...manifest.icons,
-    { src: '/apple-touch-icon.png?v=2', sizes: '180x180' },
+    { src: '/apple-touch-icon.png?v=3', sizes: '180x180' },
     { src: '/apple-touch-icon-precomposed.png', sizes: '180x180' },
   ]) {
     assert.ok(!icon.src.startsWith('/icons/'));
@@ -111,7 +111,7 @@ test('metadados e ícones aceitam GET/HEAD sem senha; páginas e API continuam p
       route.startsWith('/api/') ? 401 : 302, route);
     assert.equal((await fetch(protectedOrigin + route, { headers })).status, 200, route);
   }
-  for (const route of ['/manifest.json?v=2', '/manifest.webmanifest', '/apple-touch-icon.png?v=2',
+  for (const route of ['/manifest.json?v=3', '/manifest.webmanifest', '/apple-touch-icon.png?v=3',
     '/apple-touch-icon-precomposed.png', '/pwa-icons/icon-192.png', '/pwa-icons/icon-512.png',
     '/pwa-icons/icon-maskable-512.png', '/pwa-icons/apple-touch-icon.png']) {
     for (const method of ['GET', 'HEAD']) {
@@ -138,8 +138,8 @@ test('instalação independe do alias /icons/ e do MIME de .webmanifest no proxy
   const proxyOrigin = await startServer(config, true);
   const report = await checkPwaDeployment(proxyOrigin);
   assert.deepEqual(report.issues, []);
-  assert.ok(report.checked.includes('/manifest.json?v=2'));
-  assert.ok(report.checked.includes('/apple-touch-icon.png?v=2'));
+  assert.ok(report.checked.includes('/manifest.json?v=3'));
+  assert.ok(report.checked.includes('/apple-touch-icon.png?v=3'));
   assert.ok(report.checked.every((url) => !url.startsWith('/icons/') && !url.endsWith('.webmanifest')));
 });
 
@@ -212,7 +212,7 @@ test('service worker instala recursos existentes e oferece fallback offline nas 
     const response = await worker.request(pathname);
     assert.match(await response.text(), /Vamos reconectar/);
   }
-  for (const pathname of ['/brand.css', '/pwa.css', '/branding/vida-horizontal.png', '/js/pwa.js']) {
+  for (const pathname of ['/brand.css', '/pwa.css', '/branding/studiovida-horizontal.png', '/js/pwa.js']) {
     assert.equal((await worker.request(pathname, { mode: 'cors' })).status, 200);
   }
 });

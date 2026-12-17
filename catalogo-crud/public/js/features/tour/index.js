@@ -23,7 +23,7 @@ function initTour() {
       <button class="tour-close" type="button" aria-label="Fechar tour">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
       </button>
-      <div class="tour-brand">VIDAMIX <span aria-hidden="true">/</span> TOUR GUIADO</div>
+      <div class="tour-brand">STUDIOVIDA <span aria-hidden="true">/</span> TOUR GUIADO</div>
       <div class="tour-symbol" aria-hidden="true">
         <svg width="36" height="36" viewBox="0 0 36 36" fill="none"><path d="m18 4 3.8 10.2L32 18l-10.2 3.8L18 32l-3.8-10.2L4 18l10.2-3.8L18 4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="18" cy="18" r="3" fill="currentColor"/></svg>
       </div>

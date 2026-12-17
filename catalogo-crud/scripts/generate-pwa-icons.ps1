@@ -1,14 +1,26 @@
-# Run from any directory with Windows PowerShell. Preserves the supplied artwork.
+# Run from any directory with Windows PowerShell. Copies the supplied StudioVida artwork.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $sourceRoot = Split-Path -Parent $projectRoot
-# /icons/ is an Apache/Plesk alias on some hosts, so use an application path.
 $iconDirectory = Join-Path $projectRoot 'public/pwa-icons'
+$legacyIconDirectory = Join-Path $projectRoot 'public/icons'
 $brandingDirectory = Join-Path $projectRoot 'public/branding'
-New-Item -ItemType Directory -Force -Path $iconDirectory, $brandingDirectory | Out-Null
-Copy-Item -LiteralPath (Join-Path $sourceRoot 'logotipo vida horizontal.png') -Destination (Join-Path $brandingDirectory 'vida-horizontal.png')
-$sourceIcon = [System.Drawing.Image]::FromFile((Join-Path $sourceRoot 'logo pwa icon.png'))
+New-Item -ItemType Directory -Force -Path $iconDirectory, $legacyIconDirectory, $brandingDirectory | Out-Null
+
+$logoVariants = @(
+    @{ Source = 'logotipo com fundo branco horizontal.png'; Destination = 'studiovida-horizontal.png' },
+    @{ Source = 'logotipo branco sem fundo.png'; Destination = 'studiovida-horizontal-dark.png' },
+    @{ Source = 'logotipo preto sem fundo.png'; Destination = 'studiovida-vertical.png' },
+    @{ Source = 'logotipo branco sem fundo.png'; Destination = 'studiovida-vertical-dark.png' },
+    @{ Source = 'logotipo com fundo branco vertical.png'; Destination = 'studiovida-vertical-white-background.png' }
+)
+foreach ($logo in $logoVariants) {
+    Copy-Item -LiteralPath (Join-Path $sourceRoot $logo.Source) -Destination (Join-Path $brandingDirectory $logo.Destination)
+}
+Copy-Item -LiteralPath (Join-Path $sourceRoot 'favicon.png') -Destination (Join-Path $projectRoot 'public/favicon.png')
+
+$sourceIcon = [System.Drawing.Image]::FromFile((Join-Path $sourceRoot 'favicon.png'))
 try {
     $variants = @(
         @{ Name = 'icon-192.png'; Size = 192; Scale = 1.0 },
@@ -30,7 +42,9 @@ try {
             $height = [int][Math]::Round($sourceIcon.Height * $ratio)
             $bounds = [System.Drawing.Rectangle]::new([int](($size - $width) / 2), [int](($size - $height) / 2), $width, $height)
             $graphics.DrawImage($sourceIcon, $bounds)
-            $canvas.Save((Join-Path $iconDirectory $variant.Name), [System.Drawing.Imaging.ImageFormat]::Png)
+            $destination = Join-Path $iconDirectory $variant.Name
+            $canvas.Save($destination, [System.Drawing.Imaging.ImageFormat]::Png)
+            Copy-Item -LiteralPath $destination -Destination (Join-Path $legacyIconDirectory $variant.Name)
         } finally {
             $graphics.Dispose()
             $canvas.Dispose()
@@ -42,4 +56,4 @@ try {
 foreach ($appleIconName in @('apple-touch-icon.png', 'apple-touch-icon-precomposed.png')) {
     Copy-Item -LiteralPath (Join-Path $iconDirectory 'apple-touch-icon.png') -Destination (Join-Path $projectRoot "public/$appleIconName")
 }
-Write-Output 'Logotipo horizontal e icones PWA atualizados em public/.'
+Write-Output 'Logotipos StudioVida e ícones PWA atualizados em public/.'

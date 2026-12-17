@@ -29,7 +29,7 @@ function campaignWithBackgrounds({ backgrounds_json, ...campaign }) {
 
 export async function createCampanhaTemplate() {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = 'VidaMix Studio';
+  workbook.creator = 'StudioVida';
   const sheet = workbook.addWorksheet('Campanha', { views: [{ state: 'frozen', ySplit: 1 }] });
   sheet.columns = [
     { header: headers[0], key: 'ean', width: 25, style: { numFmt: '@' } },

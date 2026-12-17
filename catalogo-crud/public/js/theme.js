@@ -15,8 +15,11 @@
   function apply() {
     const dark = (preference || (system.matches ? 'dark' : 'light')) === 'dark';
     root.dataset.theme = dark ? 'dark' : 'light';
-    for (const logo of document.querySelectorAll('header .site-brand-logo')) {
-      logo.setAttribute('src', dark ? '/branding/vida-horizontal-dark.png' : '/branding/vida-horizontal.png');
+    for (const logo of document.querySelectorAll('header .site-brand-logo, .login-brand-logo')) {
+      const loginLogo = logo.classList?.contains('login-brand-logo') === true;
+      const lightLogo = loginLogo ? '/branding/studiovida-vertical.png' : '/branding/studiovida-horizontal.png';
+      const darkLogo = loginLogo ? '/branding/studiovida-vertical-dark.png' : '/branding/studiovida-horizontal-dark.png';
+      logo.setAttribute('src', dark ? darkLogo : lightLogo);
     }
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#09090b' : '#f5f8fc');
     if (button) {
