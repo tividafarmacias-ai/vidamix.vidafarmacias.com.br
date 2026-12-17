@@ -5,6 +5,17 @@ import { getDiscountLabel } from '../discount.js';
 import { drawStoreFooter, hasStoreInfo } from '../store-footer.js';
 
 const INK = '#17232d';
+const TYPOGRAPHY = Object.freeze({
+  one: { title: 30, titleMin: 20, titleHeight: 39, titleGap: 9, nameColumn: .57, name: 48, nameMin: 30, nameLines: 3,
+    priceBlock: 154, price: 108, priceCenter: 96, original: 25, originalHeight: 30, discount: 21, discountHeight: 32, discountWidth: 174,
+    offerBadge: 24, offerBadgeHeight: 34, offerCopy: 16, offerPrice: 87, offerPanel: 125, pay: 30, take: 47 },
+  three: { title: 24, titleMin: 16, titleHeight: 31, titleGap: 7, nameColumn: .59, name: 40, nameMin: 24, nameLines: 3,
+    priceBlock: 116, price: 80, priceCenter: 77, original: 19, originalHeight: 23, discount: 15, discountHeight: 24, discountWidth: 130,
+    offerBadge: 17, offerBadgeHeight: 25, offerCopy: 12, offerPrice: 65, offerPanel: 96, pay: 22, take: 36 },
+  six: { title: 20, titleMin: 14, titleHeight: 27, titleGap: 6, nameColumn: .57, name: 31, nameMin: 19, nameLines: 3,
+    priceBlock: 94, price: 66, priceCenter: 62, original: 15, originalHeight: 19, discount: 12, discountHeight: 20, discountWidth: 106,
+    offerBadge: 13, offerBadgeHeight: 20, offerCopy: 10, offerPrice: 52, offerPanel: 78, pay: 18, take: 28 },
+});
 
 function badge(ctx, label, area, size = 20) {
   ctx.fillStyle = '#bd2034'; ctx.beginPath(); ctx.roundRect(area.x, area.y, area.width, area.height, 7); ctx.fill();
@@ -18,7 +29,7 @@ function badge(ctx, label, area, size = 20) {
   ctx.textAlign = 'left';
 }
 
-function amount(ctx, price, area, color, size = 89, centerY = 78) {
+function amount(ctx, price, area, color, size, centerY) {
   const value = `R$ ${price}`;
   do {
     ctx.font = `800 ${size}px Poppins, Arial, sans-serif`;
@@ -30,61 +41,65 @@ function amount(ctx, price, area, color, size = 89, centerY = 78) {
   ctx.textAlign = 'left';
 }
 
-function price(ctx, entry, area, color) {
+function price(ctx, entry, area, color, type) {
   const offer = getUnitOffer(entry);
   if (offer) {
     if (entry.bundlePrice) {
-      badge(ctx, offer.label, { ...area, height: 32 }, 22);
-      textBlock(ctx, `TOTAL PELAS ${offer.take} UNIDADES`, { ...area, y: area.y + 39, height: 20 },
-        { size: 13, min: 11, weight: 600, lines: 1, color: INK, align: 'center' });
-      amount(ctx, entry.bundlePrice, area, color, 68, 89);
+      badge(ctx, offer.label, { ...area, height: type.offerBadgeHeight }, type.offerBadge);
+      textBlock(ctx, `TOTAL PELAS ${offer.take} UNIDADES`, { ...area, y: area.y + type.offerBadgeHeight + 5, height: 20 },
+        { size: type.offerCopy, min: 9, weight: 600, lines: 1, color: INK, align: 'center' });
+      amount(ctx, entry.bundlePrice, area, color, type.offerPrice, type.priceCenter + 9);
     } else {
-      ctx.fillStyle = '#bd2034'; ctx.beginPath(); ctx.roundRect(area.x, area.y, area.width, 116, 10); ctx.fill();
-      textBlock(ctx, `PAGUE ${offer.pay}`, { ...area, x: area.x + 10, y: area.y + 13, width: area.width - 20, height: 37 },
-        { size: 27, min: 20, weight: 600, lines: 1, color: '#fff', align: 'center' });
-      textBlock(ctx, `LEVE ${offer.take}`, { ...area, x: area.x + 10, y: area.y + 53, width: area.width - 20, height: 57 },
-        { size: 43, min: 24, weight: 800, lines: 1, color: '#fff', align: 'center' });
+      ctx.fillStyle = '#bd2034'; ctx.beginPath(); ctx.roundRect(area.x, area.y, area.width, type.offerPanel, 10); ctx.fill();
+      textBlock(ctx, `PAGUE ${offer.pay}`, { ...area, x: area.x + 10, y: area.y + 9, width: area.width - 20, height: type.offerPanel * .34 },
+        { size: type.pay, min: 14, weight: 600, lines: 1, color: '#fff', align: 'center' });
+      textBlock(ctx, `LEVE ${offer.take}`, { ...area, x: area.x + 10, y: area.y + type.offerPanel * .4, width: area.width - 20, height: type.offerPanel * .55 },
+        { size: type.take, min: 18, weight: 800, lines: 1, color: '#fff', align: 'center' });
     }
     return;
   }
   if (!entry.price) return;
   if (entry.originalPrice) {
     const discount = getDiscountLabel(entry.originalPrice, entry.price);
-    const badgeWidth = discount ? Math.min(148, area.width * .46) : 0;
-    const originalArea = { ...area, width: area.width - (badgeWidth ? badgeWidth + 10 : 0), height: 27 };
+    const badgeWidth = discount ? Math.min(type.discountWidth, area.width * .46) : 0;
+    const originalArea = { ...area, width: area.width - (badgeWidth ? badgeWidth + 10 : 0), height: type.originalHeight };
     const value = `De R$ ${entry.originalPrice}`;
-    textBlock(ctx, value, originalArea, { size: 21, min: 12, weight: 400, color: '#52616e', lines: 1, align: 'center' });
+    textBlock(ctx, value, originalArea, { size: type.original, min: 10, weight: 400, color: '#52616e', lines: 1, align: 'center' });
     const width = Math.min(ctx.measureText(value).width, originalArea.width);
     ctx.strokeStyle = '#52616e'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(area.x + (originalArea.width - width) / 2, area.y + 12);
-    ctx.lineTo(area.x + (originalArea.width + width) / 2, area.y + 12); ctx.stroke();
-    if (discount) badge(ctx, discount, { x: area.x + area.width - badgeWidth, y: area.y - 2, width: badgeWidth, height: 29 }, 18);
+    const strikeY = area.y + type.originalHeight * .53;
+    ctx.beginPath(); ctx.moveTo(area.x + (originalArea.width - width) / 2, strikeY);
+    ctx.lineTo(area.x + (originalArea.width + width) / 2, strikeY); ctx.stroke();
+    if (discount) badge(ctx, discount, { x: area.x + area.width - badgeWidth, y: area.y - 2, width: badgeWidth, height: type.discountHeight }, type.discount);
   }
-  amount(ctx, entry.price, area, color);
+  amount(ctx, entry.price, area, color, type.price, type.priceCenter);
 }
 
 function label(ctx, entry, productImage, slot, options, warnings) {
-  const { backgroundImage, theme, title, footer, validityText, includeImages, storeInfo, contentArea = slot } = options;
+  const { backgroundImage, theme, title, footer, validityText, includeImages, storeInfo, sheetLayout, contentArea = slot } = options;
+  const type = TYPOGRAPHY[sheetLayout] || TYPOGRAPHY.six;
   const includeStoreInfo = hasStoreInfo(storeInfo);
   const { x, y, width, height } = slot;
   ctx.save(); ctx.beginPath(); ctx.rect(x, y, width, height); ctx.clip();
   if (backgroundImage) contain(ctx, backgroundImage, x, y, width, height);
   const area = contentArea;
   const headingY = area.y + Math.max(8, area.height * .025);
-  if (title) textBlock(ctx, title, { x: area.x + 14, y: headingY, width: area.width - 28, height: Math.min(29, area.height * .09) },
-    { size: 23, min: 12, weight: 700, color: INK, lines: 1, align: 'center' });
-  const contentY = headingY + (title ? Math.min(39, area.height * .12) : 8);
+  const titleHeight = Math.min(type.titleHeight, area.height * .12);
+  if (title) textBlock(ctx, title, { x: area.x + 14, y: headingY, width: area.width - 28, height: titleHeight },
+    { size: type.title, min: type.titleMin, weight: 700, color: INK, lines: 1, align: 'center' });
+  const contentY = headingY + (title ? titleHeight + type.titleGap : 8);
   const bodyHeight = area.y + area.height - (includeStoreInfo ? Math.min(160, area.height * .2) : validityText ? Math.min(78, area.height * .1) : Math.min(52, area.height * .08)) - contentY;
-  const priceY = contentY + Math.max(0, (bodyHeight - Math.min(119, bodyHeight * .38)) / 2);
+  const priceBlockHeight = Math.min(type.priceBlock, bodyHeight * .82);
+  const priceY = contentY + Math.max(0, (bodyHeight - priceBlockHeight) / 2);
   const imageWidth = includeImages && productImage ? Math.min(85, area.width * .13) : 0;
   const name = entry.label?.trim() || [entry.product.nome, entry.product.subtitulo].filter(Boolean).join(' · ');
-  const textWidth = area.width * .54;
+  const textWidth = area.width * type.nameColumn;
   const nameArea = { x: area.x + 12 + (imageWidth ? imageWidth + 10 : 0), y: contentY,
     width: textWidth - 24 - (imageWidth ? imageWidth + 10 : 0), height: bodyHeight };
   if (imageWidth) contain(ctx, productImage, area.x + 10, contentY, imageWidth, nameArea.height);
-  if (textBlock(ctx, name, nameArea, { size: imageWidth ? 27 : 32, min: 16, weight: 700,
-    color: INK, align: imageWidth ? 'left' : 'center', lines: 4 })) warnings.push(entry.product.id);
-  price(ctx, entry, { x: area.x + textWidth, y: priceY, width: area.width - textWidth - 12 }, INK);
+  if (textBlock(ctx, name, nameArea, { size: imageWidth ? type.name - 4 : type.name, min: type.nameMin, weight: 700,
+    color: INK, align: imageWidth ? 'left' : 'center', lines: type.nameLines, verticalAlign: 'center' })) warnings.push(entry.product.id);
+  price(ctx, entry, { x: area.x + textWidth, y: priceY, width: area.width - textWidth - 12 }, INK, type);
   const footerArea = includeStoreInfo
     ? { x: area.x + 12, y: area.y + area.height - Math.min(132, area.height * .17), width: area.width - 24, height: Math.min(22, area.height * .04) }
     : validityText
@@ -120,10 +135,10 @@ export function drawPriceTagPage(ctx, { selection = [], productImages = [], back
     } else {
       const contentArea = sheetLayout === 'one' ? slot
         : sheetLayout === 'three'
-          ? { x: slot.x + slot.width * .15, y: slot.y + slot.height * .13, width: slot.width * .57, height: slot.height * .74 }
-          : { x: slot.x + slot.width * .21, y: slot.y + slot.height * .12, width: slot.width * .55, height: slot.height * .76 };
+          ? { x: slot.x + slot.width * .14, y: slot.y + slot.height * .12, width: slot.width * .64, height: slot.height * .76 }
+          : { x: slot.x + slot.width * .16, y: slot.y + slot.height * .11, width: slot.width * .76, height: slot.height * .78 };
       label(ctx, selection[slot.index], productImages[slot.index], slot,
-        { backgroundImage: sheetLayout === 'one' ? null : backgroundImage, theme, title, footer, validityText, includeImages,
+        { backgroundImage: sheetLayout === 'one' ? null : backgroundImage, theme, title, footer, validityText, includeImages, sheetLayout,
           contentArea, storeInfo }, warnings);
     }
     if (sheetLayout !== 'one') {

@@ -11,6 +11,7 @@ import { createOfferControls } from '../precificador/offer-controls.js';
 import { drawPriceTagPage } from '../precificador/renderer.js';
 import { createA4PdfPages } from './pdf.js';
 import { mountArtworkPager } from '../artwork-pager.js';
+import { PAGE_LIMIT } from '../artwork-pages.js';
 import { createOfferValidityText } from '../offer-validity.js';
 import { withPrintDensity } from './png.js';
 import { initA4Sidebar } from './sidebar.js';
@@ -40,6 +41,7 @@ const state = { selection: [], layout: 'vitrine', title: isPriceTag ? 'OFERTA' :
   backgrounds: { feed: [], stories: [], precificador: [] }, backgroundLoading: new Set(), backgroundErrors: {},
   source: isPriceTag ? 'precificador' : 'feed', backgroundError: '', initialProductError: '', snapshot: null, version: 0,
   busy: false, downloadUrl: null, printVersion: -1 };
+if (isPriceTag) state.includeImages = false;
 const images = new Map();
 const context = ui.canvas.getContext('2d');
 let storeInfo = null;
@@ -127,7 +129,7 @@ function syncControls() {
   ui.png.textContent = pages > 1 ? 'Baixar PNG desta página' : 'Baixar imagem PNG';
   ui.main.setAttribute('aria-busy', String(state.busy));
   for (const node of ui.main.querySelectorAll('input, textarea, select, button')) node.disabled = state.busy;
-  ui['include-store-info'].disabled = state.busy || !hasStoreInfo(storeInfo);
+  if (ui['include-store-info']) ui['include-store-info'].disabled = state.busy || !hasStoreInfo(storeInfo);
   ui['background-mode'].disabled = state.busy || !state.background;
   ui['load-more'].disabled = state.busy || Boolean(state.productRequest);
   ui['reload-backgrounds'].disabled = state.busy || state.backgroundLoading.has(state.source);
@@ -194,7 +196,7 @@ async function preparePreview() {
     if (state.backgroundError) throw new Error(state.backgroundError);
     if (state.background && state.backgroundLoading.has(state.background.source)) return;
     const selection = state.selection.map(entry => ({ ...entry, product: { ...entry.product } }));
-    const includeImages = !isPriceTag || state.includeImages;
+    const includeImages = !isPriceTag;
     const imageUrls = includeImages ? selection.map(entry => entry.product.imagem_local_url) : [];
     const backgroundAsset = getBackgroundAsset(state.background);
     const needed = new Set([backgroundAsset?.url, ...imageUrls]);
@@ -210,7 +212,7 @@ async function preparePreview() {
     const snapshot = { selection, productImages, backgroundImage, theme: backgroundImage && !isPriceTag ? getBackgroundBadgeTheme(backgroundImage) : undefined,
       layout: state.layout, sheetLayout: state.sheetLayout, title: state.title, footer, validityText, backgroundMode: state.backgroundMode,
       includeImages, orientation: isPriceTag ? 'landscape' : state.orientation, twoUp: state.twoUp === true,
-      storeInfo: ui['include-store-info'].checked ? storeInfo : null };
+      storeInfo: ui['include-store-info']?.checked ? storeInfo : null };
     const { warnings } = drawSnapshot(context, { ...snapshot, placeholders: !selection.length });
     state.snapshot = selection.length ? snapshot : null;
     setPreviewLoading(false);
@@ -236,13 +238,30 @@ function renderLayouts() {
     ui['sheet-layouts'].replaceChildren();
     for (const layout of PRICE_TAG_LAYOUTS) {
       const choice = button('', () => {
-        if (state.busy || layout.id === state.sheetLayout) return;
-        if (state.selection.length > layout.count) {
-          status(`Esta folha comporta ${layout.count} produto(s). Remova produtos antes de trocar para este layout.`, true);
+        if (state.busy || !draftReady || layout.id === state.sheetLayout) return;
+        const products = state.selection.slice();
+        const chunks = Array.from({ length: Math.max(1, Math.ceil(products.length / layout.count)) }, (_, index) =>
+          products.slice(index * layout.count, (index + 1) * layout.count));
+        const additionalPages = chunks.length - 1;
+        if (pager?.pages && pager.pages.count + additionalPages > PAGE_LIMIT) {
+          status(`O limite de ${PAGE_LIMIT} páginas seria ultrapassado. Exclua algumas páginas antes de trocar o layout.`, true);
           return;
         }
         state.sheetLayout = layout.id;
+        state.selection = chunks[0];
         status(''); syncPageOrientation(); renderLayouts(); renderSelected(); renderResults(); renderBackgrounds(); invalidatePreview();
+        for (const selection of chunks.slice(1)) {
+          if (!pager?.pages?.add({ duplicate: true })) break;
+          state.sheetLayout = layout.id;
+          state.selection = selection;
+          syncPageOrientation(); renderLayouts(); renderSelected(); renderResults(); renderBackgrounds(); invalidatePreview();
+        }
+        if (additionalPages) {
+          const firstPage = pager.pages.go(pager.pages.current - additionalPages);
+          if (firstPage) applyPage(firstPage);
+          pager.sync();
+          status(`Produtos distribuídos em ${chunks.length} páginas de ${layout.count} por folha.`);
+        }
       }, 'precificador-layout-choice');
       choice.setAttribute('aria-label', `${layout.count} precificador(es) por folha A4 paisagem. ${layout.description}`);
       choice.setAttribute('aria-pressed', String(state.sheetLayout === layout.id));
@@ -310,14 +329,17 @@ function renderSelected() {
     const heading = element('div', 'a4-selected-product');
     if (product.imagem_local_url) heading.append(thumbnail(product.imagem_local_url));
     heading.append(element('strong', '', `${index + 1}. ${product.nome}`));
-    const actions = element('div', 'a4-item-actions');
-    for (const [direction, label] of [[-1, '↑'], [1, '↓']]) {
-      const control = button(label, () => updateSelection(moveProduct(state.selection, product.id, direction), product.id, direction));
-      control.dataset.move = direction; control.setAttribute('aria-label', `${direction < 0 ? 'Subir' : 'Descer'} ${product.nome}`); actions.append(control);
+    let actions = null;
+    if (!isPriceTag) {
+      actions = element('div', 'a4-item-actions');
+      for (const [direction, label] of [[-1, '↑'], [1, '↓']]) {
+        const control = button(label, () => updateSelection(moveProduct(state.selection, product.id, direction), product.id, direction));
+        control.dataset.move = direction; control.setAttribute('aria-label', `${direction < 0 ? 'Subir' : 'Descer'} ${product.nome}`); actions.append(control);
+      }
+      const remove = button('Remover', () => updateSelection(state.selection.filter(item => item.product.id !== product.id),
+        state.selection[index + 1]?.product.id || state.selection[index - 1]?.product.id || product.id));
+      remove.setAttribute('aria-label', `Remover ${product.nome}`); actions.append(remove);
     }
-    const remove = button('Remover', () => updateSelection(state.selection.filter(item => item.product.id !== product.id),
-      state.selection[index + 1]?.product.id || state.selection[index - 1]?.product.id || product.id));
-    remove.setAttribute('aria-label', `Remover ${product.nome}`); actions.append(remove);
     const prices = element('div', 'a4-prices');
     let offerControls;
     for (const [field, label] of [['originalPrice', 'De (R$)'], ['price', 'Por (R$)']]) {
@@ -331,7 +353,8 @@ function renderSelected() {
     const input = element('input'); input.type = 'text'; input.maxLength = 120;
     input.value = entry.label || ''; input.placeholder = product.nome; input.setAttribute('aria-label', `${nameLabel} de ${product.nome}`);
     input.addEventListener('input', () => { entry.label = input.value; invalidatePreview(); }); name.append(input);
-    row.append(heading, actions);
+    row.append(heading);
+    if (!isPriceTag) row.append(actions);
     if (isPriceTag) {
       offerControls = createOfferControls(entry, prices, invalidatePreview);
       row.append(offerControls.node);
@@ -506,7 +529,7 @@ async function documentSnapshots() {
     if (!page.selection.length) continue;
     const invalid = isPriceTag && page.selection.find(entry => getPriceTagOfferError(entry));
     if (invalid) throw new Error(`Página ${index + 1} · ${invalid.product.nome}: ${getPriceTagOfferError(invalid)}`);
-    const includeImages = !isPriceTag || page.includeImages;
+    const includeImages = !isPriceTag;
     const background = page.background && (state.backgrounds[page.background.source]?.find(item => isPriceTag ? item.id === page.background.id : item.arquivo === page.background.arquivo) || page.background);
     const backgroundAsset = getBackgroundAsset(background, page.sheetLayout);
     const [backgroundImage, productImages] = await Promise.all([backgroundAsset ? loadImage(backgroundAsset.url) : null,
@@ -515,7 +538,7 @@ async function documentSnapshots() {
     snapshots.push({ selection: page.selection, productImages, backgroundImage, theme: backgroundImage && !isPriceTag ? getBackgroundBadgeTheme(backgroundImage) : undefined,
       layout: page.layout, sheetLayout: page.sheetLayout, title: page.title, footer: isPriceTag ? page.footer.trim() : [page.footer.trim(), validityText].filter(Boolean).join(' · '),
       validityText, backgroundMode: page.backgroundMode, includeImages, orientation: isPriceTag ? 'landscape' : page.orientation, twoUp: page.twoUp === true,
-      storeInfo: ui['include-store-info'].checked ? storeInfo : null });
+      storeInfo: ui['include-store-info']?.checked ? storeInfo : null });
   }
   return snapshots;
 }
@@ -533,7 +556,7 @@ function applyPage(page) {
   Object.assign(state, { selection: [], layout: 'vitrine', title: isPriceTag ? 'OFERTA' : 'Ofertas da semana', footer: '', validityDate: '',
     includeImages: false, orientation: isPriceTag ? 'landscape' : 'portrait', sheetLayout: DEFAULT_PRICE_TAG_LAYOUT,
     twoUp: false, background: null, backgroundMode: 'bands' }, page);
-  if (isPriceTag) state.orientation = 'landscape';
+  if (isPriceTag) { state.orientation = 'landscape'; state.includeImages = false; }
   state.initialProductError = ''; state.backgroundError = '';
   if (state.background) {
     const loaded = state.backgrounds[state.background.source] || [];
@@ -642,7 +665,7 @@ if (ui['include-images']) {
   ui['include-images'].addEventListener('change', () => { state.includeImages = ui['include-images'].checked; invalidatePreview(); });
 }
 const storeFooterPreference = bindStoreFooterPreference(ui['include-store-info'], format);
-ui['include-store-info'].addEventListener('change', invalidatePreview);
+ui['include-store-info']?.addEventListener('change', invalidatePreview);
 for (const [node, field] of [[ui.title, 'title'], [ui.footer, 'footer'], [ui['background-mode'], 'backgroundMode']]) {
   node.addEventListener('input', () => { state[field] = node.value; invalidatePreview(); });
 }
@@ -670,7 +693,7 @@ window.addEventListener('pagehide', saveDraft);
 pager = mountArtworkPager({ format, mount: document.querySelector('.a4-paper-stage')?.parentElement, after: document.querySelector('.a4-paper-stage'),
   flush: saveDraft, apply: applyPage, isBusy: () => state.busy || !draftReady });
 renderLayouts(); renderSelected(); renderResults(); invalidatePreview();
-void loadProducts(); void loadStoreProfile(); for (const source of backgroundSources) void loadBackgrounds(source);
+void loadProducts(); if (!isPriceTag) void loadStoreProfile(); for (const source of backgroundSources) void loadBackgrounds(source);
 async function loadInitialProduct() {
   if (restored) return;
   const id = new URLSearchParams(location.search).get('productId');

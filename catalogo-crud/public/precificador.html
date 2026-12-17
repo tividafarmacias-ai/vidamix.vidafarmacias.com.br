@@ -46,8 +46,6 @@
           <div class="a4-panel-heading"><span class="a4-step">01</span><h2>Suas etiquetas</h2></div>
           <div id="a4-sheet-layouts" class="precificador-layouts" role="group" aria-label="Quantidade de precificadores por folha A4"></div>
           <p id="a4-label-size" class="a4-help">A folha A4 será sempre impressa em paisagem.</p>
-          <label class="precificador-checkbox" for="a4-include-images"><input id="a4-include-images" type="checkbox" aria-describedby="precificador-image-help" /><span>Incluir imagens dos produtos</span></label>
-          <p class="a4-help" id="precificador-image-help">Por padrão, as etiquetas mostram apenas texto e preço. Ative para incluir as fotos disponíveis no catálogo.</p>
           <label class="a4-field" for="a4-title">Chamada em cada etiqueta<input id="a4-title" type="text" maxlength="65" placeholder="OFERTA" /></label>
           <label class="a4-field" for="a4-footer">Rodapé e validade em cada etiqueta<textarea id="a4-footer" rows="2" maxlength="160" placeholder="Validade da oferta ou informação da loja"></textarea></label>
         </section>
@@ -86,7 +84,7 @@
           <div id="a4-preview-viewport" class="a4-preview-viewport" tabindex="0" role="region" aria-label="Prévia dos precificadores. Use a roda do mouse para percorrer a arte ampliada e Ctrl + roda para aproximar ou afastar."><div class="a4-preview-content"><canvas id="a4-canvas" width="1485" height="1050" aria-label="Folha A4 paisagem com 1, 3 ou 6 precificadores">Prévia dos precificadores com guias de recorte.</canvas></div></div>
           <span id="a4-preview-loading" role="status" aria-label="Carregando prévia"></span>
         </div>
-        <p class="a4-help precificador-print-help"><span id="a4-page-size">A4 paisagem · 297 × 210 mm · 300 dpi</span><br />Imprima em tamanho real (100%) e recorte nas linhas pontilhadas quando houver mais de uma etiqueta.</p>
+        <p class="a4-help precificador-print-help" hidden><span id="a4-page-size">A4 paisagem · 297 × 210 mm · 300 dpi</span><br />Imprima em tamanho real (100%) e recorte nas linhas pontilhadas quando houver mais de uma etiqueta.</p>
         <p id="a4-status" class="a4-status" role="status" aria-live="polite" hidden></p>
         <button id="a4-retry-preview" type="button" class="a4-button secondary" hidden>Tentar carregar as imagens novamente</button>
         <p id="a4-text-warning" class="a4-help is-error" role="status" hidden></p>
@@ -97,13 +95,7 @@
         <div class="a4-panel-heading"><span class="a4-step">R$</span><h2 id="a4-products-heading">Produtos e preços</h2></div>
         <label class="a4-field" for="a4-validity-date">Validade da oferta<input id="a4-validity-date" type="date" /></label>
         <div class="a4-selected-heading"><h3 id="a4-selected-heading" tabindex="-1">Na sua folha</h3><strong id="a4-selection-count">0 / 6</strong></div>
-        <p class="a4-help">Um produto por etiqueta. Escolha Preço / De e Por para desconto automático ou Unidades na oferta para Pague / Leve. Use as setas para ordenar.</p>
-        <label class="store-footer-option" for="a4-include-store-info">
-          <span class="store-footer-copy"><strong>Dados da Loja</strong></span>
-          <input id="a4-include-store-info" type="checkbox" role="switch" disabled />
-          <span class="store-footer-switch" aria-hidden="true"></span>
-        </label>
-        <a class="store-footer-settings-link" href="/conta/loja">Configurar dados da loja</a>
+        <p class="a4-help">Um produto por etiqueta. Escolha Preço / De e Por para desconto automático ou Unidades na oferta para Pague / Leve. Clique novamente no produto do catálogo para removê-lo da folha.</p>
         <ol id="a4-selected" class="a4-selected"></ol>
       </aside>
     </main>
