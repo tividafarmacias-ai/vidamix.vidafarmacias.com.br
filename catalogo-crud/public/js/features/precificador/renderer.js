@@ -121,16 +121,16 @@ function fullPagePrice(ctx, entry, slot) {
 function fullPageLabel(ctx, entry, slot, { title, footer, validityText }, type, warnings) {
   const productName = entry.label?.trim() || entry.product.nome;
   const x = slot.x + slot.width * .34;
-  const width = slot.width * .62;
-  const nameY = slot.y + slot.height * .21;
+  const width = slot.width * .66;
+  const nameY = slot.y + slot.height * .19;
   if (title?.trim() && title.trim().toUpperCase() !== 'OFERTA') {
     textBlock(ctx, title, { x: slot.x + slot.width * .2, y: slot.y + slot.height * .06, width: slot.width * .6, height: 42 },
       { size: 30, min: 18, weight: 700, color: INK, lines: 1, align: 'center' });
   }
-  if (textBlock(ctx, productName, { x, y: nameY, width, height: 62 },
-    { size: 62, min: 38, weight: 700, color: INK, lines: 1 })) warnings.push(entry.product.id);
+  if (textBlock(ctx, productName, { x, y: nameY, width, height: 110 },
+    { size: 100, min: 50, weight: 700, color: INK, lines: 1 })) warnings.push(entry.product.id);
   if (entry.product.subtitulo?.trim() && textBlock(ctx, entry.product.subtitulo.trim(),
-    { x, y: nameY + 62, width, height: 54 }, { size: 48, min: 30, weight: 400, color: INK, lines: 1 })) warnings.push(entry.product.id);
+    { x, y: nameY + 92, width, height: 60 }, { size: 56, min: 32, weight: 400, color: INK, lines: 1 })) warnings.push(entry.product.id);
 
   const details = [footer.trim(), validityText].filter(Boolean).join(' · ');
   if (details && textBlock(ctx, details, { x: slot.x + slot.width * .2, y: slot.y + slot.height * .345,
