@@ -180,7 +180,11 @@ h2 { margin: 0; color: var(--brand-blue-dark); font-size: .94rem; letter-spacing
   [data-indoor-retractable-sidebar] .indoor-panel-content { padding-top: 16px; }
   [data-indoor-retractable-sidebar] .indoor-backgrounds { max-height: min(60dvh, 560px); }
   [data-indoor-retractable-sidebar] .indoor-results { max-height: max(160px, calc(100dvh - var(--app-header-height) - 350px)); overflow: auto; padding: 3px; scrollbar-width: thin; }
-  [data-indoor-retractable-sidebar] > .indoor-workspace { position: sticky; top: var(--app-header-height); min-height: calc(100dvh - var(--app-header-height)); padding: 0 24px 24px 72px; }
+  [data-indoor-retractable-sidebar] > .indoor-workspace { position: sticky; top: var(--app-header-height); height: calc(100dvh - var(--app-header-height)); min-height: 0; padding: 0 24px 12px 72px; }
+  [data-indoor-retractable-sidebar] > .indoor-workspace > .indoor-preview { display: flex; height: 100%; min-height: 0; flex-direction: column; overflow: hidden; }
+  [data-indoor-retractable-sidebar] .indoor-preview > .indoor-panel-heading { flex: none; }
+  [data-indoor-retractable-sidebar] .indoor-canvas-wrap { display: grid; min-height: 0; flex: 1 1 0; place-items: center; margin: 12px 0; }
+  [data-indoor-retractable-sidebar] #indoor-canvas { width: auto; height: auto; max-width: 100%; max-height: 100%; }
   .indoor-workspace-tools { display: flex; flex-direction: column; gap: 8px; position: absolute; z-index: 1; top: 18px; left: 16px; }
   [data-indoor-retractable-sidebar] > .indoor-selection {
     position: sticky; top: var(--app-header-height); min-height: calc(100dvh - var(--app-header-height)); max-height: calc(100dvh - var(--app-header-height)); overflow: auto;

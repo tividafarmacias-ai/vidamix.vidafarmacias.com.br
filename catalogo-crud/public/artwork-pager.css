@@ -1,10 +1,19 @@
 /* Page navigation and format conversion shared by the artwork editors. */
 .artwork-pager-anchor {
+  position: relative;
   display: flex;
+  min-height: 84px;
+  box-sizing: border-box;
+  padding: 12px 18px;
+  align-items: center;
   justify-content: center;
   width: 100%;
   min-width: 0;
-  background: transparent;
+  border-top: 1px solid rgba(142, 172, 201, .3);
+  background: rgba(255, 255, 255, .58);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .86), 0 -8px 28px rgba(49, 84, 122, .07);
+  -webkit-backdrop-filter: blur(24px) saturate(165%);
+  backdrop-filter: blur(24px) saturate(165%);
 }
 .artwork-pager {
   position: relative;
@@ -12,7 +21,7 @@
   display: block;
   width: max-content;
   max-width: 100%;
-  margin: 10px 0 0;
+  margin: 0;
   padding: 0;
   border: 0;
   border-radius: 999px;
@@ -32,16 +41,25 @@
   border: 1px solid var(--glass-line);
   border-radius: 999px;
   color: var(--color-ink);
-  background: #fff;
-  box-shadow: var(--glass-shadow);
+  background: rgba(255, 255, 255, .76);
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
+  -webkit-backdrop-filter: blur(18px) saturate(155%);
+  backdrop-filter: blur(18px) saturate(155%);
   scrollbar-width: none;
 }
 .artwork-pager-controls::-webkit-scrollbar { display: none; }
+[data-theme="dark"] .artwork-pager-anchor {
+  border-top-color: rgba(255, 255, 255, .14);
+  background: rgba(19, 19, 22, .72);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 -8px 28px rgba(0, 0, 0, .2);
+}
 [data-theme="dark"] .artwork-pager-controls {
   border-color: rgba(255, 255, 255, .16);
   color: #fff;
-  background: #000;
+  background: rgba(9, 9, 11, .68);
   box-shadow: 0 8px 24px rgba(0, 0, 0, .38);
+  -webkit-backdrop-filter: blur(18px) saturate(155%);
+  backdrop-filter: blur(18px) saturate(155%);
 }
 .artwork-pager-button,
 .artwork-pager-count {
@@ -141,6 +159,10 @@
 
 /* A4 and Precificador: the preview gives up the bar's height so the page still fits the screen. */
 @media (min-width: 901px) {
+  .stories-shell[data-retractable-sidebar] .story-workspace > .artwork-pager-anchor {
+    width: auto;
+    margin: 0 -72px -24px;
+  }
   [data-a4-retractable-sidebar] > .a4-workspace:has(> .artwork-pager-anchor > .artwork-pager) { padding-bottom: 0; }
   [data-a4-retractable-sidebar] .a4-workspace:has(> .artwork-pager-anchor > .artwork-pager) .a4-paper-stage { min-height: calc(100dvh - var(--app-header-height) - 88px); }
   [data-a4-retractable-sidebar] .a4-workspace:has(> .artwork-pager-anchor > .artwork-pager) .a4-preview-viewport { height: calc(100dvh - var(--app-header-height) - 88px); }
@@ -149,7 +171,7 @@
 body.is-artwork-page-switching canvas { opacity: .4; transition: opacity .15s; }
 
 @media (max-width: 900px) {
-  .artwork-pager { margin-top: 8px; }
+  .artwork-pager-anchor { min-height: 68px; padding: 8px 12px; }
   .artwork-pager-button, .artwork-pager-count { min-width: 36px; height: 36px; }
   .artwork-pager-convert span { display: none; }
 }
