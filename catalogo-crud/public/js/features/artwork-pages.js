@@ -9,7 +9,7 @@ export const ARTWORK_FORMATS = Object.freeze({
   stories: { name: 'Stories', path: '/artes/stories', perPage: 1, needsImage: true, paged: true },
   feed: { name: 'Feed', path: '/artes/feed', perPage: 1, needsImage: true, paged: true },
   'indoor-h': { name: 'TV Indoor', path: '/artes/indoor-h', perPage: 5, needsImage: true, paged: false },
-  a4: { name: 'Impressão A4', path: '/artes/a4', perPage: 20, needsImage: true, paged: true },
+  a4: { name: 'Panfleto', path: '/artes/a4', perPage: 20, needsImage: true, paged: true },
   precificador: { name: 'Precificador', path: '/artes/precificador', perPage: 6, needsImage: false, paged: true },
 });
 const isStoryFormat = format => format === 'stories' || format === 'feed';

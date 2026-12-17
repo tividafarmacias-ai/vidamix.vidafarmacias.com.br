@@ -11,7 +11,7 @@ com k6 em uma máquina externa e inclui catálogo, Stories, Feed e imagens.
 
 ## Menus dos editores
 
-Stories, Feed, TV Indoor, Impressão A4 e Precificador têm menu esquerdo retrátil
+Stories, Feed, TV Indoor, Panfleto e Precificador têm menu esquerdo retrátil
 em telas acima de 900 px. Os botões ao lado da prévia abrem um painel de cada vez;
 o próprio botão, o X ou Escape fecham o menu e devolvem o espaço para a arte.
 A4 e Precificador também oferecem a configuração da página nesse menu.
@@ -31,7 +31,7 @@ e são perdidos se seus dados locais forem apagados.
 
 ## Páginas e conversão entre formatos
 
-Stories, Feed, Impressão A4 e Precificador organizam a arte em páginas. A barra
+Stories, Feed, Panfleto e Precificador organizam a arte em páginas. A barra
 discreta sob a prévia mostra a página atual (por exemplo, **2 / 5**) e permite
 voltar/avançar, criar uma **Nova página** (com o mesmo fundo, validade e textos
 da página atual, sem produtos), **Duplicar** e **Excluir** (com confirmação quando
@@ -73,13 +73,16 @@ Validação: `npm run test:created-artworks` e os testes HTTP em `npm run test:a
 
 ## Login e permissões
 
-### Impressão A4
+### Panfleto
 
 O formato `/artes/a4` está disponível para clientes e administradores na central,
 no menu, no catálogo e na busca por código de barras. Aceita de 1 a 20 produtos
 com preços De/Por opcionais, ordem ajustável, nome curto, título e rodapé/validade.
 Os layouts **Vitrine**, **Grande destaque**, **Dupla de impacto** e **Faixas**
-distribuem automaticamente os produtos na mesma folha.
+distribuem automaticamente os produtos na mesma folha. O botão abaixo da
+configuração da página alterna entre um panfleto A4 retrato e dois panfletos
+duplicados lado a lado em uma folha A4 paisagem. Essa escolha é salva por página
+e vale para a prévia, o PNG, o PDF e a impressão.
 
 Somente fundos de Feed são oferecidos no A4 e usam os arquivos originais: faixas superiores e inferiores
 são encaixadas proporcionalmente, preservando os dizeres da campanha e deixando o

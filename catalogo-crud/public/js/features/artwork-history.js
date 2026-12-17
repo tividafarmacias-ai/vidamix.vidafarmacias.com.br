@@ -1,6 +1,6 @@
 import { authFetch } from '../auth-session.js';
 
-const formats = { stories: 'Stories', feed: 'Feed', 'indoor-h': 'TV Indoor', a4: 'Impressão A4', precificador: 'Precificador' };
+const formats = { stories: 'Stories', feed: 'Feed', 'indoor-h': 'TV Indoor', a4: 'Panfleto', precificador: 'Precificador' };
 const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 const grid = document.getElementById('artworks-grid');
 const status = document.getElementById('artworks-status');

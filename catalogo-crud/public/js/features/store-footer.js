@@ -92,26 +92,123 @@ function drawIcon(context, type, centerX, centerY, size, color) {
   context.restore();
 }
 
-function drawFooterLabel(context, text, x, centerY, width, fontSize, color, weight = 600) {
-  if (!text || width <= 0) return;
-  context.font = `${weight} ${fontSize}px Arial, sans-serif`;
-  const measured = context.measureText(text).width;
-  const fittedFontSize = measured > width
-    ? Math.max(Math.min(8, fontSize), fontSize * width / measured)
-    : fontSize;
-  context.font = `${weight} ${fittedFontSize}px Arial, sans-serif`;
-  context.textAlign = 'left';
-  context.textBaseline = 'middle';
-  context.fillStyle = color;
-  context.fillText(fitText(context, text, width), x, centerY);
+let backdropCanvas = null;
+
+function createScratchCanvas(width, height) {
+  if (typeof document !== 'undefined' && document.createElement) {
+    const canvas = document.createElement('canvas');
+    canvas.width = width; canvas.height = height;
+    return canvas;
+  }
+  if (typeof OffscreenCanvas === 'function') return new OffscreenCanvas(width, height);
+  return null;
 }
 
-function drawSocialItem(context, { type, value, x, centerY, width, fontSize, iconSize, accent, ink }) {
-  if (!value || width <= 0) return;
-  const iconCenter = x + iconSize / 2;
-  drawIcon(context, type, iconCenter, centerY, iconSize, accent);
-  drawFooterLabel(context, value, x + iconSize + Math.max(6, fontSize * .42), centerY,
-    width - iconSize - Math.max(6, fontSize * .42), fontSize, ink, 650);
+/**
+ * Copies the artwork already painted under the panel as a low-resolution snapshot.
+ * Scaling it back up with smoothing gives a frosted-glass blur in every browser,
+ * including the ones without canvas `filter` support, and stays cheap per video frame.
+ */
+function captureBackdrop(context, x, y, width, height, blur) {
+  const canvas = context.canvas;
+  if (typeof context.getTransform !== 'function' || !canvas?.width || !canvas?.height) return null;
+  const matrix = context.getTransform();
+  if (Math.abs(matrix.b) > 1e-6 || Math.abs(matrix.c) > 1e-6) return null;
+  const xs = [x * matrix.a + matrix.e, (x + width) * matrix.a + matrix.e];
+  const ys = [y * matrix.d + matrix.f, (y + height) * matrix.d + matrix.f];
+  const left = Math.max(0, Math.floor(Math.min(...xs)));
+  const top = Math.max(0, Math.floor(Math.min(...ys)));
+  const right = Math.min(canvas.width, Math.ceil(Math.max(...xs)));
+  const bottom = Math.min(canvas.height, Math.ceil(Math.max(...ys)));
+  const deviceWidth = right - left;
+  const deviceHeight = bottom - top;
+  if (deviceWidth < 4 || deviceHeight < 4) return null;
+
+  const factor = Math.max(3, Math.min(32, (blur * Math.abs(matrix.a)) / 1.1));
+  const smallWidth = Math.max(2, Math.round(deviceWidth / factor));
+  const smallHeight = Math.max(2, Math.round(deviceHeight / factor));
+  if (!backdropCanvas) backdropCanvas = createScratchCanvas(smallWidth, smallHeight);
+  if (!backdropCanvas) return null;
+  if (backdropCanvas.width !== smallWidth) backdropCanvas.width = smallWidth;
+  if (backdropCanvas.height !== smallHeight) backdropCanvas.height = smallHeight;
+  const scratch = backdropCanvas.getContext('2d');
+  if (!scratch) return null;
+  try {
+    scratch.setTransform(1, 0, 0, 1, 0, 0);
+    scratch.clearRect(0, 0, smallWidth, smallHeight);
+    scratch.imageSmoothingEnabled = true;
+    scratch.imageSmoothingQuality = 'high';
+    scratch.drawImage(canvas, left, top, deviceWidth, deviceHeight, 0, 0, smallWidth, smallHeight);
+  } catch {
+    return null;
+  }
+  return { image: backdropCanvas, smallWidth, smallHeight, left, top, deviceWidth, deviceHeight };
+}
+
+function paintBackdrop(context, backdrop, x, y, width, height, radius) {
+  if (!backdrop) return;
+  context.save();
+  roundedRect(context, x, y, width, height, radius);
+  context.clip();
+  context.setTransform(1, 0, 0, 1, 0, 0);
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = 'high';
+  context.drawImage(backdrop.image, 0, 0, backdrop.smallWidth, backdrop.smallHeight,
+    backdrop.left, backdrop.top, backdrop.deviceWidth, backdrop.deviceHeight);
+  context.restore();
+}
+
+function measureRow(context, items, fontSize, iconSize, weight, gapRatio = 1.7) {
+  context.font = `${weight} ${fontSize}px Arial, sans-serif`;
+  const textWidths = items.map((item) => context.measureText(item.text).width);
+  const iconGap = Math.max(5, fontSize * .42);
+  const gap = fontSize * gapRatio;
+  const fixed = items.length * (iconSize + iconGap) + gap * Math.max(0, items.length - 1);
+  return { textWidths, iconGap, gap, fixed, total: fixed + textWidths.reduce((sum, width) => sum + width, 0) };
+}
+
+/** Draws icon + label pairs as one horizontally centred group, shrinking or truncating only when needed. */
+function drawCenteredRow(context, items, options) {
+  const { centerX, centerY, maxWidth, fontSize, minFontSize, iconSize, weight, color, accent } = options;
+  if (!items.length || maxWidth <= 0) return;
+  let font = fontSize;
+  let icon = iconSize;
+  let metrics = measureRow(context, items, font, icon, weight);
+  if (metrics.total > maxWidth) {
+    const ratio = Math.max(minFontSize / fontSize, maxWidth / metrics.total);
+    font = fontSize * ratio;
+    icon = iconSize * ratio;
+    metrics = measureRow(context, items, font, icon, weight);
+    // Tight footers (price tags) give the labels the room before truncating them.
+    if (metrics.total > maxWidth) metrics = measureRow(context, items, font, icon, weight, .9);
+  }
+  let { textWidths } = metrics;
+  if (metrics.total > maxWidth) {
+    const available = Math.max(0, maxWidth - metrics.fixed);
+    const natural = textWidths.reduce((sum, width) => sum + width, 0) || 1;
+    textWidths = textWidths.map((width) => width * available / natural);
+  }
+  const total = metrics.fixed + textWidths.reduce((sum, width) => sum + width, 0);
+  let cursor = centerX - total / 2;
+  items.forEach((item, index) => {
+    if (index) {
+      const splitX = cursor - metrics.gap / 2;
+      context.beginPath();
+      context.moveTo(splitX, centerY - icon * .55);
+      context.lineTo(splitX, centerY + icon * .55);
+      context.strokeStyle = 'rgba(43, 57, 67, .2)';
+      context.lineWidth = Math.max(1, font * .06);
+      context.stroke();
+    }
+    drawIcon(context, item.type, cursor + icon / 2, centerY, icon, accent);
+    cursor += icon + metrics.iconGap;
+    context.font = `${weight} ${font}px Arial, sans-serif`;
+    context.textAlign = 'left';
+    context.textBaseline = 'middle';
+    context.fillStyle = color;
+    context.fillText(fitText(context, item.text, textWidths[index]), cursor, centerY);
+    cursor += textWidths[index] + metrics.gap;
+  });
 }
 
 /** Paints store contact details and optional offer validity in the artwork footer. */
@@ -135,15 +232,22 @@ export function drawStoreFooter(context, profile, area = null, theme = null, val
   const scale = Math.max(.46, Math.min(1.55, bounds.width / 900, bounds.height / 155));
   const radius = Math.min(height * .24, 26 * scale);
   const accent = theme?.fill || '#2874ad';
-  const ink = '#24323d';
-  const softInk = '#41515d';
+  const ink = '#1f2d38';
+  const softInk = '#34444f';
   const address = valueOf(profile, 'address');
   const hours = valueOf(profile, 'openingHours');
-  const socials = [
-    { type: 'whatsapp', value: socialValue(profile, 'whatsapp') },
-    { type: 'instagram', value: socialValue(profile, 'instagram') },
-    { type: 'facebook', value: socialValue(profile, 'facebook') },
-  ].filter((item) => item.value);
+  const primaryItems = [
+    { type: 'pin', text: address },
+    { type: 'clock', text: hours },
+  ].filter((item) => item.text);
+  const socialItems = [
+    { type: 'whatsapp', text: socialValue(profile, 'whatsapp') },
+    { type: 'instagram', text: socialValue(profile, 'instagram') },
+    { type: 'facebook', text: socialValue(profile, 'facebook') },
+  ].filter((item) => item.text);
+
+  // Snapshot what sits behind the panel before the panel itself is painted.
+  const backdrop = captureBackdrop(context, x, y, width, height, Math.max(8, 18 * scale));
 
   context.save();
   context.globalAlpha *= .97;
@@ -151,9 +255,18 @@ export function drawStoreFooter(context, profile, area = null, theme = null, val
   context.shadowBlur = Math.max(3, 10 * scale);
   context.shadowOffsetY = Math.max(1, 3 * scale);
   roundedRect(context, x, y, width, height, radius);
-  context.fillStyle = 'rgba(255, 255, 255, .76)';
+  context.fillStyle = backdrop ? 'rgba(255, 255, 255, .5)' : 'rgba(255, 255, 255, .76)';
   context.fill();
   context.shadowColor = 'transparent'; context.shadowBlur = 0; context.shadowOffsetY = 0;
+
+  // Frosted glass: the blurred artwork, then a light veil that keeps the text readable.
+  paintBackdrop(context, backdrop, x, y, width, height, radius);
+  if (backdrop) {
+    roundedRect(context, x, y, width, height, radius);
+    context.fillStyle = 'rgba(255, 255, 255, .64)';
+    context.fill();
+  }
+  roundedRect(context, x, y, width, height, radius);
   context.lineWidth = Math.max(1, scale * 1.1);
   context.strokeStyle = 'rgba(255, 255, 255, .9)';
   context.stroke();
@@ -168,63 +281,37 @@ export function drawStoreFooter(context, profile, area = null, theme = null, val
   context.stroke();
   context.globalAlpha /= .18;
 
-  const padX = Math.max(8, width * .035);
-  const contentX = x + padX;
+  const padX = Math.max(10, width * .045);
   const contentWidth = width - padX * 2;
-  const hasPrimaryInfo = Boolean(address || hours);
-  const hasSocialInfo = socials.length > 0;
-  const topCenter = y + height * (hasValidity
-    ? (hasSocialInfo ? .22 : .35)
-    : (hasSocialInfo ? .32 : .5));
-  const dividerY = y + height * (hasValidity ? .4 : .565);
-  const socialCenter = y + height * (hasValidity
-    ? (hasPrimaryInfo ? .57 : .35)
-    : (hasPrimaryInfo ? .78 : .5));
-  const mainFont = Math.max(9, 23 * scale);
-  const socialFont = Math.max(8, 19 * scale);
-  const iconSize = Math.max(10, 25 * scale);
+  const centerX = x + width / 2;
+  const rows = [];
+  if (primaryItems.length) rows.push('primary');
+  if (socialItems.length) rows.push('social');
+  if (hasValidity) rows.push('validity');
+  const padY = height * .06;
+  const rowHeight = (height - padY * 2) / rows.length;
+  const rowCenter = (name) => y + padY + rowHeight * (rows.indexOf(name) + .5);
+  const mainFont = Math.min(Math.max(10, 27 * scale), rowHeight * .5);
+  const socialFont = Math.min(Math.max(9, 22 * scale), rowHeight * .44);
 
-  // Address and opening hours share the first row, like the supplied reference.
-  if (address && hours) {
-    const addressShare = Math.max(.38, Math.min(.7, address.length / (address.length + hours.length)));
-    const addressWidth = contentWidth * addressShare;
-    const iconX = contentX + iconSize / 2;
-    drawIcon(context, 'pin', iconX, topCenter, iconSize, accent);
-    drawFooterLabel(context, address, contentX + iconSize + 8 * scale, topCenter,
-      addressWidth - iconSize - 14 * scale, mainFont, ink, 700);
-    const splitX = contentX + addressWidth;
-    context.beginPath(); context.moveTo(splitX, topCenter - iconSize * .55); context.lineTo(splitX, topCenter + iconSize * .55);
-    context.strokeStyle = 'rgba(43, 57, 67, .18)'; context.lineWidth = Math.max(1, scale); context.stroke();
-    const hoursX = splitX + 13 * scale;
-    drawIcon(context, 'clock', hoursX + iconSize / 2, topCenter, iconSize, accent);
-    drawFooterLabel(context, hours, hoursX + iconSize + 8 * scale, topCenter,
-      x + width - padX - (hoursX + iconSize + 8 * scale), mainFont, ink, 700);
-  } else if (address || hours) {
-    const type = address ? 'pin' : 'clock';
-    drawIcon(context, type, contentX + iconSize / 2, topCenter, iconSize, accent);
-    drawFooterLabel(context, address || hours, contentX + iconSize + 8 * scale, topCenter,
-      contentWidth - iconSize - 12 * scale, mainFont, ink, 700);
+  if (primaryItems.length) {
+    drawCenteredRow(context, primaryItems, { centerX, centerY: rowCenter('primary'), maxWidth: contentWidth,
+      fontSize: mainFont, minFontSize: Math.min(mainFont, 9), iconSize: mainFont * 1.08, weight: 700, color: ink, accent });
   }
 
-  if (hasSocialInfo) {
-    if (hasPrimaryInfo) {
-      context.beginPath(); context.moveTo(contentX, dividerY); context.lineTo(contentX + contentWidth, dividerY);
-      context.strokeStyle = 'rgba(43, 57, 67, .12)'; context.lineWidth = Math.max(1, scale * .8); context.stroke();
+  if (socialItems.length) {
+    if (primaryItems.length) {
+      const dividerY = y + padY + rowHeight * rows.indexOf('social');
+      const dividerHalf = contentWidth * .42;
+      context.beginPath(); context.moveTo(centerX - dividerHalf, dividerY); context.lineTo(centerX + dividerHalf, dividerY);
+      context.strokeStyle = 'rgba(43, 57, 67, .13)'; context.lineWidth = Math.max(1, scale * .8); context.stroke();
     }
-    const itemWidth = contentWidth / socials.length;
-    const socialIcon = Math.max(9, 22 * scale);
-    socials.forEach((item, index) => {
-      const itemX = contentX + itemWidth * index;
-      if (index) {
-        context.beginPath(); context.moveTo(itemX, socialCenter - socialIcon * .62); context.lineTo(itemX, socialCenter + socialIcon * .62);
-        context.strokeStyle = 'rgba(43, 57, 67, .12)'; context.lineWidth = Math.max(1, scale * .8); context.stroke();
-      }
-      drawSocialItem(context, { ...item, x: itemX + 5 * scale, centerY: socialCenter,
-        width: itemWidth - 10 * scale, fontSize: socialFont, iconSize: socialIcon, accent, ink: softInk });
-    });
+    drawCenteredRow(context, socialItems, { centerX, centerY: rowCenter('social'), maxWidth: contentWidth,
+      fontSize: socialFont, minFontSize: Math.min(socialFont, 8), iconSize: socialFont * 1.15, weight: 650, color: softInk, accent });
   }
+
   if (hasValidity) {
-    let validityFont = Math.max(9, 17 * scale);
+    let validityFont = Math.min(Math.max(9, 19 * scale), rowHeight * .42);
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     context.fillStyle = softInk;
@@ -233,8 +320,7 @@ export function drawStoreFooter(context, profile, area = null, theme = null, val
       if (context.measureText(validityText).width <= contentWidth || validityFont <= 9) break;
       validityFont -= 1;
     } while (validityFont > 9);
-    const validityCenter = y + height * (hasPrimaryInfo || hasSocialInfo ? .84 : .5);
-    context.fillText(validityText, x + width / 2, validityCenter);
+    context.fillText(validityText, centerX, rowCenter('validity'));
   }
   context.restore();
 }

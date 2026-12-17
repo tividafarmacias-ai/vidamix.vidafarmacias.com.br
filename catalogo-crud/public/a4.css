@@ -41,6 +41,7 @@ html:not([data-auth-state="authenticated"]) .a4-main { visibility: hidden; }
 .a4-workspace { position: sticky; top: calc(var(--app-header-height) + 16px); }
 .a4-paper-stage { position: relative; display: grid; place-items: center; padding: 18px; border: 1px solid var(--glass-line); border-radius: 14px; background: var(--color-surface); }
 #a4-canvas { display: block; width: min(100%, calc((100dvh - 175px) * 210 / 297)); min-width: 230px; height: auto; aspect-ratio: 210 / 297; background: #fff; box-shadow: 0 6px 23px #20344325; }
+.a4-page[data-orientation="landscape"] #a4-canvas { width: min(100%, calc((100dvh - 175px) * 297 / 210)); aspect-ratio: 297 / 210; }
 #a4-preview-loading { position: absolute; z-index: 3; inset: 18px; display: block; overflow: hidden; pointer-events: none; background-color: #edf2f0; background-image: linear-gradient(#dce7e3 0 0), linear-gradient(#dce7e3 0 0), linear-gradient(#dfe9e5 0 0), linear-gradient(#dce7e3 0 0), linear-gradient(#dce7e3 0 0), linear-gradient(#dce7e3 0 0); background-repeat: no-repeat; background-size: 42% 3%, 58% 2%, 72% 23%, 52% 3%, 42% 3%, 30% 7%; background-position: 50% 9%, 50% 15%, 50% 40%, 50% 66%, 50% 73%, 50% 86%; }
 #a4-preview-loading::after { position: absolute; inset: 0; content: ''; background: linear-gradient(110deg, transparent 32%, rgba(255,255,255,.48) 50%, transparent 68%); background-size: 220% 100%; animation: artwork-preview-shimmer 1.7s ease-in-out infinite; }
 .a4-workspace.has-preview-zoom #a4-preview-loading { inset: 0; }
@@ -77,6 +78,7 @@ html:not([data-auth-state="authenticated"]) .a4-main { visibility: hidden; }
 .a4-library-header, .a4-workspace-tools { display: none; }
 .a4-workspace-tool { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; color: var(--color-ink); border: 1px solid var(--glass-line); border-radius: 14px; background: var(--glass-surface-strong); box-shadow: var(--glass-shadow); cursor: pointer; }
 .a4-workspace-tool:hover { background: var(--color-blue-soft); }
+.a4-workspace-tool[aria-pressed="true"] { color: #fff; border-color: #084f98; background: #084f98; }
 .a4-workspace-tool:focus-visible { outline: 2px solid var(--azul); outline-offset: 3px; }
 .a4-workspace-tool[aria-expanded="true"] { color: #fff; border-color: #084f98; background: #084f98; }
 #a4-library-done { margin-top: 10px; }
@@ -135,6 +137,7 @@ html:not([data-auth-state="authenticated"]) .a4-main { visibility: hidden; }
   .a4-workspace-tools { position: absolute; z-index: 1; top: 18px; left: 16px; display: flex; flex-direction: column; gap: 8px; }
   [data-a4-retractable-sidebar] .a4-paper-stage { min-height: calc(100dvh - var(--app-header-height) - 48px); padding: 0; border: 0; border-radius: 0; background: transparent; }
   [data-a4-retractable-sidebar] #a4-canvas { min-width: 0; max-width: 640px; width: min(100%, calc((100dvh - var(--app-header-height) - 48px) * 210 / 297)); }
+  .a4-page[data-orientation="landscape"] [data-a4-retractable-sidebar] #a4-canvas { width: min(100%, calc((100dvh - var(--app-header-height) - 48px) * 297 / 210)); }
   [data-a4-retractable-sidebar] > .a4-products-panel {
     grid-area: prices; position: sticky; top: var(--app-header-height);
     min-height: calc(100dvh - var(--app-header-height)); max-height: calc(100dvh - var(--app-header-height)); overflow: auto;
@@ -146,7 +149,7 @@ html:not([data-auth-state="authenticated"]) .a4-main { visibility: hidden; }
 .a4-preview-viewport { width: 100%; min-width: 0; height: max(240px, calc(100dvh - var(--app-header-height) - 112px)); overflow-x: auto; overflow-y: scroll; overscroll-behavior: contain; scrollbar-gutter: stable; scrollbar-color: #8ca8c8 transparent; }
 .a4-preview-viewport:focus-visible { outline: 2px solid var(--azul); outline-offset: -2px; }
 .a4-preview-content { position: relative; display: flex; width: max-content; min-width: 100%; min-height: 100%; padding: 16px; }
-.a4-page .a4-preview-content #a4-canvas { flex: none; width: var(--a4-preview-width, 300px); min-width: 0; max-width: none; height: auto; margin: auto; }
+.a4-page .a4-preview-content #a4-canvas { flex: none; width: 300px; min-width: 0; max-width: none; height: auto; margin: auto; }
 .a4-zoom-controls { position: absolute; z-index: 2; top: 0; right: 0; display: flex; flex-direction: column; gap: 4px; align-items: center; padding: 4px; border: 1px solid var(--glass-line); border-radius: 16px; background: var(--glass-surface-strong); box-shadow: var(--glass-shadow); }
 .a4-zoom-controls .a4-workspace-tool { width: 36px; height: 36px; border: 0; border-radius: 10px; box-shadow: none; background: transparent; }
 .a4-zoom-controls .a4-workspace-tool:hover:not(:disabled) { background: var(--color-blue-soft); }
@@ -172,10 +175,19 @@ html:not([data-auth-state="authenticated"]) .a4-main { visibility: hidden; }
 @media (max-width: 760px) {
   .a4-preview-viewport { height: max(240px, min(calc((100vw - 56px) * 297 / 210), calc(100dvh - var(--app-header-height) - 150px))); }
 }
-@page { size: A4 portrait; margin: 0; }
+@page a4-portrait { size: A4 portrait; margin: 0; }
+@page a4-landscape { size: A4 landscape; margin: 0; }
 @media print {
+  body.a4-page[data-orientation="portrait"] { page: a4-portrait; }
+  body.a4-page[data-orientation="landscape"] { page: a4-landscape; }
   html, body.a4-page { width: 210mm; height: 297mm; margin: 0 !important; padding: 0 !important; background: #fff !important; }
   body.a4-page > :not(#a4-print-sheet) { display: none !important; }
   #a4-print-sheet { display: block; width: 210mm; height: 297mm; margin: 0; overflow: hidden; break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   #a4-print-image { display: block; width: 210mm; height: 297mm; }
+  html:has(body.a4-page[data-orientation="landscape"]), body.a4-page[data-orientation="landscape"],
+  body.a4-page[data-orientation="landscape"] #a4-print-sheet, body.a4-page[data-orientation="landscape"] #a4-print-image { width: 297mm; height: 210mm; }
+  html:has(body.a4-page #a4-print-sheet.is-multipage), body.a4-page:has(#a4-print-sheet.is-multipage),
+  #a4-print-sheet.is-multipage { width: auto !important; height: auto !important; }
+  #a4-print-sheet img[data-orientation="portrait"] { page: a4-portrait; width: 210mm; height: 297mm; }
+  #a4-print-sheet img[data-orientation="landscape"] { page: a4-landscape; width: 297mm; height: 210mm; }
 }

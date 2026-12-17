@@ -27,13 +27,13 @@ const nameLabel = isPriceTag ? 'Nome na etiqueta' : 'Nome na página';
 const byId = id => document.getElementById(`a4-${id}`);
 const ui = Object.fromEntries(['main', 'layouts', 'title', 'footer', 'validity-date', 'backgrounds', 'background-status', 'background-mode',
   'background-help', 'background-mode-field', 'source-tabs', 'no-background', 'source-feed', 'source-stories', 'source-precificador', 'reload-backgrounds', 'search', 'results', 'results-summary',
-  'load-more', 'selected', 'selection-count', 'canvas', 'preview-loading', 'retry-preview', 'text-warning', 'share-button', 'share-menu',
+  'load-more', 'selected', 'selection-count', 'canvas', 'two-up-button', 'preview-loading', 'retry-preview', 'text-warning', 'share-button', 'share-menu',
   'status', 'pdf', 'png', 'print', 'print-image', 'download-link', 'include-images', 'include-store-info', 'image-warning', 'orientation'].map(id => [id, byId(id)]));
 const shareMenu = bindOptionMenu(ui['share-button'], ui['share-menu']);
 const draft = createArtworkDraftStore(format, { search: location.search });
 const restored = draft.load();
 const state = { selection: [], layout: 'vitrine', title: isPriceTag ? 'OFERTA' : 'Ofertas da semana', footer: '', validityDate: '',
-  includeImages: false, orientation: isPriceTag ? 'landscape' : 'portrait', background: null, backgroundMode: 'bands', ...restored,
+  includeImages: false, orientation: isPriceTag ? 'landscape' : 'portrait', twoUp: false, background: null, backgroundMode: 'bands', ...restored,
   products: [], page: 0, total: 0, hasMore: false, productRequest: null, productError: false,
   backgrounds: { feed: [], stories: [], precificador: [] }, backgroundLoading: new Set(), backgroundErrors: {},
   source: isPriceTag ? 'precificador' : 'feed', backgroundError: '', initialProductError: '', snapshot: null, version: 0,
@@ -50,7 +50,23 @@ let printUrls = [];
 const pageCount = () => pager?.pages?.count || 1;
 
 function syncPageOrientation() {
-  if (!isPriceTag) return;
+  if (!isPriceTag) {
+    const landscape = state.twoUp === true;
+    ui.canvas.width = landscape ? PAGE.height : PAGE.width;
+    ui.canvas.height = landscape ? PAGE.width : PAGE.height;
+    ui.canvas.style.aspectRatio = `${ui.canvas.width} / ${ui.canvas.height}`;
+    document.body.dataset.orientation = landscape ? 'landscape' : 'portrait';
+    const label = document.getElementById('a4-orientation-label');
+    if (label) label.textContent = landscape ? '2 por folha · Paisagem' : 'Retrato';
+    if (ui['two-up-button']) {
+      const action = landscape ? 'Voltar para 1 panfleto por folha A4 retrato' : 'Imprimir 2 panfletos em uma folha A4 paisagem';
+      ui['two-up-button'].setAttribute('aria-pressed', String(landscape));
+      ui['two-up-button'].setAttribute('aria-label', action);
+      ui['two-up-button'].title = action;
+    }
+    previewZoom.resize?.();
+    return;
+  }
   const landscape = state.orientation === 'landscape';
   const page = getPriceTagPage(state.orientation);
   ui.canvas.width = page.width; ui.canvas.height = page.height;
@@ -179,9 +195,9 @@ async function preparePreview() {
     const footer = isPriceTag ? state.footer.trim()
       : [state.footer.trim(), validityText].filter(Boolean).join(' · ');
     const snapshot = { selection, productImages, backgroundImage, theme: backgroundImage && !isPriceTag ? getBackgroundBadgeTheme(backgroundImage) : undefined,
-      layout: state.layout, title: state.title, footer, validityText, backgroundMode: state.backgroundMode, includeImages, orientation: state.orientation,
+      layout: state.layout, title: state.title, footer, validityText, backgroundMode: state.backgroundMode, includeImages, orientation: state.orientation, twoUp: state.twoUp === true,
       storeInfo: ui['include-store-info'].checked ? storeInfo : null };
-    const { warnings } = drawPage(context, { ...snapshot, placeholders: !selection.length });
+    const { warnings } = drawSnapshot(context, { ...snapshot, placeholders: !selection.length });
     state.snapshot = selection.length ? snapshot : null;
     setPreviewLoading(false);
     ui['text-warning'].hidden = !warnings.length;
@@ -391,11 +407,35 @@ async function loadBackgrounds(source) {
 
 function exportCanvas(snapshot) {
   const canvas = document.createElement('canvas');
-  const landscape = isPriceTag && snapshot.orientation === 'landscape';
+  const landscape = isPriceTag ? snapshot.orientation === 'landscape' : snapshot.twoUp === true;
   canvas.width = landscape ? A4_HEIGHT : A4_WIDTH; canvas.height = landscape ? A4_WIDTH : A4_HEIGHT;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Não há memória suficiente para exportar. Feche outras abas e tente novamente.');
-  drawPage(ctx, snapshot); return canvas;
+  drawSnapshot(ctx, snapshot); return canvas;
+}
+
+function drawSnapshot(ctx, snapshot) {
+  if (isPriceTag || snapshot.twoUp !== true) return drawPage(ctx, snapshot);
+  const flyer = document.createElement('canvas');
+  flyer.width = Math.ceil(ctx.canvas.width / 2);
+  flyer.height = ctx.canvas.height;
+  const flyerContext = flyer.getContext('2d');
+  if (!flyerContext) throw new Error('Não há memória suficiente para montar os dois panfletos.');
+  const result = drawPage(flyerContext, snapshot);
+  const halfWidth = ctx.canvas.width / 2;
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  ctx.drawImage(flyer, 0, 0, flyer.width, flyer.height, 0, 0, halfWidth, ctx.canvas.height);
+  ctx.drawImage(flyer, 0, 0, flyer.width, flyer.height, halfWidth, 0, halfWidth, ctx.canvas.height);
+  ctx.restore();
+  flyer.width = 0; flyer.height = 0;
+  return result;
+}
+
+function pageOrientation(snapshot) {
+  return isPriceTag ? snapshot.orientation : snapshot.twoUp === true ? 'landscape' : 'portrait';
 }
 const canvasBlob = (canvas, type) => new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob)
   : reject(new Error('Não foi possível gerar o arquivo. Tente novamente.')), type, .98));
@@ -417,7 +457,7 @@ async function documentSnapshots() {
     const validityText = createOfferValidityText(page.validityDate);
     snapshots.push({ selection: page.selection, productImages, backgroundImage, theme: backgroundImage && !isPriceTag ? getBackgroundBadgeTheme(backgroundImage) : undefined,
       layout: page.layout, title: page.title, footer: isPriceTag ? page.footer.trim() : [page.footer.trim(), validityText].filter(Boolean).join(' · '),
-      validityText, backgroundMode: page.backgroundMode, includeImages, orientation: page.orientation,
+      validityText, backgroundMode: page.backgroundMode, includeImages, orientation: page.orientation, twoUp: page.twoUp === true,
       storeInfo: ui['include-store-info'].checked ? storeInfo : null });
   }
   return snapshots;
@@ -426,6 +466,7 @@ function clearPrintPages() {
   for (const url of printUrls) URL.revokeObjectURL(url);
   printUrls = [];
   const sheet = ui['print-image'].parentElement;
+  ui['print-image'].removeAttribute('data-orientation');
   sheet.querySelectorAll('[data-extra-page]').forEach(node => node.remove());
   sheet.classList.remove('is-multipage');
 }
@@ -433,7 +474,7 @@ function clearPrintPages() {
 // Shows another page of the document in place, without reloading the editor.
 function applyPage(page) {
   Object.assign(state, { selection: [], layout: 'vitrine', title: isPriceTag ? 'OFERTA' : 'Ofertas da semana', footer: '', validityDate: '',
-    includeImages: false, orientation: isPriceTag ? 'landscape' : 'portrait', background: null, backgroundMode: 'bands' }, page);
+    includeImages: false, orientation: isPriceTag ? 'landscape' : 'portrait', twoUp: false, background: null, backgroundMode: 'bands' }, page);
   state.initialProductError = ''; state.backgroundError = '';
   if (state.background) {
     const loaded = state.backgrounds[state.background.source] || [];
@@ -445,7 +486,8 @@ function applyPage(page) {
   }
   ui.title.value = state.title; ui.footer.value = state.footer; ui['validity-date'].value = state.validityDate || '';
   ui['background-mode'].value = state.backgroundMode;
-  if (ui.orientation) { ui.orientation.value = state.orientation; syncPageOrientation(); }
+  if (ui.orientation) ui.orientation.value = state.orientation;
+  syncPageOrientation();
   if (ui['include-images']) ui['include-images'].checked = state.includeImages;
   for (const node of ui.layouts.children) node.setAttribute('aria-pressed', String(node.dataset.layout === state.layout));
   clearPrintPages();
@@ -455,8 +497,8 @@ function applyPage(page) {
 async function exportPage(type) {
   if (state.busy || !state.snapshot) return;
   const snapshot = state.snapshot, version = state.version;
-  const title = snapshot.title.trim() || (isPriceTag ? 'Precificadores' : 'Ofertas A4');
-  const filename = `${format}-${title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 70) || 'ofertas'}.${type === 'pdf' ? 'pdf' : 'png'}`;
+  const title = snapshot.title.trim() || (isPriceTag ? 'Precificadores' : 'Panfleto');
+  const filename = `${isPriceTag ? format : 'panfleto'}-${title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 70) || 'ofertas'}.${type === 'pdf' ? 'pdf' : 'png'}`;
   state.busy = true; syncControls(); status(type === 'print' ? 'Preparando a impressão…' : 'Gerando arquivo em alta resolução…');
   let canvas;
   try {
@@ -464,17 +506,18 @@ async function exportPage(type) {
     await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
     const snapshots = type === 'png' ? [snapshot] : await documentSnapshots();
     if (type === 'print') {
-      if (new Set(snapshots.map(item => item.orientation)).size > 1) throw new Error('As páginas têm orientações diferentes. Baixe o PDF para imprimir todas.');
       clearPrintPages();
       for (const [index, item] of snapshots.entries()) {
         if (snapshots.length > 1) status(`Preparando a impressão… página ${index + 1} de ${snapshots.length}`);
         canvas = exportCanvas(item);
+        const orientation = pageOrientation(item);
         if (index === 0) {
+          ui['print-image'].dataset.orientation = orientation;
           ui['print-image'].src = canvas.toDataURL('image/png');
           await ui['print-image'].decode();
         } else {
           const url = URL.createObjectURL(await canvasBlob(canvas, 'image/jpeg'));
-          const image = element('img'); image.alt = ''; image.dataset.extraPage = String(index + 1); image.src = url;
+          const image = element('img'); image.alt = ''; image.dataset.extraPage = String(index + 1); image.dataset.orientation = orientation; image.src = url;
           printUrls.push(url); ui['print-image'].parentElement.append(image); await image.decode();
           ui['print-image'].parentElement.classList.add('is-multipage');
         }
@@ -491,7 +534,7 @@ async function exportPage(type) {
         if (snapshots.length > 1) status(`Gerando o PDF… página ${index + 1} de ${snapshots.length}`);
         canvas = exportCanvas(item);
         pages.push({ jpeg: new Uint8Array(await (await canvasBlob(canvas, 'image/jpeg')).arrayBuffer()),
-          width: canvas.width, height: canvas.height, orientation: item.orientation });
+          width: canvas.width, height: canvas.height, orientation: pageOrientation(item) });
         canvas.width = 0; canvas.height = 0; canvas = null;
       }
       blob = createA4PdfPages(pages, snapshot.orientation);
@@ -524,6 +567,15 @@ if (ui.orientation) {
   });
   syncPageOrientation();
 }
+if (ui['two-up-button']) {
+  ui['two-up-button'].addEventListener('click', () => {
+    if (state.busy) return;
+    state.twoUp = !state.twoUp;
+    syncPageOrientation();
+    invalidatePreview();
+  });
+  syncPageOrientation();
+}
 if (ui['include-images']) {
   ui['include-images'].checked = state.includeImages;
   ui['include-images'].addEventListener('change', () => { state.includeImages = ui['include-images'].checked; invalidatePreview(); });
@@ -547,6 +599,7 @@ ui.print.addEventListener('click', () => void exportPage('print'));
 window.addEventListener('beforeprint', () => {
   if (!state.snapshot || state.printVersion === state.version) return;
   const canvas = exportCanvas(state.snapshot);
+  ui['print-image'].dataset.orientation = pageOrientation(state.snapshot);
   ui['print-image'].src = canvas.toDataURL('image/png'); state.printVersion = state.version;
   canvas.width = 0; canvas.height = 0;
 });

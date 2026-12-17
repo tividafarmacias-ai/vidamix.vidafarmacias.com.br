@@ -15,7 +15,7 @@ const headerDestinations = [
   { screen: 'backgrounds', href: '/backgrounds', label: 'Fundos', icon: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="2"/><path d="m3 17 5-5 4 4 4-6 5 7"/>' },
   ...destinations.filter(({ screen }) => screen === 'stories' || screen === 'feed'),
   indoorDestination,
-  { screen: 'a4', href: '/artes/a4', label: 'Impressão A4', icon: '<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7m-7 4h7"/>' },
+  { screen: 'a4', href: '/artes/a4', label: 'Panfleto', icon: '<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7m-7 4h7"/>' },
   { screen: 'precificador', href: '/artes/precificador', label: 'Precificador', icon: '<rect x="3" y="3" width="18" height="18" rx="1"/><path d="M12 3v18M3 9h18M3 15h18"/>' },
   { screen: 'artworks', href: '/artes-criadas', label: 'Artes criadas', icon: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m3 16 5-5 4 4 4-6 5 7M7 7h2"/>' },
   { screen: 'requests', href: '/solicitacoes-produtos', label: 'Solicitações', icon: '<path d="M9 4H5v17h14V4h-4M9 3h6v4H9zM8 12h8m-8 4h5"/>' },

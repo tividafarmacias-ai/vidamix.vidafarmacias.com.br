@@ -10,7 +10,7 @@ export const tours = {
         target: '[data-tour="home-formats"]',
         eyebrow: 'Explore as possibilidades',
         title: 'Escolha o formato da campanha',
-        description: 'Escolha Stories ou Feed para redes sociais, TV Indoor para a loja, Impressão A4 para páginas e Precificador para etiquetas do PDV.',
+        description: 'Escolha Stories ou Feed para redes sociais, TV Indoor para a loja, Panfleto para imprimir ofertas e Precificador para etiquetas do PDV.',
         placement: 'bottom',
       },
     ],

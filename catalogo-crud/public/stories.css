@@ -1653,6 +1653,10 @@ body.stories-page {
   min-height: calc(100vh - 76px);
   padding: 0 clamp(18px, 4vw, 64px) 76px;
   grid-template-rows: auto minmax(0, 1fr);
+  /* The base rule centres a flex column; in this grid that would let the stage
+     grow with the zoomed artwork instead of becoming a scrollable viewport. */
+  align-items: stretch;
+  justify-items: stretch;
   color: var(--color-ink);
   background: transparent;
 }
@@ -1668,16 +1672,16 @@ body.stories-page {
   display: none;
 }
 
+/* Zoom viewport: a fixed-size scroll container. The artwork is centred with auto
+   margins, which collapse to zero once it is larger than the stage, so every
+   edge (header and footer included) stays reachable by scrolling. */
 .story-stage {
   display: flex;
-  flex-direction: column;
   min-width: 0;
   min-height: 0;
   grid-row: 2;
-  overflow-x: auto;
-  overflow-y: scroll;
-  align-items: safe center;
-  justify-content: safe center;
+  padding: 16px;
+  overflow: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
   scrollbar-color: #8ca8c8 transparent;
@@ -1686,6 +1690,7 @@ body.stories-page {
 
 .story-canvas-wrap {
   flex: none;
+  margin: auto;
   width: min(80%, 400px);
   filter: drop-shadow(0 20px 28px rgba(49, 84, 122, .17));
 }
