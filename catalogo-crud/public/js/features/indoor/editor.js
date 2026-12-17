@@ -17,7 +17,7 @@ const byId = (id) => document.getElementById(`indoor-${id}`);
 const ui = Object.fromEntries([
   'search', 'results', 'results-summary', 'load-more', 'selected', 'selection-count',
   'backgrounds', 'reload-backgrounds', 'canvas', 'preview-loading', 'share-button', 'share-menu', 'download-image',
-  'play', 'time', 'time-label', 'scenes', 'download', 'download-label', 'export-status', 'export-progress',
+  'play', 'time', 'time-label', 'scenes', 'player', 'play-overlay', 'fullscreen', 'chapters', 'preview-footer', 'download', 'download-label', 'export-status', 'export-progress',
   'cancel-export', 'download-link', 'download-image-link', 'retry-preview', 'duration', 'sequence',
   'products-toggle', 'products-content', 'products-panel', 'products-summary', 'include-store-info',
   'background-toggle', 'background-content', 'background-panel', 'background-summary', 'validity-date',
@@ -134,7 +134,7 @@ function syncControls() {
   ui['reload-backgrounds'].disabled = busy || state.backgroundsLoading;
   ui.search.disabled = busy;
   ui['load-more'].disabled = busy || Boolean(state.productRequest);
-  ui.play.disabled = ui.time.disabled = busy || !state.snapshot;
+  ui.play.disabled = ui.time.disabled = ui['play-overlay'].disabled = busy || !state.snapshot;
   ui.download.disabled = busy || state.backgroundsLoading || !state.snapshot || !complete;
   ui['download-image'].disabled = busy || state.backgroundsLoading || !state.snapshot || !complete;
   ui['share-button'].disabled = ui.download.disabled;
@@ -180,6 +180,7 @@ function invalidatePreview() {
   state.previewVersion += 1;
   clearDownload();
   ui.scenes.replaceChildren();
+  ui.chapters.replaceChildren();
   ui['retry-preview'].hidden = true;
   const ready = Boolean(state.background && state.selection.length);
   setPreviewLoading(true, { stale: !ready });
@@ -470,18 +471,39 @@ function paint() {
   ui.time.value = String(state.seconds);
   ui['time-label'].textContent = `${state.seconds.toFixed(1).replace('.', ',')} / ${getIndoorDuration(Boolean(state.snapshot.wallpaper), state.snapshot.products)} s`;
   [...ui.scenes.children].forEach((node) => node.setAttribute('aria-pressed', String(Number(node.dataset.productIndex) === carousel.index)));
+  // Each chapter of the timeline fills up as the playhead crosses it.
+  for (const node of ui.chapters.children) {
+    const fill = Math.min(1, Math.max(0, (state.seconds - Number(node.dataset.start)) / Number(node.dataset.length)));
+    node.style?.setProperty('--fill', fill.toFixed(4));
+  }
+}
+
+function setPlayingUi(playing) {
+  const label = playing ? 'Pausar' : 'Reproduzir';
+  ui.play.setAttribute('aria-label', label);
+  ui.play.title = label;
+  ui.player.classList.toggle('is-playing', playing);
+}
+
+function chapter(start, length, label) {
+  const node = element('span', 'indoor-chapter');
+  node.dataset.start = String(start);
+  node.dataset.length = String(length);
+  node.title = label;
+  node.style?.setProperty('flex-grow', String(length));
+  return node;
 }
 
 function pause() {
   state.playing = false;
   cancelAnimationFrame(state.frame);
-  ui.play.textContent = 'Reproduzir';
+  setPlayingUi(false);
 }
 
 function play() {
   if (!state.snapshot || state.exportController) return;
   state.playing = true;
-  ui.play.textContent = 'Pausar';
+  setPlayingUi(true);
   const origin = performance.now() - state.seconds * 1000;
   function tick(now) {
     if (!state.playing) return;
@@ -499,6 +521,7 @@ async function preparePreview() {
   setPreviewLoading(true);
   ui['retry-preview'].hidden = true;
   ui.scenes.replaceChildren();
+  ui.chapters.replaceChildren();
   const selected = state.selection.map((entry) => ({ product: { ...entry.product }, originalPrice: entry.originalPrice ? `R$ ${entry.originalPrice}` : '', price: entry.price ? `R$ ${entry.price}` : '', duration: entry.duration }));
   const backgroundUrl = state.background.url;
   const wallpaperUrl = state.background.wallpaper_preview_url || state.background.wallpaper_url;
@@ -527,6 +550,7 @@ async function preparePreview() {
       opening.setAttribute('aria-label', 'Ver abertura da campanha');
       opening.append(thumbnail(wallpaperThumbnail), element('span', '', `Abertura · 0–${intro} s`));
       ui.scenes.append(opening);
+      ui.chapters.append(chapter(0, intro, 'Abertura'));
     }
     const productDurations = getProductDurations(selected);
     selected.forEach((entry, index) => {
@@ -540,6 +564,7 @@ async function preparePreview() {
       node.setAttribute('aria-label', `Ver produto ${index + 1}: ${entry.product.nome}`);
       node.append(thumbnail(entry.product.imagem_local_url), element('span', '', `${index + 1} · ${start}–${start + productDurations[index]} s`));
       ui.scenes.append(node);
+      ui.chapters.append(chapter(start, productDurations[index], `${index + 1} · ${entry.product.nome}`));
     });
     paint();
     setPreviewLoading(false);
@@ -665,6 +690,20 @@ ui['validity-date'].addEventListener('input', () => {
   invalidatePreview();
 });
 ui.play.addEventListener('click', () => state.playing ? pause() : play());
+ui['play-overlay'].addEventListener('click', () => state.playing ? pause() : play());
+// Element fullscreen is unavailable on iPhone; the button stays hidden there.
+ui.fullscreen.hidden = !document.fullscreenEnabled;
+ui.fullscreen.addEventListener('click', () => {
+  if (document.fullscreenElement) void document.exitFullscreen?.();
+  else void ui.player.requestFullscreen?.().catch(() => {});
+});
+document.addEventListener('fullscreenchange', () => {
+  const active = document.fullscreenElement === ui.player;
+  const label = active ? 'Sair da tela cheia' : 'Tela cheia';
+  ui.fullscreen.setAttribute('aria-label', label);
+  ui.fullscreen.title = label;
+  ui.player.classList.toggle('is-fullscreen', active);
+});
 ui.time.addEventListener('input', () => {
   pause();
   state.seconds = Math.min(getIndoorDuration(Boolean(state.snapshot?.wallpaper), state.snapshot?.products ?? []) - 1 / 30, Math.max(0, Number(ui.time.value) || 0));
@@ -733,5 +772,5 @@ void initializeProducts();
 void loadBackgrounds();
 void loadStoreProfile();
 // TV Indoor is a single video: it only offers the conversion to the paged formats.
-mountArtworkPager({ format: 'indoor-h', after: ui.canvas.parentElement, flush: saveEditorDraft,
+mountArtworkPager({ format: 'indoor-h', mount: ui['preview-footer'], flush: saveEditorDraft,
   isBusy: () => !draftReady || Boolean(state.exportController || state.imageExporting) });

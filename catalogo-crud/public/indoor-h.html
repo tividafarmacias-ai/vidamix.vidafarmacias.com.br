@@ -94,11 +94,28 @@
             <button id="indoor-products-menu-button" class="indoor-workspace-tool" type="button" data-indoor-library-panel="products" aria-label="Abrir seleção de produtos" title="Abrir seleção de produtos" aria-expanded="false" aria-controls="indoor-library-sidebar indoor-products-panel"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16v12H4zM4 8l2-4h12l2 4M12 4v4"/></svg></button>
           </div>
           <div class="indoor-panel indoor-preview">
-            <div class="indoor-panel-heading"><h2 id="indoor-preview-heading">Prévia do anúncio</h2><span class="indoor-live-label">Atualização automática</span></div>
-            <div class="indoor-canvas-wrap is-preview-stale" aria-busy="false"><canvas id="indoor-canvas" width="1920" height="1080" aria-label="Prévia do vídeo para TV">Prévia do vídeo horizontal.</canvas><p id="indoor-preview-loading" role="status" aria-label="Carregando prévia"></p></div>
-            <div class="indoor-playback"><button id="indoor-play" class="indoor-button secondary" type="button" disabled>Reproduzir</button><label class="indoor-timeline" for="indoor-time">Posição do vídeo<input id="indoor-time" type="range" min="0" max="0" step="0.0333333" value="0" disabled /></label><output id="indoor-time-label" for="indoor-time">0,0 / 0 s</output></div>
+            <div class="indoor-panel-heading"><h2 id="indoor-preview-heading">Prévia do anúncio</h2><span class="indoor-live-label"><span class="indoor-format-badge">16:9 · Full HD</span>Atualização automática</span></div>
+            <div id="indoor-player" class="indoor-player" role="group" aria-label="Player da prévia do vídeo">
+              <div class="indoor-canvas-wrap">
+                <div class="indoor-stage is-preview-stale" aria-busy="false">
+                  <canvas id="indoor-canvas" width="1920" height="1080" aria-label="Prévia do vídeo para TV">Prévia do vídeo horizontal.</canvas>
+                  <p id="indoor-preview-loading" role="status" aria-label="Carregando prévia"></p>
+                  <button id="indoor-play-overlay" class="indoor-play-overlay" type="button" tabindex="-1" aria-hidden="true" disabled>
+                    <span class="indoor-play-overlay-icon"><svg class="indoor-icon-play" viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.52.85l10.4-6.5a1 1 0 0 0 0-1.7L9.52 4.65A1 1 0 0 0 8 5.5Z"/></svg><svg class="indoor-icon-pause" viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg></span>
+                  </button>
+                </div>
+              </div>
+              <div class="indoor-playback">
+                <button id="indoor-play" class="indoor-player-button" type="button" aria-label="Reproduzir" title="Reproduzir" disabled><svg class="indoor-icon-play" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.52.85l10.4-6.5a1 1 0 0 0 0-1.7L9.52 4.65A1 1 0 0 0 8 5.5Z"/></svg><svg class="indoor-icon-pause" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg></button>
+                <output id="indoor-time-label" for="indoor-time">0,0 / 0 s</output>
+                <label class="indoor-timeline" for="indoor-time"><span class="indoor-visually-hidden">Posição do vídeo</span><span id="indoor-chapters" class="indoor-chapters" aria-hidden="true"></span><input id="indoor-time" type="range" min="0" max="0" step="0.0333333" value="0" disabled /></label>
+                <button id="indoor-fullscreen" class="indoor-player-button" type="button" aria-label="Tela cheia" title="Tela cheia" hidden><svg class="indoor-icon-expand" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><svg class="indoor-icon-collapse" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
+              </div>
+            </div>
             <div id="indoor-scenes" class="indoor-scenes" role="group" aria-label="Ir para a abertura ou um produto do vídeo"></div>
-            <dl class="indoor-specs"><div><dt>Duração</dt><dd id="indoor-duration">0 segundos</dd></div><div><dt>Sequência</dt><dd id="indoor-sequence">Adicione os produtos do anúncio</dd></div></dl>
+            <div id="indoor-preview-footer" class="indoor-preview-footer">
+              <dl class="indoor-specs"><div><dt>Duração</dt><dd id="indoor-duration">0 segundos</dd></div><div><dt>Sequência</dt><dd id="indoor-sequence">Adicione os produtos do anúncio</dd></div></dl>
+            </div>
             <div class="indoor-export">
               <p id="indoor-export-status" class="indoor-help" role="status" aria-live="polite">Selecione os produtos e um fundo para baixar o vídeo.</p>
               <progress id="indoor-export-progress" max="100" value="0" aria-label="Progresso da exportação" hidden></progress>
