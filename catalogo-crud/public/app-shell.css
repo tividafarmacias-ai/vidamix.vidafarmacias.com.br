@@ -22,7 +22,7 @@ html { scroll-padding-top: calc(var(--app-header-height) + 16px); }
   padding-top: env(safe-area-inset-top, 0px);
   color: var(--azul);
   border-bottom: 1px solid var(--glass-line);
-  background: var(--glass-surface);
+  background: var(--color-page);
   box-shadow: var(--glass-highlight), 0 4px 18px rgba(49, 84, 122, .04);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
@@ -30,7 +30,7 @@ html { scroll-padding-top: calc(var(--app-header-height) + 16px); }
 /* Editor header: translucent liquid glass over the workspace. */
 .site-header.site-header-editor {
   border-bottom-color: rgba(255, 255, 255, .55);
-  background: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .28));
+  background: var(--color-page);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, .95),
     inset 0 -1px 0 rgba(142, 172, 201, .22),
@@ -39,7 +39,7 @@ html { scroll-padding-top: calc(var(--app-header-height) + 16px); }
   backdrop-filter: blur(28px) saturate(185%);
 }
 @media (prefers-reduced-transparency: reduce) {
-  .site-header.site-header-editor { background: var(--glass-surface); }
+  .site-header.site-header-editor { background: var(--color-page); }
 }
 .site-header-inner {
   position: relative;
@@ -247,7 +247,7 @@ html { scroll-padding-top: calc(var(--app-header-height) + 16px); }
   body { -webkit-text-size-adjust: 100%; }
   body.has-app-tabbar { min-height: 100dvh; padding-bottom: var(--app-bottom-space); }
   .site-header {
-    background: var(--color-panel);
+    background: var(--color-page);
     box-shadow: none;
   }
   .site-header-inner {
@@ -328,6 +328,7 @@ html { scroll-padding-top: calc(var(--app-header-height) + 16px); }
 
 @media (prefers-reduced-transparency: reduce) {
   .app-tabbar, .site-header { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .site-header { background: var(--color-page); }
 }
 /* Shared feedback stays above the page without blocking links or editor controls. */
 .app-navigation-loading[hidden] { display: none; }
