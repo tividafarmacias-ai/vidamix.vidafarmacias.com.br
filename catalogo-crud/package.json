@@ -21,7 +21,7 @@
     "test:created-artworks": "node --test scripts/created-artworks.test.mjs",
     "test:product-requests": "node --test scripts/product-requests.test.mjs",
     "test:stories-layout": "node --test scripts/stories-auto-layout.test.mjs",
-    "test:artwork-drafts": "node --test scripts/artwork-draft.test.mjs scripts/stories-draft.test.mjs",
+    "test:artwork-drafts": "node --test scripts/artwork-draft.test.mjs scripts/artwork-pages.test.mjs scripts/stories-draft.test.mjs",
     "test:stories-prices": "node --test scripts/stories-price-input.test.mjs scripts/stories-promotion.test.mjs",
     "test:stories-video": "node --test scripts/stories-video-*.test.mjs",
     "test:stories-mobile": "node --test scripts/stories-mobile.test.mjs scripts/stories-gestures.test.mjs",

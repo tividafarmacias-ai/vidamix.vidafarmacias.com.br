@@ -10,6 +10,7 @@ import { createArtworkDraftStore, findDraftBackground } from '../artwork-draft.j
 import { initEditorLibrary } from '../editor-library.js';
 import { drawStoreFooter, hasStoreInfo } from '../store-footer.js';
 import { bindOptionMenu } from '../../share-menu.js';
+import { mountArtworkPager } from '../artwork-pager.js';
 
 const byId = (id) => document.getElementById(`indoor-${id}`);
 const ui = Object.fromEntries([
@@ -83,6 +84,13 @@ function button(label, onClick, className = '') {
 function status(message, error = false, node = ui['export-status']) {
   node.textContent = message;
   node.classList.toggle('is-error', error);
+}
+
+function setPreviewLoading(loading, { stale = false } = {}) {
+  ui['preview-loading'].hidden = !loading;
+  const canvasWrap = ui.canvas.parentElement;
+  canvasWrap?.classList.toggle('is-preview-stale', Boolean(loading && stale));
+  canvasWrap?.setAttribute('aria-busy', String(loading && !stale));
 }
 
 function togglePanel(name) {
@@ -172,11 +180,8 @@ function invalidatePreview() {
   clearDownload();
   ui.scenes.replaceChildren();
   ui['retry-preview'].hidden = true;
-  ui['preview-loading'].hidden = false;
   const ready = Boolean(state.background && state.selection.length);
-  ui['preview-loading'].textContent = ready ? 'Atualizando a prévia…'
-    : state.background ? 'Adicione produtos para visualizar seu anúncio.'
-      : 'Escolha um fundo e adicione produtos para visualizar seu anúncio.';
+  setPreviewLoading(true, { stale: !ready });
   if (!ready) {
     state.seconds = 0;
     ui.time.value = '0';
@@ -480,8 +485,7 @@ async function preparePreview() {
   if (state.exportController || !state.background || !state.selection.length) return;
   clearTimeout(previewTimer);
   const version = ++state.previewVersion;
-  ui['preview-loading'].hidden = false;
-  ui['preview-loading'].textContent = 'Preparando as imagens…';
+  setPreviewLoading(true);
   ui['retry-preview'].hidden = true;
   ui.scenes.replaceChildren();
   const selected = state.selection.map((entry) => ({ product: { ...entry.product }, originalPrice: entry.originalPrice ? `R$ ${entry.originalPrice}` : '', price: entry.price ? `R$ ${entry.price}` : '', duration: entry.duration }));
@@ -527,13 +531,13 @@ async function preparePreview() {
       ui.scenes.append(node);
     });
     paint();
-    ui['preview-loading'].hidden = true;
+    setPreviewLoading(false);
     status(selectionComplete() ? 'Prévia pronta. Seu anúncio está disponível para baixar.'
       : 'Prévia da seleção atual. Complete os ' + state.selectionLimit + ' produtos para baixar.', false, ui['export-status']);
   } catch (error) {
     if (state.previewVersion !== version) return;
     state.snapshot = null;
-    ui['preview-loading'].textContent = error.message;
+    setPreviewLoading(true, { stale: true });
     ui['retry-preview'].hidden = false;
     status(error.message, true, ui['export-status']);
   } finally {
@@ -718,3 +722,6 @@ async function initializeProducts() {
 void initializeProducts();
 void loadBackgrounds();
 void loadStoreProfile();
+// TV Indoor is a single video: it only offers the conversion to the paged formats.
+mountArtworkPager({ format: 'indoor-h', after: ui.canvas.parentElement, flush: saveEditorDraft,
+  isBusy: () => !draftReady || Boolean(state.exportController || state.imageExporting) });

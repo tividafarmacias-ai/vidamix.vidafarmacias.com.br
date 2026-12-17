@@ -167,6 +167,7 @@ async function openEditor(t, options = {}) {
     },
     createArtworkDraftStore: (format, config) => createArtworkDraftStore(format, { ...config, storage: options.draftStorage }),
     findDraftBackground,
+    mountArtworkPager: () => null,
     initEditorLibrary: options => initEditorLibrary({ root: document, ...options }),
     ...model, bindPriceInput, getBackgroundBadgeTheme, loadArtworkSelection, document, window, Image: FakeImage,
     loadCampaignSelection: (search, request) => loadCampaignSelection(search, request, options.storage),

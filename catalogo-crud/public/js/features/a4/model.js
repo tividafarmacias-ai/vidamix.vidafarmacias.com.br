@@ -61,6 +61,14 @@ export function moveProduct(selection, id, direction) {
 }
 
 const text = (value, limit) => typeof value === 'string' ? value.slice(0, limit) : '';
+// Optional catalogue fields travel with the product when an artwork changes format.
+export function draftProduct(product) {
+  const result = { id: product.id, nome: text(product.nome, 240), subtitulo: text(product.subtitulo, 240),
+    imagem_local_url: text(product.imagem_local_url, 2000) };
+  for (const key of ['fabricante', 'ean', 'principio_ativo']) if (typeof product[key] === 'string') result[key] = product[key].slice(0, 240);
+  if (typeof product.produto_destaque === 'boolean' || typeof product.produto_destaque === 'number') result.produto_destaque = product.produto_destaque;
+  return result;
+}
 export function normalizeA4Draft(value) {
   if (!value || typeof value !== 'object' || !Array.isArray(value.selection)) return null;
   const ids = new Set();
@@ -69,8 +77,7 @@ export function normalizeA4Draft(value) {
     if (!Number.isSafeInteger(product?.id) || product.id <= 0 || !text(product.nome, 240)
       || !text(product.imagem_local_url, 2000) || ids.has(product.id)) return [];
     ids.add(product.id);
-    return [{ product: { id: product.id, nome: text(product.nome, 240), subtitulo: text(product.subtitulo, 240),
-      imagem_local_url: text(product.imagem_local_url, 2000) },
+    return [{ product: draftProduct(product),
     price: text(entry.price, 16), originalPrice: text(entry.originalPrice, 16), label: text(entry.label, 120) }];
   }).slice(0, PRODUCT_LIMIT);
   const source = value.background?.source === 'stories' ? 'stories' : 'feed';

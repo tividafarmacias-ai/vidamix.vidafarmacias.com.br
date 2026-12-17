@@ -139,6 +139,8 @@ html { scroll-padding-top: calc(var(--app-header-height) + 16px); }
 @media (prefers-reduced-motion: reduce) { .site-header-compact .site-nav, .site-account-dropdown { animation: none; } .site-menu-toggle, .site-account-chevron { transition: none; } }
 
 .site-header-editor .site-header-inner { gap: 20px; }
+.site-header-editor .site-menu-toggle { order: 0; margin-left: 0; }
+.site-header-editor.site-header-compact .site-nav { left: 0; right: auto; transform-origin: top left; }
 .site-header-editor :is(.stories-topbar, .indoor-heading) {
   position: static;
   display: flex;

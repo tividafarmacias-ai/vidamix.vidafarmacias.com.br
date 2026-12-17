@@ -81,7 +81,12 @@ h2 { margin: 0; color: var(--brand-blue-dark); font-size: .94rem; letter-spacing
 .indoor-live-label { color: var(--color-muted); font-size: .64rem; }
 .indoor-canvas-wrap { position: relative; overflow: hidden; margin: 18px 0; border: 1px solid var(--glass-line); border-radius: 12px; background: var(--color-blue-soft); }
 #indoor-canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
-#indoor-preview-loading { position: absolute; inset: 0; display: grid; margin: 0; padding: 24px; place-items: center; text-align: center; color: var(--color-muted); font-size: .8rem; line-height: 1.6; background: var(--color-blue-soft); }
+#indoor-preview-loading { position: absolute; z-index: 2; inset: 0; margin: 0; overflow: hidden; background-color: #e8f0ed; background-image: linear-gradient(#dce7e3 0 0), linear-gradient(#dce7e3 0 0), linear-gradient(#dfe9e5 0 0), linear-gradient(#dfe9e5 0 0), linear-gradient(#dce7e3 0 0); background-repeat: no-repeat; background-size: 34% 8%, 24% 4%, 26% 39%, 26% 39%, 40% 5%; background-position: 50% 11%, 50% 22%, 29% 59%, 71% 59%, 50% 91%; }
+#indoor-preview-loading::after { position: absolute; inset: 0; content: ''; pointer-events: none; background: linear-gradient(110deg, transparent 32%, rgba(255,255,255,.48) 50%, transparent 68%); background-size: 220% 100%; animation: artwork-preview-shimmer 1.7s ease-in-out infinite; }
+.indoor-canvas-wrap.is-preview-stale #indoor-preview-loading::after { animation: none; background-position: 50% 0; }
+#indoor-preview-loading[hidden] { display: none; }
+@keyframes artwork-preview-shimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+@media (prefers-reduced-motion: reduce) { #indoor-preview-loading::after { animation: none; background-position: 50% 0; } }
 .indoor-playback { display: flex; gap: 12px; align-items: center; }
 .indoor-timeline { display: grid; min-width: 0; gap: 4px; flex: 1; color: var(--color-muted); font-size: .65rem; }
 .indoor-timeline input { width: 100%; min-height: 24px; margin: 0; accent-color: var(--azul); }

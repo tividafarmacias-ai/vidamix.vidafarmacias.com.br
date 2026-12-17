@@ -58,6 +58,7 @@ async function openEditor(storage, formatName = 'stories', search = '', availabl
     initStoriesMobileEditor: () => ({ sync() {}, selectionComplete() {} }),
     initStoriesSidebar: () => ({ syncPanel() {} }),
     initCampaignBatchEditor: async () => false,
+    mountArtworkPager: () => null,
     requestAnimationFrame: () => 1, cancelAnimationFrame() {},
     authFetch: async url => {
       requests.push(url);

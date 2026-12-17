@@ -41,7 +41,13 @@ html:not([data-auth-state="authenticated"]) .a4-main { visibility: hidden; }
 .a4-workspace { position: sticky; top: calc(var(--app-header-height) + 16px); }
 .a4-paper-stage { position: relative; display: grid; place-items: center; padding: 18px; border: 1px solid var(--glass-line); border-radius: 14px; background: var(--color-surface); }
 #a4-canvas { display: block; width: min(100%, calc((100dvh - 175px) * 210 / 297)); min-width: 230px; height: auto; aspect-ratio: 210 / 297; background: #fff; box-shadow: 0 6px 23px #20344325; }
-#a4-preview-loading { position: absolute; left: 10%; right: 10%; bottom: 26px; padding: 9px; text-align: center; font-size: 12px; border-radius: 8px; color: var(--color-ink); background: var(--color-panel); box-shadow: var(--glass-shadow); }
+#a4-preview-loading { position: absolute; z-index: 3; inset: 18px; display: block; overflow: hidden; pointer-events: none; background-color: #edf2f0; background-image: linear-gradient(#dce7e3 0 0), linear-gradient(#dce7e3 0 0), linear-gradient(#dfe9e5 0 0), linear-gradient(#dce7e3 0 0), linear-gradient(#dce7e3 0 0), linear-gradient(#dce7e3 0 0); background-repeat: no-repeat; background-size: 42% 3%, 58% 2%, 72% 23%, 52% 3%, 42% 3%, 30% 7%; background-position: 50% 9%, 50% 15%, 50% 40%, 50% 66%, 50% 73%, 50% 86%; }
+#a4-preview-loading::after { position: absolute; inset: 0; content: ''; background: linear-gradient(110deg, transparent 32%, rgba(255,255,255,.48) 50%, transparent 68%); background-size: 220% 100%; animation: artwork-preview-shimmer 1.7s ease-in-out infinite; }
+.a4-workspace.has-preview-zoom #a4-preview-loading { inset: 0; }
+.a4-paper-stage.is-preview-stale #a4-preview-loading::after { animation: none; background-position: 50% 0; }
+.precificador-page #a4-preview-loading { background-image: linear-gradient(#dce7e3 0 0), linear-gradient(#dfe9e5 0 0), linear-gradient(#dfe9e5 0 0), linear-gradient(#dfe9e5 0 0), linear-gradient(#dfe9e5 0 0), linear-gradient(#dfe9e5 0 0), linear-gradient(#dfe9e5 0 0); background-size: 45% 3%, 42% 22%, 42% 22%, 42% 22%, 42% 22%, 42% 22%, 42% 22%; background-position: 50% 8%, 27% 29%, 73% 29%, 27% 55%, 73% 55%, 27% 81%, 73% 81%; }
+@keyframes artwork-preview-shimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+@media (prefers-reduced-motion: reduce) { #a4-preview-loading::after { animation: none; background-position: 50% 0; } }
 .a4-status { margin: 14px 0 7px; font-size: 12px; }
 .a4-page .is-error { color: var(--vermelho); }
 .a4-results { display: grid; max-height: 265px; overflow: auto; gap: 5px; margin-bottom: 8px; padding: 2px; scrollbar-width: thin; }
@@ -137,7 +143,7 @@ html:not([data-auth-state="authenticated"]) .a4-main { visibility: hidden; }
 }
 /* The scrollable preview contains enlarged artwork without widening the editor. */
 .a4-workspace.has-preview-zoom .a4-paper-stage { display: block; min-height: 0; padding: 0; overflow: hidden; }
-.a4-preview-viewport { width: 100%; min-width: 0; height: max(240px, calc(100dvh - var(--app-header-height) - 112px)); overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; scrollbar-color: #8ca8c8 transparent; }
+.a4-preview-viewport { width: 100%; min-width: 0; height: max(240px, calc(100dvh - var(--app-header-height) - 112px)); overflow-x: auto; overflow-y: scroll; overscroll-behavior: contain; scrollbar-gutter: stable; scrollbar-color: #8ca8c8 transparent; }
 .a4-preview-viewport:focus-visible { outline: 2px solid var(--azul); outline-offset: -2px; }
 .a4-preview-content { position: relative; display: flex; width: max-content; min-width: 100%; min-height: 100%; padding: 16px; }
 .a4-page .a4-preview-content #a4-canvas { flex: none; width: var(--a4-preview-width, 300px); min-width: 0; max-width: none; height: auto; margin: auto; }

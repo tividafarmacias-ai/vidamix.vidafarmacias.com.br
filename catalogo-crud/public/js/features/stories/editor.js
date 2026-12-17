@@ -24,6 +24,7 @@ import { drawStoryVideoFrame, getStoryVideoDuration, getStoryVideoMotionRanges }
 import { initStoriesMobileEditor } from './mobile-editor.js';
 import { initStoriesSidebar } from './sidebar.js';
 import { drawStoreFooter, hasStoreInfo } from '../store-footer.js';
+import { mountArtworkPager } from '../artwork-pager.js';
 
 const format = getArtworkFormat(document.body.dataset.artworkFormat);
 const {
@@ -33,8 +34,12 @@ const {
 } = format;
 const state = createStoriesEditorState();
 const elements = getStoriesEditorElements();
-const draftStore = createArtworkDraftStore(format.downloadPrefix === 'feed' ? 'feed' : 'stories', { search: window.location.search });
+const draftFormat = format.downloadPrefix === 'feed' ? 'feed' : 'stories';
+const draftStore = createArtworkDraftStore(draftFormat, { search: window.location.search });
 let draftReady = false;
+// Manual positions from the draft, applied once the same product images are loaded again.
+let pendingLayout = null;
+let pager = null;
 
 let searchTimer;
 let detailsMeasureContext;
@@ -44,6 +49,7 @@ let sidebar;
 let artworkReady = false;
 let previewResizeObserver;
 let previewTask = null;
+let previewPending = false;
 let storeInfo = null;
 
 const COMPOSITION_MODES = new Set(['single', 'two-products', 'combo']);
@@ -55,13 +61,42 @@ function createElement(tagName, className, textContent) {
   return element;
 }
 
+function getSavedLayout() {
+  if (pendingLayout) return pendingLayout;
+  if (!state.productTransform && !state.freeTextTransform) return null;
+  return {
+    primary: state.productImageUrl || '', secondary: state.secondaryProductImageUrl || '', anchored: state.elementsAnchored,
+    product: state.productTransform, productSecondary: state.secondaryProductTransform, details: state.detailsTransform,
+    detailsSecondary: state.secondaryDetailsTransform, freeText: state.freeTextTransform,
+  };
+}
+
 function saveEditorDraft() {
-  if (draftReady && !state.pngExporting) draftStore.save(state);
+  if (draftReady && !state.pngExporting) draftStore.save({ ...state, layout: getSavedLayout() });
+}
+
+function applyPendingLayout(productUrl, secondaryProductUrl) {
+  const layout = pendingLayout;
+  pendingLayout = null;
+  if (!layout || layout.primary !== (productUrl || '') || layout.secondary !== (secondaryProductUrl || '')) return;
+  if (layout.product && state.productImage) state.productTransform = clampProductTransform(layout.product, 'product');
+  if (layout.productSecondary && state.secondaryProductImage) {
+    state.secondaryProductTransform = clampProductTransform(layout.productSecondary, 'product-secondary');
+  }
+  if (layout.details && state.detailsTransform) state.detailsTransform = clampDetailsTransform(layout.details, 'details');
+  if (layout.detailsSecondary && state.secondaryDetailsTransform) {
+    state.secondaryDetailsTransform = clampDetailsTransform(layout.detailsSecondary, 'details-secondary');
+  }
+  if (layout.freeText && state.freeText.trim()) state.freeTextTransform = clampFreeTextTransform(layout.freeText);
+  state.elementsAnchored = layout.anchored && Boolean(state.productTransform && state.detailsTransform);
+  syncProductEditor();
 }
 
 function restoreEditorDraft() {
   const draft = draftStore.load();
   if (draft) {
+    pendingLayout = draft.layout || null;
+    delete draft.layout;
     Object.assign(state, draft);
     syncCompositionModeControls();
     syncPriceInputs();
@@ -280,6 +315,7 @@ function updateAvailability() {
   const exporting = state.pngExporting || Boolean(state.videoExportController);
   if (elements.includeStoreInfo) elements.includeStoreInfo.disabled = exporting || !hasStoreInfo(storeInfo);
   artworkReady = ready;
+  pager?.sync();
   elements.share.disabled = !ready || exporting;
   if (elements.share.disabled && !isMobileExportPanelOpen()) setShareOptionsOpen(false);
   elements.download.disabled = !ready || exporting;
@@ -1201,10 +1237,6 @@ function drawPlaceholder(context) {
   context.save();
   context.fillStyle = '#e8f0ed';
   context.fillRect(0, 0, STORY_WIDTH, STORY_HEIGHT);
-  context.fillStyle = '#0b2b33';
-  context.font = '800 44px Arial, sans-serif';
-  context.textAlign = 'center';
-  context.fillText('Carregando background…', STORY_WIDTH / 2, STORY_HEIGHT / 2);
   context.restore();
 }
 
@@ -1663,9 +1695,17 @@ function getMobileProgress() {
   };
 }
 
+function setPreviewLoading(loading, { stale = false } = {}) {
+  previewPending = Boolean(loading);
+  elements.canvasWrap.classList.toggle('is-preview-loading', previewPending);
+  elements.canvasWrap.classList.toggle('is-preview-stale', previewPending && stale);
+  elements.canvasWrap.setAttribute('aria-busy', String(previewPending && !stale));
+}
+
 function renderPreview() {
   saveEditorDraft();
   ++state.previewRequestId;
+  setPreviewLoading(true);
   updateAvailability();
   // Rapid taps only load the latest selection after the current decode finishes.
   // Ignoring stale results alone still decodes every intermediate full-size image.
@@ -1705,6 +1745,7 @@ async function renderPreviewOnce(requestId) {
     state.secondaryDetailsTransform = null;
     state.defaultSecondaryDetailsWidth = null;
     state.elementsAnchored = false;
+    if (requestId === state.previewRequestId) setPreviewLoading(false);
     drawPreviewNow();
     updateAvailability();
     return;
@@ -1729,6 +1770,7 @@ async function renderPreviewOnce(requestId) {
     state.productImageUrl = productUrl;
     state.secondaryProductImage = secondaryProductImage;
     state.secondaryProductImageUrl = secondaryProductUrl;
+    setPreviewLoading(false);
 
     if (productChanged || secondaryProductChanged) {
       state.productTransform = null;
@@ -1749,11 +1791,13 @@ async function renderPreviewOnce(requestId) {
         }
       }
     }
+    if (pendingLayout) applyPendingLayout(productUrl, secondaryProductUrl);
 
     drawPreviewNow();
     updateAvailability();
   } catch (error) {
     if (requestId !== state.previewRequestId) return;
+    setPreviewLoading(true, { stale: true });
     elements.download.disabled = true;
     elements.downloadVideo.disabled = true;
     setStatus(error.message, true);
@@ -2939,6 +2983,26 @@ function bindSecondaryDetailsPositionControls() {
 
 function bindEvents() {
   ensureSecondaryDetailsControls();
+  const stage = elements.stage;
+  stage?.addEventListener('wheel', (event) => {
+    if (event.ctrlKey) return;
+    const deltaScale = event.deltaMode === 1
+      ? 16
+      : event.deltaMode === 2 ? stage.clientHeight : 1;
+    let deltaX = event.deltaX * deltaScale;
+    let deltaY = event.deltaY * deltaScale;
+    if (event.shiftKey && deltaX === 0) {
+      deltaX = deltaY;
+      deltaY = 0;
+    }
+    const maxLeft = stage.scrollWidth - stage.clientWidth;
+    const maxTop = stage.scrollHeight - stage.clientHeight;
+    if (maxLeft <= 0 && maxTop <= 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    stage.scrollLeft = Math.max(0, Math.min(maxLeft, stage.scrollLeft + deltaX));
+    stage.scrollTop = Math.max(0, Math.min(maxTop, stage.scrollTop + deltaY));
+  }, { capture: true, passive: false });
   const activeMode = elements.compositionModes.find((input) => input.checked);
   state.compositionMode = normalizeCompositionMode(activeMode?.value);
   syncCompositionModeControls();
@@ -3164,6 +3228,13 @@ export async function initStoriesEditor() {
   elements.canvas.height = STORY_HEIGHT;
   bindEvents();
   const restoredDraft = restoreEditorDraft();
+  // Campaign batches already have their own list of products and are not paged.
+  if (!new URLSearchParams(window.location.search).has('selection')) {
+    pager = mountArtworkPager({
+      format: draftFormat, after: elements.stage, flush: saveEditorDraft,
+      isBusy: () => !draftReady || state.pngExporting || Boolean(state.videoExportController),
+    });
+  }
   mobileEditor = initStoriesMobileEditor({
     getProgress: getMobileProgress,
     onLayoutChange: (_mobile, focused) => sidebar?.syncViewport(focused),
@@ -3182,6 +3253,7 @@ export async function initStoriesEditor() {
     previewResizeObserver.observe(elements.stage);
   }
   setThirdsGridVisible(state.thirdsGridVisible);
+  setPreviewLoading(true);
   drawPreviewNow();
   try {
     await Promise.all([loadBackgrounds(), loadProducts(), (async () => {

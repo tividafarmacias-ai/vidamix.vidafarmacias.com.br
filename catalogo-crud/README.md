@@ -29,6 +29,31 @@ Links com outro produto ou seleção da campanha iniciam uma nova seleção;
 atualizar o mesmo link preserva as edições. Os rascunhos ficam neste navegador
 e são perdidos se seus dados locais forem apagados.
 
+## Páginas e conversão entre formatos
+
+Stories, Feed, Impressão A4 e Precificador organizam a arte em páginas. A barra
+discreta sob a prévia mostra a página atual (por exemplo, **2 / 5**) e permite
+voltar/avançar, criar uma **Nova página** (com o mesmo fundo, validade e textos
+da página atual, sem produtos), **Duplicar** e **Excluir** (com confirmação quando
+a página tem produtos). Clicar no contador abre a lista de páginas, para ir direto
+a uma delas ou mudar a página de posição. São até 60 páginas por formato, salvas
+no rascunho deste navegador; em Stories e Feed as posições ajustadas na arte também
+são mantidas. No A4 e no Precificador, **Baixar PDF** e **Imprimir** incluem todas
+as páginas com produtos; o PNG exporta a página atual. Stories e Feed exportam a
+página em edição.
+
+**Converter** (na mesma barra, também na TV Indoor) leva todos os produtos para
+outro formato com preços De/Por, nome na etiqueta e validade, abrindo o destino na
+primeira página. As páginas são criadas conforme a capacidade do destino: 1 produto
+por página em Stories e Feed (entre eles, composições de 2 produtos e combos são
+mantidas), 20 no A4 e 6 no Precificador. Os limites são informados antes de confirmar:
+a TV Indoor comporta 5 produtos, e produtos sem foto ficam fora dos formatos que
+usam a imagem. O fundo é escolhido novamente, porque cada formato tem sua biblioteca.
+A conversão substitui a arte em edição no formato de destino, o que também é avisado.
+Links do catálogo ou da campanha com outro produto iniciam uma nova arte, como antes;
+lotes da campanha em Stories/Feed não têm páginas.
+Validação: `npm run test:artwork-drafts`.
+
 ## Artes criadas por usuário
 
 A tela `/artes-criadas`, disponível no menu para clientes e administradores,

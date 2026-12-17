@@ -61,6 +61,25 @@ export function initPrintPreviewZoom(root = document) {
     zoom = Math.max(minimum, Math.min(maximum, Math.round((Number.isFinite(number) ? number : 100) / step) * step));
     render();
   }
+  viewport.addEventListener('wheel', (event) => {
+    if (event.ctrlKey) return;
+    const deltaScale = event.deltaMode === 1
+      ? 16
+      : event.deltaMode === 2 ? viewport.clientHeight : 1;
+    let deltaX = event.deltaX * deltaScale;
+    let deltaY = event.deltaY * deltaScale;
+    if (event.shiftKey && deltaX === 0) {
+      deltaX = deltaY;
+      deltaY = 0;
+    }
+    const maxLeft = viewport.scrollWidth - viewport.clientWidth;
+    const maxTop = viewport.scrollHeight - viewport.clientHeight;
+    if (maxLeft <= 0 && maxTop <= 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    viewport.scrollLeft = Math.max(0, Math.min(maxLeft, viewport.scrollLeft + deltaX));
+    viewport.scrollTop = Math.max(0, Math.min(maxTop, viewport.scrollTop + deltaY));
+  }, { capture: true, passive: false });
   function syncOrientation() {
     slider.setAttribute('aria-orientation', media.matches ? 'vertical' : 'horizontal');
     resize();

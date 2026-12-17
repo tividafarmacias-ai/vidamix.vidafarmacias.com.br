@@ -1,4 +1,4 @@
-import { PAGE, moveProduct } from '../a4/model.js';
+import { PAGE, moveProduct, draftProduct } from '../a4/model.js';
 
 export { PAGE, moveProduct };
 export function getPriceTagPage(orientation = 'landscape') {
@@ -55,8 +55,7 @@ export function normalizePriceTagDraft(value) {
     const product = entry?.product;
     if (!Number.isSafeInteger(product?.id) || product.id <= 0 || !text(product.nome, 240) || ids.has(product.id)) return [];
     ids.add(product.id);
-    return [{ product: { id: product.id, nome: text(product.nome, 240), subtitulo: text(product.subtitulo, 240),
-      imagem_local_url: text(product.imagem_local_url, 2000) },
+    return [{ product: draftProduct(product),
     price: text(entry.price, 16), originalPrice: text(entry.originalPrice, 16), label: text(entry.label, 120),
     ...normalizePriceTagOffer(entry) }];
   }).slice(0, PRODUCT_LIMIT);

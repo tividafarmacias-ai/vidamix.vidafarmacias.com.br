@@ -18,7 +18,18 @@ function background(value) {
   return { arquivo: text(value.arquivo), url: text(value.url), nome: text(value.nome) };
 }
 
-function normalize(format, value) {
+const point = value => record(value) && ['x', 'y', 'width'].every(key => Number.isFinite(value[key]))
+  ? { x: value.x, y: value.y, width: value.width } : null;
+
+// Manual positions of Stories/Feed. They are reapplied only to the same product images.
+function layout(value) {
+  if (!record(value)) return null;
+  const result = { primary: text(value.primary, 2000), secondary: text(value.secondary, 2000), anchored: value.anchored === true };
+  for (const key of ['product', 'productSecondary', 'details', 'detailsSecondary', 'freeText']) result[key] = point(value[key]);
+  return result.product || result.freeText ? result : null;
+}
+
+export function normalizeArtworkDraft(format, value) {
   if (!record(value)) return null;
   if (format === 'a4') return normalizeA4Draft(value);
   if (format === 'precificador') return normalizePriceTagDraft(value);
@@ -47,11 +58,16 @@ function normalize(format, value) {
     price: text(value.price), secondaryPrice: text(value.secondaryPrice),
     originalPrice: text(value.originalPrice), secondaryOriginalPrice: text(value.secondaryOriginalPrice),
     useOriginalPrice: value.useOriginalPrice === true, freeText: text(value.freeText),
-    validityDate: text(value.validityDate, 10),
+    validityDate: text(value.validityDate, 10), layout: layout(value.layout),
   };
 }
 
-function sourceFromSearch(search) {
+// Set while the page is replaced by another page of the artwork: the editor being left must not
+// write its old state over the page that is about to open.
+let locked = false;
+export function lockArtworkDrafts() { locked = true; }
+
+export function artworkDraftSource(search = '') {
   const params = new URLSearchParams(search);
   return ['productId', 'campaignId', 'selection'].map(key => params.get(key) || '').join('|');
 }
@@ -60,19 +76,20 @@ function sourceFromSearch(search) {
 export function createArtworkDraftStore(format, { search = '', storage } = {}) {
   if (!FORMATS.has(format)) throw new Error('Formato de arte inválido.');
   const key = PREFIX + format;
-  const source = sourceFromSearch(search);
+  const source = artworkDraftSource(search);
   let lastSaved;
   return {
     load() {
       try {
         const saved = JSON.parse((storage ?? globalThis.localStorage).getItem(key));
         if (saved?.version !== 1 || (source !== '||' && saved.source !== source)) return null;
-        return normalize(format, saved.data);
+        return normalizeArtworkDraft(format, saved.data);
       } catch { return null; }
     },
     save(state) {
+      if (locked) return false;
       try {
-        const data = normalize(format, state);
+        const data = normalizeArtworkDraft(format, state);
         if (!data) return false;
         const serialized = JSON.stringify({ version: 1, source, data });
         if (serialized === lastSaved) return true;
@@ -85,6 +102,26 @@ export function createArtworkDraftStore(format, { search = '', storage } = {}) {
       }
     },
   };
+}
+
+// Direct access for pages and format conversion. Each editor keeps owning its
+// live draft; these helpers only move complete, normalized page snapshots.
+export function readArtworkDraft(format, storage = globalThis.localStorage) {
+  try {
+    const saved = JSON.parse(storage.getItem(PREFIX + format));
+    if (saved?.version !== 1) return null;
+    const data = normalizeArtworkDraft(format, saved.data);
+    return data ? { source: typeof saved.source === 'string' ? saved.source : '||', data } : null;
+  } catch { return null; }
+}
+
+export function writeArtworkDraft(format, data, source = '||', storage = globalThis.localStorage) {
+  const normalized = normalizeArtworkDraft(format, data ?? {});
+  if (!normalized) return false;
+  try {
+    storage.setItem(PREFIX + format, JSON.stringify({ version: 1, source, data: normalized }));
+    return true;
+  } catch { return false; }
 }
 
 // Asset URLs can change when a background is updated; its file name is stable.

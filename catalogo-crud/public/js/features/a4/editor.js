@@ -8,7 +8,8 @@ import { drawA4Page } from './renderer.js';
 import { PRODUCT_LIMIT as PRICE_TAG_LIMIT, addProduct as addPriceTag, getPriceTagPage, getPriceTagOfferError } from '../precificador/model.js';
 import { createOfferControls } from '../precificador/offer-controls.js';
 import { drawPriceTagPage } from '../precificador/renderer.js';
-import { createA4Pdf } from './pdf.js';
+import { createA4PdfPages } from './pdf.js';
+import { mountArtworkPager } from '../artwork-pager.js';
 import { createOfferValidityText } from '../offer-validity.js';
 import { withPrintDensity } from './png.js';
 import { initA4Sidebar } from './sidebar.js';
@@ -44,6 +45,9 @@ const sidebar = initA4Sidebar(document, isPriceTag);
 const previewZoom = initPrintPreviewZoom();
 let previewTimer, searchTimer;
 let draftReady = Boolean(restored) || !new URLSearchParams(location.search).has('productId');
+let pager = null;
+let printUrls = [];
+const pageCount = () => pager?.pages?.count || 1;
 
 function syncPageOrientation() {
   if (!isPriceTag) return;
@@ -72,6 +76,12 @@ function thumbnail(url) {
 }
 function status(message, error = false) { ui.status.textContent = message; ui.status.hidden = !message; ui.status.classList.toggle('is-error', error); }
 function saveDraft() { if (draftReady) draft.save(state); }
+function setPreviewLoading(loading, { stale = false } = {}) {
+  ui['preview-loading'].hidden = !loading;
+  const previewStage = ui['preview-loading'].parentElement;
+  previewStage?.classList.toggle('is-preview-stale', Boolean(loading && stale));
+  previewStage?.setAttribute('aria-busy', String(loading && !stale));
+}
 function clearDownload() {
   if (state.downloadUrl) URL.revokeObjectURL(state.downloadUrl);
   state.downloadUrl = null; ui['download-link'].hidden = true; ui['download-link'].removeAttribute('href');
@@ -83,7 +93,10 @@ function syncControls() {
   ui.pdf.disabled = ui.png.disabled = ui.print.disabled = state.busy || !state.snapshot || !count;
   ui['share-button'].disabled = state.busy || !state.snapshot || !count;
   if (ui['share-button'].disabled) shareMenu.close();
-  ui.pdf.textContent = state.busy ? 'Preparando…' : 'Baixar PDF';
+  const pages = pageCount();
+  ui.pdf.textContent = state.busy ? 'Preparando…' : pages > 1 ? `Baixar PDF · ${pages} páginas` : 'Baixar PDF';
+  ui.print.textContent = pages > 1 ? `Imprimir ${pages} páginas` : 'Imprimir';
+  ui.png.textContent = pages > 1 ? 'Baixar PNG desta página' : 'Baixar imagem PNG';
   ui.main.setAttribute('aria-busy', String(state.busy));
   for (const node of ui.main.querySelectorAll('input, textarea, select, button')) node.disabled = state.busy;
   ui['include-store-info'].disabled = state.busy || !hasStoreInfo(storeInfo);
@@ -101,6 +114,8 @@ function syncControls() {
     }
   }
   previewZoom.syncControls(state.busy);
+  // The page bar sits inside the editor; it resolves its own disabled states after the loop above.
+  pager?.sync();
 }
 
 function invalidatePreview() {
@@ -111,8 +126,7 @@ function invalidatePreview() {
   ui['retry-preview'].hidden = true;
   ui['text-warning'].hidden = true;
   if (ui['image-warning']) ui['image-warning'].hidden = true;
-  ui['preview-loading'].hidden = false;
-  ui['preview-loading'].textContent = 'Atualizando a prévia…';
+  setPreviewLoading(true);
   status('');
   syncControls();
   previewTimer = setTimeout(() => void preparePreview(), 120);
@@ -144,7 +158,7 @@ async function preparePreview() {
     const invalidOffer = isPriceTag && state.selection.find(entry => getPriceTagOfferError(entry));
     if (invalidOffer) {
       state.snapshot = null;
-      ui['preview-loading'].textContent = 'Revise as quantidades para atualizar a prévia.';
+      setPreviewLoading(true, { stale: true });
       ui['retry-preview'].hidden = true;
       status(`${invalidOffer.product.nome}: ${getPriceTagOfferError(invalidOffer)}`, true);
       return;
@@ -169,7 +183,7 @@ async function preparePreview() {
       storeInfo: ui['include-store-info'].checked ? storeInfo : null };
     const { warnings } = drawPage(context, { ...snapshot, placeholders: !selection.length });
     state.snapshot = selection.length ? snapshot : null;
-    ui['preview-loading'].hidden = true;
+    setPreviewLoading(false);
     ui['text-warning'].hidden = !warnings.length;
     ui['text-warning'].textContent = warnings.length ? isPriceTag
       ? `Há texto abreviado em ${warnings.length} etiqueta(s). Ajuste o “Nome na etiqueta” ou o rodapé antes de imprimir.`
@@ -182,7 +196,7 @@ async function preparePreview() {
     status(state.initialProductError, Boolean(state.initialProductError));
   } catch (error) {
     if (version !== state.version) return;
-    state.snapshot = null; ui['preview-loading'].textContent = 'A prévia não está atualizada.';
+    state.snapshot = null; setPreviewLoading(true, { stale: true });
     status(error.message, true); ui['retry-preview'].hidden = false;
   } finally { if (version === state.version) syncControls(); }
 }
@@ -386,6 +400,58 @@ function exportCanvas(snapshot) {
 const canvasBlob = (canvas, type) => new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob)
   : reject(new Error('Não foi possível gerar o arquivo. Tente novamente.')), type, .98));
 
+// Other pages of the document are drawn only to export or print all of them; empty pages are skipped.
+async function documentSnapshots() {
+  if (pageCount() < 2) return [state.snapshot];
+  const all = pager.pages.pages();
+  const snapshots = [];
+  for (const [index, page] of all.entries()) {
+    if (index === pager.pages.current) { snapshots.push(state.snapshot); continue; }
+    if (!page.selection.length) continue;
+    const invalid = isPriceTag && page.selection.find(entry => getPriceTagOfferError(entry));
+    if (invalid) throw new Error(`Página ${index + 1} · ${invalid.product.nome}: ${getPriceTagOfferError(invalid)}`);
+    const includeImages = !isPriceTag || page.includeImages;
+    const background = page.background && (state.backgrounds[page.background.source]?.find(item => item.arquivo === page.background.arquivo) || page.background);
+    const [backgroundImage, productImages] = await Promise.all([background ? loadImage(background.url) : null,
+      includeImages ? Promise.all(page.selection.map(entry => entry.product.imagem_local_url ? loadImage(entry.product.imagem_local_url) : null)) : [], fontsReady]);
+    const validityText = createOfferValidityText(page.validityDate);
+    snapshots.push({ selection: page.selection, productImages, backgroundImage, theme: backgroundImage && !isPriceTag ? getBackgroundBadgeTheme(backgroundImage) : undefined,
+      layout: page.layout, title: page.title, footer: isPriceTag ? page.footer.trim() : [page.footer.trim(), validityText].filter(Boolean).join(' · '),
+      validityText, backgroundMode: page.backgroundMode, includeImages, orientation: page.orientation,
+      storeInfo: ui['include-store-info'].checked ? storeInfo : null });
+  }
+  return snapshots;
+}
+function clearPrintPages() {
+  for (const url of printUrls) URL.revokeObjectURL(url);
+  printUrls = [];
+  const sheet = ui['print-image'].parentElement;
+  sheet.querySelectorAll('[data-extra-page]').forEach(node => node.remove());
+  sheet.classList.remove('is-multipage');
+}
+
+// Shows another page of the document in place, without reloading the editor.
+function applyPage(page) {
+  Object.assign(state, { selection: [], layout: 'vitrine', title: isPriceTag ? 'OFERTA' : 'Ofertas da semana', footer: '', validityDate: '',
+    includeImages: false, orientation: isPriceTag ? 'landscape' : 'portrait', background: null, backgroundMode: 'bands' }, page);
+  state.initialProductError = ''; state.backgroundError = '';
+  if (state.background) {
+    const loaded = state.backgrounds[state.background.source] || [];
+    const current = loaded.find(item => item.arquivo === state.background.arquivo);
+    if (current) state.background = current;
+    else if (loaded.length && !state.backgroundLoading.has(state.background.source)) {
+      state.backgroundError = `${isPriceTag ? 'O tema' : 'O fundo'} desta página não está mais disponível. Escolha outro ${isPriceTag ? 'tema' : 'fundo'} ou o visual econômico.`;
+    }
+  }
+  ui.title.value = state.title; ui.footer.value = state.footer; ui['validity-date'].value = state.validityDate || '';
+  ui['background-mode'].value = state.backgroundMode;
+  if (ui.orientation) { ui.orientation.value = state.orientation; syncPageOrientation(); }
+  if (ui['include-images']) ui['include-images'].checked = state.includeImages;
+  for (const node of ui.layouts.children) node.setAttribute('aria-pressed', String(node.dataset.layout === state.layout));
+  clearPrintPages();
+  renderSelected(); renderResults(); renderBackgrounds(); invalidatePreview();
+}
+
 async function exportPage(type) {
   if (state.busy || !state.snapshot) return;
   const snapshot = state.snapshot, version = state.version;
@@ -396,15 +462,43 @@ async function exportPage(type) {
   try {
     // Let the busy state paint before allocating the full 300 dpi page.
     await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
-    canvas = exportCanvas(snapshot);
+    const snapshots = type === 'png' ? [snapshot] : await documentSnapshots();
     if (type === 'print') {
-      ui['print-image'].src = canvas.toDataURL('image/png');
-      await ui['print-image'].decode(); state.printVersion = version;
-      window.print(); status('Impressão preparada. Use papel A4 e escala de 100%.');
+      if (new Set(snapshots.map(item => item.orientation)).size > 1) throw new Error('As páginas têm orientações diferentes. Baixe o PDF para imprimir todas.');
+      clearPrintPages();
+      for (const [index, item] of snapshots.entries()) {
+        if (snapshots.length > 1) status(`Preparando a impressão… página ${index + 1} de ${snapshots.length}`);
+        canvas = exportCanvas(item);
+        if (index === 0) {
+          ui['print-image'].src = canvas.toDataURL('image/png');
+          await ui['print-image'].decode();
+        } else {
+          const url = URL.createObjectURL(await canvasBlob(canvas, 'image/jpeg'));
+          const image = element('img'); image.alt = ''; image.dataset.extraPage = String(index + 1); image.src = url;
+          printUrls.push(url); ui['print-image'].parentElement.append(image); await image.decode();
+          ui['print-image'].parentElement.classList.add('is-multipage');
+        }
+        canvas.width = 0; canvas.height = 0; canvas = null;
+      }
+      state.printVersion = version;
+      window.print(); status(`Impressão preparada${snapshots.length > 1 ? ` com ${snapshots.length} páginas` : ''}. Use papel A4 e escala de 100%.`);
       return;
     }
-    const blob = type === 'pdf' ? createA4Pdf(new Uint8Array(await (await canvasBlob(canvas, 'image/jpeg')).arrayBuffer()), canvas.width, canvas.height, snapshot.orientation)
-      : await withPrintDensity(await canvasBlob(canvas, 'image/png'));
+    let blob;
+    if (type === 'pdf') {
+      const pages = [];
+      for (const [index, item] of snapshots.entries()) {
+        if (snapshots.length > 1) status(`Gerando o PDF… página ${index + 1} de ${snapshots.length}`);
+        canvas = exportCanvas(item);
+        pages.push({ jpeg: new Uint8Array(await (await canvasBlob(canvas, 'image/jpeg')).arrayBuffer()),
+          width: canvas.width, height: canvas.height, orientation: item.orientation });
+        canvas.width = 0; canvas.height = 0; canvas = null;
+      }
+      blob = createA4PdfPages(pages, snapshot.orientation);
+    } else {
+      canvas = exportCanvas(snapshot);
+      blob = await withPrintDensity(await canvasBlob(canvas, 'image/png'));
+    }
     clearDownload(); state.downloadUrl = URL.createObjectURL(blob);
     ui['download-link'].href = state.downloadUrl; ui['download-link'].download = filename; ui['download-link'].hidden = false;
     ui['download-link'].textContent = `Baixar ${type.toUpperCase()} novamente`;
@@ -458,6 +552,8 @@ window.addEventListener('beforeprint', () => {
 });
 window.addEventListener('pagehide', saveDraft);
 
+pager = mountArtworkPager({ format, mount: document.querySelector('.a4-paper-stage')?.parentElement, after: document.querySelector('.a4-paper-stage'),
+  flush: saveDraft, apply: applyPage, isBusy: () => state.busy || !draftReady });
 renderLayouts(); renderSelected(); renderResults(); invalidatePreview();
 void loadProducts(); void loadStoreProfile(); for (const source of backgroundSources) void loadBackgrounds(source);
 async function loadInitialProduct() {

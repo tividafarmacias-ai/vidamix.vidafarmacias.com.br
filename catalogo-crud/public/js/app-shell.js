@@ -169,7 +169,14 @@ export function initAppHeader(win, doc, screen, session = null) {
   toggle.className = 'site-menu-toggle';
   toggle.setAttribute('aria-controls', nav.id);
   toggle.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path class="site-menu-open-icon" d="M4 6h16M4 12h16M4 18h16"/><path class="site-menu-close-icon" d="m6 6 12 12M6 18 18 6"/></svg>';
-  inner.append(toggle, nav, accountMenu);
+  if (editor) {
+    const editorHeading = inner.querySelector('.stories-topbar, .indoor-heading, .a4-heading');
+    if (editorHeading) inner.insertBefore(toggle, editorHeading);
+    else inner.append(toggle);
+    inner.append(nav, accountMenu);
+  } else {
+    inner.append(toggle, nav, accountMenu);
+  }
 
   // The theme can mount before the session resolves or after this header.
   const theme = header.querySelector('.app-theme-toggle');

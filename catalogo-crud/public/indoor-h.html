@@ -95,7 +95,7 @@
           </div>
           <div class="indoor-panel indoor-preview">
             <div class="indoor-panel-heading"><h2 id="indoor-preview-heading">Prévia do anúncio</h2><span class="indoor-live-label">Atualização automática</span></div>
-            <div class="indoor-canvas-wrap"><canvas id="indoor-canvas" width="1920" height="1080" aria-label="Prévia do vídeo para TV">Prévia do vídeo horizontal.</canvas><p id="indoor-preview-loading" role="status">Escolha um fundo e adicione produtos para visualizar seu anúncio.</p></div>
+            <div class="indoor-canvas-wrap is-preview-stale" aria-busy="false"><canvas id="indoor-canvas" width="1920" height="1080" aria-label="Prévia do vídeo para TV">Prévia do vídeo horizontal.</canvas><p id="indoor-preview-loading" role="status" aria-label="Carregando prévia"></p></div>
             <div class="indoor-playback"><button id="indoor-play" class="indoor-button secondary" type="button" disabled>Reproduzir</button><label class="indoor-timeline" for="indoor-time">Posição do vídeo<input id="indoor-time" type="range" min="0" max="0" step="0.0333333" value="0" disabled /></label><output id="indoor-time-label" for="indoor-time">0,0 / 0 s</output></div>
             <div id="indoor-scenes" class="indoor-scenes" role="group" aria-label="Ir para a abertura ou um produto do vídeo"></div>
             <dl class="indoor-specs"><div><dt>Duração</dt><dd id="indoor-duration">0 segundos</dd></div><div><dt>Sequência</dt><dd id="indoor-sequence">Adicione os produtos do anúncio</dd></div></dl>
